@@ -1,0 +1,41 @@
+{
+  "zone": "Village",
+  "scale": 1.0877599999999998,
+  "frames": 165,
+  "instances": 65119,
+  "avoided": 0,
+  "loot": 0.5333333602175117,
+  "levels": [
+    0,
+    0.5583333624526858
+  ],
+  "slow": 1,
+  "enemy": 0.5583333624526858,
+  "damage": 0,
+  "xp": 3002,
+  "spawned": {
+    "Scrap": 1
+  },
+  "maxEnemies": 1,
+  "physics": 201,
+  "net": 3.099604606628418,
+  "first": 0.5333333602175117,
+  "peak": 64,
+  "kills": 0,
+  "attacks": [
+    0,
+    1,
+    1
+  ],
+  "memory": 3743.00439453125,
+  "hp": 396,
+  "mode": "defeat",
+  "seen": {
+    "Light": true
+  },
+  "collected": 1.8833334315568209,
+  "dead": 9,
+  "picked": {
+    "Scrap": 1
+  }
+}

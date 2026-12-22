@@ -1,0 +1,60 @@
+{
+  "before": 670,
+  "products": [
+    [
+      "Titan",
+      3.133333496749401
+    ],
+    [
+      "Mutagen",
+      5.316666943952441
+    ],
+    [
+      "Energized",
+      7.5333337262272835
+    ],
+    [
+      "Energized",
+      9.762500509619713
+    ],
+    [
+      "Energized",
+      12.016667295247316
+    ],
+    [
+      "Energized",
+      14.245834078639746
+    ],
+    [
+      "Energized",
+      16.466667527332902
+    ],
+    [
+      "Energized",
+      18.683334310539067
+    ],
+    [
+      "Energized",
+      20.912501093931496
+    ],
+    [
+      "Energized",
+      23.095834541134536
+    ]
+  ],
+  "after": 1520,
+  "fed": [
+    "Titan",
+    "Mutagen",
+    "Energized",
+    "Energized",
+    "Energized",
+    "Energized",
+    "Energized",
+    "Energized",
+    "Energized",
+    "Energized"
+  ],
+  "duration": 28.812501505948603,
+  "load": 0.9066667275130749
+}

@@ -1,0 +1,28 @@
+{
+  "name": "Feed Your Kaiju",
+  "serveAddress": "127.0.0.1",
+  "servePort": 34872,
+  "servePlaceIds": [87330118156307],
+  "emitLegacyScripts": false,
+  "tree": {
+    "$className": "DataModel",
+    "$ignoreUnknownInstances": true,
+    "ReplicatedStorage": {
+      "$className": "ReplicatedStorage",
+      "$ignoreUnknownInstances": true,
+      "FeedYourKaijuClient": {
+        "$path": "src/client"
+      },
+      "FeedYourKaijuShared": {
+        "$path": "src/shared"
+      }
+    },
+    "ServerScriptService": {
+      "$className": "ServerScriptService",
+      "$ignoreUnknownInstances": true,
+      "FeedYourKaijuServer": {
+        "$path": "src/server"
+      }
+    }
+  }
+}

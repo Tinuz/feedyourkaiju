@@ -1,0 +1,56 @@
+{
+  "scale": 1.1462295081967213,
+  "duration": 37.60000196332112,
+  "frames": 2255,
+  "enemy": 0.5500000310130417,
+  "avoided": 0,
+  "loot": 0.5500000310130417,
+  "slow": 1,
+  "result": {
+    "total": {
+      "Crystal": 0,
+      "Cell": 0,
+      "Dense": 1,
+      "Core": 0
+    },
+    "reason": "Defeated",
+    "kills": 0,
+    "extra": {
+      "Crystal": 0,
+      "Cell": 0,
+      "Dense": 0,
+      "Core": 0
+    },
+    "level": 2,
+    "base": {
+      "Dense": 1
+    },
+    "dead": 4
+  },
+  "damage": 231,
+  "spawned": {
+    "Dense": 1
+  },
+  "maxEnemies": 2,
+  "levels": [
+    0,
+    0.5500000310130417
+  ],
+  "first": 0.5500000310130417,
+  "peak": 31,
+  "xp": 1520,
+  "attacks": [
+    0,
+    1,
+    0
+  ],
+  "memory": 3940.41064453125,
+  "hp": 225,
+  "mode": "defeat",
+  "kills": 0,
+  "collected": 1.4166667428798974,
+  "dead": 4,
+  "picked": {
+    "Dense": 1
+  }
+}

@@ -1,0 +1,48 @@
+local C={
+    Origin=Vector3.new(470,65,0), Start=Vector3.new(0,0,66), Limit=94,
+    Acceleration=112, Brake=151, Turn=6.4, SendRate=.045,
+    Fov=62, Zoom=2.42, Pitch=.76,
+    Forms={
+        {Name="Adult",Model="Adult",Height=21,Damage=1,Reach=1,Speed=26,Radius=4.8,Power=1},
+        {Name="Evolved",Model="Riftbreaker",Height=36,Damage=1.65,Reach=1.38,Speed=29,Radius=7.1,Power=1.85},
+    },
+    DebrisLimit=64, DebrisTime=1.55,
+    Classes={
+        Lab={330,17,14,18},Grid={235,10,10,13},Flats={185,14,13,16},Spire={430,16,16,27},
+        Fence={10,10,1,2}, Lamp={10,1,1,5}, Tree={20,4,4,7}, Car={20,3,6,2},
+        Cottage={60,10,9,6}, Shop={60,11,9,7}, Villa={120,13,11,11},
+        Barn={180,16,13,10}, Mill={180,12,12,14}, Tower={300,10,10,20}, Hall={300,16,14,16},
+    },
+    Attacks={
+        {Name="Claw Rift",Move=1,Damage=25,Range=14,Width=5,Wind=.18,Duration=.48,Cool=.49,Slow=.65},
+        {Name="Quake Slam",Move=3,Damage=60,Range=6,Width=21,Wind=.46,Duration=.97,Cool=2.3,Slow=.18},
+        {Name="Stormbreuk",Move=4,Damage=100,Range=68,Width=3.3,Wind=.54,Duration=1.19,Cool=5,Slow=.25},
+    },
+    Sites={
+        {"Fence",0,53},{"Cottage",-11,47},{"Cottage",11,44},{"Car",3,34},
+        {"Villa",-24,34},{"Tree",19,34},{"Shop",13,23},{"Shop",26,23},
+        {"Lamp",-7,19},{"Cottage",-12,26},{"Barn",-47,42},{"Mill",-69,21},
+        {"Tree",-39,23},{"Barn",-62,-8},{"Cottage",-42,-4},{"Villa",-26,-13},
+        {"Hall",0,-13},{"Lamp",14,-9},{"Tower",46,2},{"Shop",31,-5},
+        {"Villa",65,23},{"Cottage",53,26},{"Car",43,12},{"Tree",70,7},
+        {"Cottage",64,-27},{"Barn",40,-40},{"Shop",20,-42},
+        {"Villa",-6,-55},{"Tree",-29,-46},{"Cottage",-46,-53},
+    },
+}
+
+function C.profile(index,scale)
+    local f=table.clone(C.Forms[index])
+    f.Scale=scale
+    f.Height*=scale
+    f.Radius*=scale
+    f.Damage*=scale
+    f.Power*=scale
+    f.Reach*=scale
+    f.Speed*=math.sqrt(scale)
+    return f
+end
+
+function C.forward(angle)
+    return Vector3.new(math.sin(angle),0,-math.cos(angle))
+end
+return C

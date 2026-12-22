@@ -1,0 +1,9 @@
+.DS_Store
+*.rbxl
+*.rbxl.lock
+
+# Large local captures
+/feed_your_kaiju.mov
+
+# Made by the Luau extension in VS Code
+/sourcemap.json

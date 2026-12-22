@@ -1,0 +1,226 @@
+local shared=game.ReplicatedStorage.FeedYourKaijuShared
+local D=require(shared.DefenseConfig)
+local C=require(shared.RampageConfig)
+local F=require(shared.FeedingConfig)
+local build=require(shared.Biomass)
+local v,cf,hex=Vector3.new,CFrame.new,Color3.fromHex
+local V={}
+local function tag(s,parent,pos,color)
+    local l=Instance.new("TextLabel")
+    l.Size=UDim2.fromOffset(150,34)
+    l.AnchorPoint=Vector2.new(.5,.5)
+    l.Font=Enum.Font.GothamBold
+    l.BackgroundTransparency=1
+    l.TextSize=14
+    l.TextColor3=hex(color)
+    l.TextStrokeTransparency=.1
+    l.Parent=s.labels
+    s.tags[l]={part=parent,offset=pos}
+    return l
+end
+local function part(s,parent,size,pos,color,lit)
+    local p=lit and Instance.new("Part") or s.tile:Clone()
+    if lit then p.Material=Enum.Material.Neon end
+    p.Anchored=true
+    p.CanCollide,p.CanTouch,p.CanQuery=false,false,false
+    p.Size,p.Position,p.Color=size,pos,hex(color)
+    p.Parent=parent
+    return p
+end
+local function unit(s,e)
+    local m=Instance.new("Model")
+    m.Name=e.kind
+    local color=D.Kinds[e.kind].Color
+    local dark,armor="19253B","465972"
+    local function brick(...) return part(s,m,...) end
+    local boss=e.kind=="Guardian"
+    local tank=e.kind=="Heavy"
+    local root=brick(v(.1,.1,.1),Vector3.zero,dark,true)
+    root.Transparency=1
+    m.PrimaryPart=root
+    local core
+    if boss then
+        brick(v(6,6,4),v(0,10,0),armor)
+        brick(v(8,3,5),v(0,12,0),color)
+        brick(v(4,3,3),v(0,15,0),dark)
+        brick(v(3.6,.6,.4),v(0,15,-1.6),"FF4434",true)
+        core=brick(v(2.6,2.6,.9),v(0,11,-2.7),"FF7225",true)
+        core.CFrame*=CFrame.Angles(0,0,.785)
+        for _,i in {-1,1} do
+            brick(v(2.5,7,2.6),v(i*2,4.7,i*.8),dark)
+            brick(v(3,3,3),v(i*2,4,i*.8-.6),armor)
+            brick(v(3.6,2,5),v(i*2,1,i*.8-.8),color)
+            brick(v(4,4,5),v(i*5,13,0),armor)
+            brick(v(3,1,4),v(i*5,15.4,0),color)
+            brick(v(2.4,4,3),v(i*5,10,0),dark)
+            brick(v(3.6,4,4),v(i*5,8,-2),color)
+            brick(v(2,2,3),v(i*5,8,-4),armor)
+        end
+    else
+        brick(v(4,1.8,6),v(0,1.7,0),color)
+        brick(v(3,1.4,3),v(0,3,0),armor)
+        core=brick(v(2.6,.55,.3),v(0,3,-1.55),"E6FFFF",true)
+        brick(v(tank and 1.3 or .6,.8,4),v(0,3.8,-2.6),dark)
+        for _,i in {-1,1} do
+            if tank then
+                brick(v(1.6,2,7),v(i*2.35,1,0),dark)
+                brick(v(1.6,.5,7),v(i*2.35,2.2,0),armor)
+            else
+                for _,j in {-1,1} do brick(v(1,2,2),v(i*2,1,j*2),dark) end
+            end
+        end
+        if tank then m:ScaleTo(1.32) end
+    end
+    if e.kind=="Relay" then
+        brick(v(.55,4,.55),v(0,5,1),dark)
+        brick(v(4,.6,3),v(0,7,1),color,true)
+        brick(v(2,1.4,2),v(0,8,1),"44FFFF",true)
+    end
+    m.Parent=s.world
+    local disk=part(s,m,v(.2,1,1),Vector3.zero,"FF2929",true)
+    disk.Shape=Enum.PartType.Cylinder
+    local line=part(s,m,v(.1,.1,1),Vector3.zero,"FF4434",true)
+    return {m=m,pos=e.pos,core=core,disk=disk,line=line,label=tag(s,root,v(0,boss and 19 or tank and 8 or 6,0),color)}
+end
+function V.start(s,hp)
+    s.foes,s.items,s.bag,s.notices={},{},{},{}
+    s.tags={}
+    s.shields={}
+    s.labels=Instance.new("ScreenGui")
+    s.labels.Name="RaidMarkers"
+    s.labels.DisplayOrder=-1
+    s.labels.ResetOnSpawn=false
+    s.labels.Parent=game.Players.LocalPlayer.PlayerGui
+    s.hp,s.maxHP,s.level=hp,hp,1
+    if s.key=="Town" then
+        table.insert(s.notices,{"Breakwater • break the cyan grids\nto expose labs and the Spire",4})
+    end
+    for i,b in s.zone.Sites do
+        local rule=s.zone.Loot[b[1]]
+        if rule and rule[2]==1 then
+            local r=F.Resources[rule[1]]
+            local p=part(s,s.buildings[i],v(.1,.1,.1),C.Origin+v(b[2],C.Classes[b[1]][4]+5,b[3]),r.Color,true)
+            p.Name="ResourceTag"
+            p.Transparency=1
+            local l=tag(s,p,Vector3.zero,r.Color)
+            l.Text=b[1]=="Grid" and "⚡ GRID "..i or "◇ "..r.Short
+            if b[4] then
+                local shield=part(s,s.buildings[i],v(C.Classes[b[1]][2]+2,C.Classes[b[1]][4]+5,C.Classes[b[1]][3]+2),C.Origin+v(b[2],C.Classes[b[1]][4]/2,b[3]),"19E8FE",true)
+                shield.Transparency=.74
+                s.shields[i]={shield,l,b[4],r.Short}
+                l.Text="SHIELD • Grid "..b[4]
+            end
+        end
+    end
+end
+function V.event(s,op,a,b,c,d)
+    if op=="Defense" then
+        local present={}
+        for _,e in a do
+            if not s.relaySeen and e.kind=="Relay" then
+                s.relaySeen=true
+                table.insert(s.notices,1,{"Relay protects nearby enemies\nDestroy the purple antenna first",3})
+            end
+            if not s.foes[e.id] and e.kind=="Guardian" then table.insert(s.notices,1,{"Guardian MK-I deployed!\nStrike when EXPOSED",2}) end
+            local u=s.foes[e.id] or unit(s,e)
+            u.data=e
+            present[e.id]=u
+        end
+        for id,u in s.foes do if not present[id] then u.m:Destroy() end end
+        s.foes,s.hp,s.level,s.extract=present,b,c,d
+    elseif op=="Strike" then
+        s.strike=b==0 and "Enemy destroyed" or ("Hit  −"..c.." HP")
+        local u=s.foes[a]
+        if u then
+            u.flash=time()+.17
+            if b==0 then
+                s.play("Crack")
+                table.insert(s.notices,{(u.m.Name=="Guardian" and "Guardian MK-I defeated!  Find the Core" or u.m.Name.." destroyed"),1.2})
+            end
+        end
+    elseif op=="Shot" then
+        local u=s.foes[a]
+        if u then u.fire=time()+.16 end
+        s.alert=c>0 and d.."   −"..c.." HP" or "Evaded "..d
+        s.alertUntil=time()+.8
+        if c>0 then s.play("Crack") end
+    elseif op=="Drop" then
+        local m=build(b)
+        m:ScaleTo(b=="Core" and 3 or 2)
+        m.Parent=s.world
+        local r=F.Resources[b]
+        tag(s,m.PrimaryPart,v(0,3,0),r.Color).Text="▼ "..r.Short.." • "..r.Rarity
+        s.items[a]={m=m,pos=c}
+    elseif op=="Pickup" then
+        if s.items[a] then s.items[a].m:Destroy() s.items[a]=nil end
+        s.bag[b]=c
+        local r=F.Resources[b]
+        if d then table.insert(s.notices,{"NEW • "..r.Name.." / "..r.Rarity.."\n".."Upgrade • "..r.Use,3})
+        else s.feedback="+1 "..r.Name s.untilTime=time()+1 end
+    elseif op=="Level" then
+        s.level=a
+    else return false end
+    return true
+end
+function V.step(s,dt)
+    for i,q in s.shields do
+        if s.buildings[q[3]]:GetAttribute("Health")<=0 then
+            q[1]:Destroy()
+            q[2].Text="◇ "..q[4]
+            s.shields[i]=nil
+        end
+    end
+    local t=time()
+    if t>(s.noticeUntil or 0) then
+        local n=table.remove(s.notices,1)
+        s.notice=n and n[1]
+        s.noticeUntil=t+(n and n[2] or .1)
+    end
+    for id,item in s.items do
+        item.m:PivotTo(cf(C.Origin+item.pos+v(0,2.3+.38*math.sin(3*t+id),0))*CFrame.Angles(0,t,0))
+    end
+    local cam=workspace.CurrentCamera
+    for label,info in s.tags do
+        if not info.part.Parent then
+            label:Destroy()
+            s.tags[label]=nil
+        else
+            local pt,visible=cam:WorldToScreenPoint(info.part.Position+info.offset)
+            label.Visible=visible and pt.Z<145
+            label.Position=UDim2.fromOffset(pt.X,pt.Y)
+        end
+    end
+    s.warning=nil
+    local first=math.huge
+    for _,u in s.foes do
+        local e=u.data
+        u.pos=u.pos:Lerp(e.pos,math.min(1,dt*16))
+        local aim=e.state=="Aim"
+        local fire=t<(u.fire or 0)
+        local origin=C.Origin+u.pos
+        local dest=C.Origin+((aim or fire) and e.target or s.pos)
+        local dir=dest-origin
+        u.m:PivotTo(CFrame.lookAt(origin,origin+(dir.Magnitude>.01 and dir.Unit or Vector3.zAxis)))
+        u.core.Color=hex(t<(u.flash or 0) and "FFFFFF" or aim and "FF1818" or e.state=="Recover" and "6AFF63" or D.Kinds[e.kind].Color)
+        u.label.Text=(e.kind=="Guardian" and "Guardian MK-I" or e.kind).." • "..e.hp.." HP"..(e.guarded and " SHIELD" or "")..(aim and ("\n! %.1fs"):format(e.remaining) or e.state=="Recover" and "\nEXPOSED" or "")
+        if e.guarded then u.label.TextColor3=hex("ABF6FF") else u.label.TextColor3=hex(D.Kinds[e.kind].Color) end
+        u.disk.Transparency=fire and .15 or aim and .58 or 1
+        u.line.Transparency=fire and 0 or aim and .3 or 1
+        if aim or fire then
+            u.disk.Size=v(.22,e.radius*2,e.radius*2)
+            u.disk.CFrame=cf(dest+v(0,.35,0))*CFrame.Angles(0,0,math.pi/2)
+            local from=origin+v(0,e.kind=="Guardian" and 11 or 3,0)
+            local width=fire and 1.25 or .23
+            u.line.Size=v(width,width,(dest-from).Magnitude)
+            u.line.CFrame=CFrame.lookAt((from+dest)/2,dest)
+            if aim and e.remaining<first and (s.pos-e.target).Magnitude<=e.radius then
+                first=e.remaining
+                local name=e.kind=="Guardian" and e.radius==D.Kinds.Guardian.Punch.Radius and "Punch" or e.kind
+                local rel=cam.CFrame:VectorToObjectSpace(u.pos-s.pos)
+                local side=math.abs(rel.X)>math.abs(rel.Z) and (rel.X>0 and "right" or "left") or (rel.Z>0 and "behind" or "ahead")
+                s.warning=("MOVE! %s %s %.1fs"):format(name,side,first)
+            end
+        end
+    end
+end
+return V

@@ -1,0 +1,71 @@
+{
+  "scale": 0.8484,
+  "duration": 63.295836630743,
+  "frames": 3792,
+  "enemy": 0.5500000277534127,
+  "avoided": 8,
+  "loot": 0.5333333602175117,
+  "slow": 9,
+  "result": {
+    "reason": "Extracted",
+    "total": {
+      "Crystal": 1,
+      "Cell": 5,
+      "Dense": 14,
+      "Core": 1
+    },
+    "guardian": true,
+    "kills": 9,
+    "extra": {
+      "Crystal": 0,
+      "Cell": 0,
+      "Dense": 7,
+      "Core": 0
+    },
+    "level": 5,
+    "base": {
+      "Dense": 7,
+      "Cell": 5,
+      "Crystal": 1,
+      "Core": 1
+    },
+    "dead": 30
+  },
+  "damage": 22,
+  "bossEnd": 42.36250220565125,
+  "spawned": {
+    "Dense": 7,
+    "Cell": 5,
+    "Core": 1,
+    "Crystal": 1
+  },
+  "maxEnemies": 2,
+  "boss": 33.59583508130163,
+  "levels": [
+    0,
+    0.5500000277534127,
+    6.450000335462391,
+    18.233334278687835,
+    32.58333502802998
+  ],
+  "first": 0.5333333602175117,
+  "peak": 40,
+  "xp": 1880,
+  "attacks": [
+    10,
+    17,
+    11
+  ],
+  "memory": 3935.30126953125,
+  "hp": 299,
+  "mode": "full",
+  "kills": 9,
+  "collected": 1.4166667396202683,
+  "dead": 30,
+  "picked": {
+    "Dense": 7,
+    "Cell": 5,
+    "Core": 1,
+    "Crystal": 1
+  }
+}

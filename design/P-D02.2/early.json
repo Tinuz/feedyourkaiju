@@ -1,0 +1,56 @@
+{
+  "scale": 0.732295081967213,
+  "duration": 22.933334534522146,
+  "frames": 1369,
+  "enemy": 2.7333334772847593,
+  "avoided": 0,
+  "loot": 2.666666807141155,
+  "slow": 5,
+  "result": {
+    "total": {
+      "Crystal": 0,
+      "Cell": 0,
+      "Dense": 1,
+      "Core": 0
+    },
+    "reason": "Extracted",
+    "kills": 0,
+    "extra": {
+      "Crystal": 0,
+      "Cell": 0,
+      "Dense": 0,
+      "Core": 0
+    },
+    "level": 2,
+    "base": {
+      "Dense": 1
+    },
+    "dead": 3
+  },
+  "damage": 99,
+  "spawned": {
+    "Dense": 1
+  },
+  "maxEnemies": 2,
+  "levels": [
+    0,
+    2.7333334772847593
+  ],
+  "first": 0.6333333686925471,
+  "peak": 31,
+  "xp": 510,
+  "attacks": [
+    1,
+    1,
+    1
+  ],
+  "memory": 3991.52001953125,
+  "hp": 180,
+  "mode": "early",
+  "kills": 0,
+  "collected": 3.400000178720802,
+  "dead": 3,
+  "picked": {
+    "Dense": 1
+  }
+}

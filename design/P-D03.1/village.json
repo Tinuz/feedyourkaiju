@@ -1,0 +1,77 @@
+{
+  "enemy": 2.4500001277774572,
+  "zone": "Village",
+  "scale": 0.72,
+  "duration": 104.2458387715742,
+  "frames": 6254,
+  "instances": 65075,
+  "bossEnd": 66.59583680797368,
+  "avoided": 14,
+  "loot": 2.7666668109595776,
+  "boss": 57.5125030009076,
+  "levels": [
+    0,
+    2.4500001277774572,
+    14.016667398624122,
+    32.616668368689716,
+    57.5125030009076
+  ],
+  "slow": 2,
+  "result": {
+    "reason": "Extracted",
+    "total": {
+      "Module": 0,
+      "Cell": 7,
+      "Core": 1,
+      "Scrap": 10
+    },
+    "guardian": true,
+    "kills": 11,
+    "extra": {
+      "Module": 0,
+      "Cell": 0,
+      "Core": 0,
+      "Scrap": 5
+    },
+    "level": 5,
+    "base": {
+      "Core": 1,
+      "Cell": 7,
+      "Scrap": 5
+    },
+    "dead": 30
+  },
+  "damage": 25,
+  "xp": 480,
+  "spawned": {
+    "Core": 1,
+    "Cell": 7,
+    "Scrap": 5
+  },
+  "maxEnemies": 3,
+  "physics": 158,
+  "net": 12.069646835327148,
+  "first": 0.6333333663642406,
+  "peak": 31,
+  "kills": 11,
+  "attacks": [
+    23,
+    28,
+    19
+  ],
+  "memory": 3850.16064453125,
+  "hp": 203,
+  "mode": "full",
+  "seen": {
+    "Heavy": true,
+    "Guardian": true,
+    "Light": true
+  },
+  "collected": 3.4500001799315214,
+  "dead": 30,
+  "picked": {
+    "Core": 1,
+    "Cell": 7,
+    "Scrap": 5
+  }
+}

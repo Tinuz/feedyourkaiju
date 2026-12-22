@@ -1,0 +1,84 @@
+{
+  "total": 29.279168194159865,
+  "splits": {
+    "Raw": 2600,
+    "Product": 2512,
+    "Plant": 2512,
+    "Enhanced": 2538,
+    "Mutated": 2714,
+    "FirstOfRun": 2538,
+    "ThermalMeal": 2762,
+    "Deposit": 2512
+  },
+  "produced": [
+    [
+      "ThermalMeal",
+      9.466667160391808
+    ],
+    [
+      "ThermalMeal",
+      11.045833909884095
+    ],
+    [
+      "ThermalMeal",
+      12.712500663474202
+    ],
+    [
+      "ThermalMeal",
+      14.362500749528408
+    ],
+    [
+      "ThermalMeal",
+      15.995834168046713
+    ],
+    [
+      "ThermalMeal",
+      17.64583425410092
+    ],
+    [
+      "Raw",
+      24.36250127106905
+    ],
+    [
+      "Enhanced",
+      26.012501357123256
+    ],
+    [
+      "ThermalMeal",
+      27.64583477564156
+    ]
+  ],
+  "batches": {
+    "Feed": 2,
+    "Supply": 2,
+    "Output": 2
+  },
+  "events": {
+    "Raw": 12.762500666081905,
+    "Product": 9.466667160391808,
+    "Plant": 2.18333344720304,
+    "Enhanced": 10.529167216271162,
+    "Mutated": 18.29583428800106,
+    "FirstOfRun": 10.529167216271162,
+    "ThermalMeal": 25.395834658294916,
+    "Deposit": 7.866667076945305
+  },
+  "xp": 3002,
+  "seconds": {
+    "Supply": 5.066666930913925,
+    "Feed": 11.016667241230607,
+    "Travel": 1.92916676774621,
+    "Gather": 9.466667160391808,
+    "Output": 1.8000000938773155
+  },
+  "actions": {
+    "Feed": 2,
+    "Supply": 2,
+    "Output": 2
+  },
+  "quality": {
+    "Raw": 2,
+    "ThermalMeal": 6,
+    "Enhanced": 7
+  }
+}

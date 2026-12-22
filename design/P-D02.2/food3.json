@@ -1,0 +1,60 @@
+{
+  "before": 1520,
+  "products": [
+    [
+      "Energized",
+      3.133333496749401
+    ],
+    [
+      "Energized",
+      5.366666946560144
+    ],
+    [
+      "DenseMeal",
+      7.600000396370888
+    ],
+    [
+      "DenseMeal",
+      9.866667181253433
+    ],
+    [
+      "DenseMeal",
+      12.050000628456473
+    ],
+    [
+      "DenseMeal",
+      14.283334078267217
+    ],
+    [
+      "DenseMeal",
+      16.483334193006158
+    ],
+    [
+      "DenseMeal",
+      18.733334310352802
+    ],
+    [
+      "DenseMeal",
+      20.966667760163546
+    ],
+    [
+      "DenseMeal",
+      23.21666787751019
+    ]
+  ],
+  "after": 1880,
+  "fed": [
+    "Energized",
+    "Energized",
+    "DenseMeal",
+    "DenseMeal",
+    "DenseMeal",
+    "DenseMeal",
+    "DenseMeal",
+    "DenseMeal",
+    "DenseMeal",
+    "DenseMeal"
+  ],
+  "duration": 28.433334816247225,
+  "load": 0.9066667275130749
+}

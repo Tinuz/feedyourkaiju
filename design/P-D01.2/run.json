@@ -1,0 +1,61 @@
+{
+  "batches": {
+    "Feed": 29,
+    "Supply": 19,
+    "Output": 29
+  },
+  "seconds": {
+    "Supply": 52.837502755224705,
+    "Feed": 85.52917112596333,
+    "Output": 28.525001488626003,
+    "Travel": 35.3250018437393,
+    "Gather": 93.5416715471074,
+    "Wait": 0.8000000417232513
+  },
+  "events": {
+    "Raw": 15.270834130235016,
+    "Charged": 242.4083459782414,
+    "Plant": 1.912500100210309,
+    "Enhanced": 92.83333817590028,
+    "Mutated": 73.03333714324981,
+    "Evolved": 294.17501534475014,
+    "Product": 10.783333896659315,
+    "Bite": 15.270834130235016,
+    "Industrial": 196.8458436015062,
+    "Storage": 228.1291785663925,
+    "Field": 70.83333702851087,
+    "Speed": 111.63333915639669,
+    "Hatched": 0.9000000469386578,
+    "Adult": 128.72917338181287,
+    "Deposit": 7.937500414438546
+  },
+  "xp": 1750,
+  "total": 296.558348802384,
+  "splits": {
+    "Raw": 10,
+    "Charged": 1320,
+    "Plant": 0,
+    "Enhanced": 260,
+    "Mutated": 200,
+    "Evolved": 1710,
+    "Product": 0,
+    "Bite": 10,
+    "Industrial": 1000,
+    "Storage": 1230,
+    "Field": 200,
+    "Speed": 390,
+    "Hatched": 0,
+    "Adult": 490,
+    "Deposit": 0
+  },
+  "actions": {
+    "Feed": 30,
+    "Supply": 23,
+    "Output": 30
+  },
+  "quality": {
+    "Raw": 65,
+    "Charged": 2,
+    "Enhanced": 52
+  }
+}
