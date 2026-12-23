@@ -45,3 +45,16 @@ Perform the documented scale validation tests before
 considering implementation complete.
 
 Report any deviation from the design guidelines explicitly.
+
+## Knowledge Base
+
+Before starting work on models, animations, Studio
+or tests, read KENNIS.md. It holds what earlier work
+found out: methods, tools, pitfalls and known results.
+
+After finishing such work, add what you verified and
+what saves time next time. Correct lines that are no
+longer true. Keep it by subject, not as a log.
+
+Keep reusable scripts in tools/, never only in a
+temporary folder.

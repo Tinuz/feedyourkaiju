@@ -283,6 +283,9 @@ Laat het oog eerst op de hand reageren. Draai daarna nek en bek naar het voer. L
 > **Modelbehoud**  
 > De bestaande vormen in ReplicatedStorage.VoltideForms zijn leidend voor anatomie en rig. Gebruik het concept voor uitstraling en licht. Een nieuwe lichaamsbouw vraagt een afzonderlijk modelbesluit.
 
+> **Modelbesluit Voltide, 23 december 2026**  
+> Na de art direction review krijgt Voltide per groeifase een eigen lichaam, op dezelfde tien gewrichten. Het ontwerp staat in [HERONTWERP.md](Voltide/HERONTWERP.md). Tot de 3D artist het goedkeurt en het is geïnstalleerd, blijven de vormen in VoltideForms leidend in het spel.
+
 ## 13. Voltide & voeding · Vier momenten met een eigen ritme
 
 Het uitkomen voelt persoonlijk. Adult laat gewicht voelen. Evolved maakt de kracht tot in de omgeving zichtbaar. Het ei verraadt alleen de kleur van de energie.
