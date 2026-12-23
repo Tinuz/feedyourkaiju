@@ -15,8 +15,9 @@ function D.slide(s,p)
     for _,b in s.sites do
         if b.hp<=0 then continue end
         local delta=p-D.nearest(b,p)
-        if delta.Magnitude<s.form.Radius and delta.Magnitude>.0001 then
-            p+=delta.Unit*(s.form.Radius-delta.Magnitude)
+        local room=if b.solid then s.form.Radius else s.form.Trunk
+        if delta.Magnitude<room and delta.Magnitude>.0001 then
+            p+=delta.Unit*(room-delta.Magnitude)
         end
     end
     return p

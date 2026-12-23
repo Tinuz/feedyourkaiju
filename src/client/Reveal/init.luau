@@ -46,7 +46,7 @@ local active, last
 
 -- The place of the Kaiju at the Feeding Deck, facing the pad, as FeedingMotion has it.
 local function deck(origin, height)
-    return origin * Layout.FeedFrame * CFrame.new(C.centerX(height), .22, -3.15 - height * .42)
+    return origin * Layout.FeedFrame * CFrame.new(C.centerX(height), .22, -3.15 - height * Bodies.of(plot:GetAttribute("Species")).Stand)
 end
 local function heightNow(stage)
     return Bodies.height(Bodies.of(plot:GetAttribute("Species")), stage, plot:GetAttribute("XP") or 0, plot:GetAttribute("Size"))
@@ -200,8 +200,9 @@ local function open(r)
     }
     s.actor = function(stage, tall, dress) return Actor.new(r.folder, stage, tall, dress, species) end
     r.s = s
-    r.seq = sequences[r.kind](s)
+    -- Before the sequence is built: that one keeps its own things in s, also under the name body.
     r.brief = r.short == nil and brief(r.kind, s) or r.short == true
+    r.seq = sequences[r.kind](s)
     local world = workspace:FindFirstChild("Facilities")
     r.rig = Camera.new(frame, r.seq.shots, {world and world:FindFirstChild(plot.Name)}, calm, r.seq.lens)
     r.draw.near = r.seq.near or r.draw.near

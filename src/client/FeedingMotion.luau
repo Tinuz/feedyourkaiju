@@ -45,6 +45,7 @@ return function(plot,C)
     local motors = {}
     local connections = {}
     local waiting,skipped = 0,0
+    local metres,last = 0,nil
     local held
     local function clear()
         if flying then flying:Destroy() flying=nil end
@@ -101,6 +102,7 @@ return function(plot,C)
             actor.Name = body.Id
             rig = actor.Rig
             table.clear(motors)
+            last = nil
             for _,p in rig:GetChildren() do motors[p.Name] = p:FindFirstChild("Motor") end
             height = if stage<=2 then target else math.min(height or math.huge,target)
             actor:ScaleTo(height/spec.Height)
@@ -145,7 +147,7 @@ return function(plot,C)
         elseif nested then hatchedAt=time-HATCH_WAIT+.2 end
         nested = nest
         local root = owner.Character and owner.Character:FindFirstChild("HumanoidRootPart")
-        local base = if stage>1 and not nest then v(C.centerX(height),.22,-3.15-height*.42) else egg
+        local base = if stage>1 and not nest then v(C.centerX(height),.22,-3.15-height*body.Stand) else egg
         local mood=plot:GetAttribute("Mood")
         local p=C.Behaviour[math.max(2,stage)]
         local eating=t<C.FeedInterval or plot:GetAttribute("Busy")
@@ -154,8 +156,8 @@ return function(plot,C)
             -- Stay between the north and south walls of the habitat that stands today.
             local tier=math.clamp(plot:GetAttribute("ModuleHabitat") or 1,1,#Layout.HabitatNorth)
             local shift=Layout.Pads.Feed.Z-5
-            local minX=Layout.HabitatNorth[tier]-shift+height*.4
-            local maxX=Layout.HabitatSouth-shift-height*.4
+            local minX=Layout.HabitatNorth[tier]-shift+height*body.Side
+            local maxX=Layout.HabitatSouth-shift-height*body.Side
             if minX>maxX then minX=(minX+maxX)/2 maxX=minX end
             goal=v(math.clamp(base.X+goal.X,minX,maxX)-base.X,0,goal.Z)
         end
@@ -188,9 +190,14 @@ return function(plot,C)
         rest+=((mood=="Resting" and not eating and 1 or 0)-rest)*blend
         roar+=((mood=="Roaring" and not eating and 1 or 0)-roar)*blend
         local sway=math.sin(stride)*walk
+        -- Legs that step carry the body level. Without them the whole body bobs and rolls.
+        local steps=body.Motion.walk
         if stage>1 then
             base+=offset+travel
-            base=v(base.X,.22+perch+height*(moving and .045 or .012)*math.abs(sway),base.Z)
+            local flat=v(base.X,0,base.Z)
+            metres+=if last then (flat-last).Magnitude else 0
+            last=flat
+            base=v(base.X,.22+perch+(if steps then 0 else height*(moving and .045 or .012)*math.abs(sway)),base.Z)
         else offset=Vector3.zero end
         local delta = root and frame:PointToObjectSpace(root.Position)-base or Vector3.zAxis
         local focused=eating or mood=="Anticipation" or mood=="Curiosity"
@@ -211,13 +218,14 @@ return function(plot,C)
         if stage==1 then
             actor:PivotTo(origin*Layout.Egg)
         else
-            actor:PivotTo(frame*CFrame.new(base)*rot(0,yaw*turn+heading,.055*sway))
+            actor:PivotTo(frame*CFrame.new(base)*rot(0,yaw*turn+heading,if steps then 0 else .055*sway))
         end
         local catch = smooth(t/C.Flight)*(1-smooth((t-C.Flight)/.19))
         local gulp = math.sin(math.pi*math.clamp((t-C.Flight)/.39,0,1))
         local reveal = stage>1 and (1-smooth((time-born)/.75)) or 0
         local pose = body.Motion.pose(stage,time-born,0,reveal)
         if stage>1 then
+            if steps then steps(pose,stage,metres,walk,actor:GetScale()) end
             local boost=if feast then 1.4 elseif kindNow and C.Food[kindNow].XP>=30 then 1 elseif kindNow=="Enhanced" then .52 else 0
             pose.ArmL*=rot(0,0,-boost*gulp*.53)
             pose.ArmR*=rot(0,0,boost*gulp*.53)
@@ -236,14 +244,14 @@ return function(plot,C)
             pose.Jaw = pose.Jaw:Lerp(rot(.72,0,0),catch)*rot(.13*gulp*gulp,0,0)
             pose.Chest *= rot(.08*catch-.11*gulp,0,0)
         end
-        for key,value in pose do motors[key].Transform = value end
+        Bodies.apply(motors,pose,actor:GetScale())
     end)
     connections[3]=Run.PostSimulation:Connect(function()
         if not flying then return end
         local t = clock()-start
         if t>=C.Bite-.035 or not rig or not rig:FindFirstChild("Head") then clear() return end
         local f = math.clamp(t/C.Flight,0,1)
-        local mouth = rig.Head.CFrame:PointToWorldSpace(v(0,-.061,.144)*height)
+        local mouth = Bodies.mouth(rig,height,v(0,-.061,.144))
         local point = throwFrom:Lerp(mouth,f)+v(0,math.max(10,height*.6)*f*(1-f),0)
         flying:PivotTo(CFrame.new(point)*rot(f*5,0,f*3))
         if f==1 then flying:ScaleTo(math.max(.06,1-(t-C.Flight)/(C.Bite-C.Flight-.035))) end

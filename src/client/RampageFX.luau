@@ -1,4 +1,5 @@
 local C=require(game.ReplicatedStorage.FeedYourKaijuShared.RampageConfig)
+local Bodies=require(script.Parent.Bodies)
 local tween=game:GetService("TweenService")
 local fx={}
 local gold=Color3.fromHex("FFDA66")
@@ -21,7 +22,7 @@ function fx.hit(s,i,pos)
     local reach=C.Attacks[i].Range*s.form.Reach
     local source=C.Origin+pos
     if i==3 then
-        local mouth=s.actor.Rig.Head.CFrame:PointToWorldSpace(v(0,-.05,.15)*s.form.Height)
+        local mouth=Bodies.mouth(s.actor.Rig,s.form.Height,v(0,-.05,.15))
         local a=mouth
         for n=1,14 do
             local b=source+dir*(reach*n/14)+v(0,math.max(2,mouth.Y-source.Y-n*1.65),0)+right*math.random(-2,2)

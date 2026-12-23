@@ -50,7 +50,7 @@ local function each(s)
     return list
 end
 local function strength(s, titan)
-    return P.stats(titan.xp, 4, boost(s, Stats.traits(titan.dna, titan.xp), copies(s, titan.strain, titan.dna.rarity)))
+    return P.stats(titan.xp, 4, boost(s, Stats.traits(titan.dna, titan.xp), copies(s, titan.strain, titan.dna.rarity)), titan.dna.species)
 end
 function Dynasty.titan(s, id)
     if type(id) ~= "string" then return end
@@ -74,7 +74,7 @@ function Dynasty.fighter(s, choice)
         if s.stage < 3 then return end
         local traits = Stats.traits(s.kaiju.dna, s.xp)
         local raised = copies(s, Dynasty.strain(s), s.kaiju.dna.rarity) + 1
-        return P.stats(s.xp, s.stage, boost(s, traits, raised)), Dynasty.look(s), s.stage - 2, choice, s.kaiju.dna.species
+        return P.stats(s.xp, s.stage, boost(s, traits, raised), s.kaiju.dna.species), Dynasty.look(s), s.stage - 2, choice, s.kaiju.dna.species
     end
     local titan = Dynasty.titan(s, choice)
     if titan then return strength(s, titan), L.look(titan.strain, L.finish(titan)), 2, choice, titan.dna.species end
@@ -125,7 +125,7 @@ local function titans(s)
         if not cell then continue end
         local traits = Stats.traits(titan.dna, titan.xp)
         table.insert(cell.list, {id = titan.id, look = L.look(titan.strain, L.finish(titan)), xp = titan.xp, gen = titan.gen, t = short(traits),
-            class = Stats.class(titan.dna, 4, P.stats(titan.xp, 4, traits).Score), pot = titan.dna.category, mut = titan.dna.mutation,
+            class = Stats.class(titan.dna, 4, P.stats(titan.xp, 4, traits, titan.dna.species).Score), pot = titan.dna.category, mut = titan.dna.mutation, sp = titan.dna.species,
             score = strength(s, titan).Score})
     end
     for _, cell in cells do

@@ -3,6 +3,7 @@ local R=require(script.Parent.RampageConfig)
 local D=require(script.Parent.DefenseConfig)
 local L=require(script.Parent.Lineage)
 local S=require(script.Parent.Research)
+local Species=require(script.Parent.Kaiju.SpeciesRegistry)
 local P={First=60,Step=12,TownPower=715}
 -- A plain Kaiju: what counts where nobody's genetics are known.
 P.Traits={"HP","Attack","Arc","Defense","Speed","Size"}
@@ -11,20 +12,22 @@ function P.threshold(level)
     local n=level-1
     return n*P.First+n*(n-1)*P.Step/2
 end
--- boost: what this Kaiju has on top of its level, see P.boost.
-function P.stats(xp,stage,boost)
+-- boost: what this Kaiju has on top of its level, see P.boost. species: whose body it is, Voltide without one.
+function P.stats(xp,stage,boost,species)
     local b=P.First-P.Step/2
     local n=math.floor((math.sqrt(b*b+2*P.Step*xp)-b)/P.Step)
     local index=math.max(1,stage-2)
-    local _,scale=F.growth(stage,xp)
+    local kind=Species.ById[species]
+    local _,scale=F.growth(stage,xp,kind and kind.Stages)
     local base=boost or P.Plain
-    local f=R.profile(index,scale*base.Size)
+    local f=R.profile(index,scale*base.Size,species)
     local factor=n/(n+25)
     f.Level=n+1
     f.Next=P.threshold(n+2)
     f.HP=math.round(D.Health[index]*base.HP*(.8+factor))
-    f.Damage=R.Forms[index].Damage*base.Attack*(.76+factor)
-    f.Power=R.Forms[index].Power*base.Arc*(.74+factor*1.12)
+    local form=R.form(index,species)
+    f.Damage=form.Damage*base.Attack*(.76+factor)
+    f.Power=form.Power*base.Arc*(.74+factor*1.12)
     f.Resist=factor*.24*base.Defense
     f.Speed*=base.Speed
     f.Score=stage<3 and 0 or math.round(f.HP/(1-f.Resist)+80*f.Damage+65*f.Power)

@@ -112,9 +112,9 @@ end
 
 -- One attack with the behaviour of Fight.luau.
 local round
-local connection = raid.OnClientEvent:Connect(function(op, id, a, b, c, d, e, f)
+local connection = raid.OnClientEvent:Connect(function(op, id, a, b, c, d, e, f, species)
     if op == "Begin" then
-        round = {id = id, pos = RC.Start, yaw = 0, reach = RC.profile(a, b).Reach, hp = c, max = c, zone = Z[d], trait = L.read(e), threat = f,
+        round = {id = id, pos = RC.Start, yaw = 0, reach = RC.profile(a, b, species).Reach, hp = c, max = c, zone = Z[d], trait = L.read(e), threat = f,
             down = {}, drops = {}, units = {}, started = os.clock()}
     elseif round and id == round.id then
         if op == "Pose" then round.pos, round.yaw = a, b

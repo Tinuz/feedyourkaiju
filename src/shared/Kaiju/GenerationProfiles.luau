@@ -4,7 +4,7 @@
 local Profiles = {}
 -- Goes up whenever a weight, band or list changes. A Kaiju keeps the number it was made with, and its stored
 -- result is what counts: nothing is ever rolled again.
-Profiles.Version = 1
+Profiles.Version = 2
 
 Profiles.ById = {
     -- The first Kaiju of a player: always the one the introduction is made for, and never below average, so

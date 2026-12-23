@@ -23,9 +23,10 @@ local Reveal = require(script.Parent.Reveal)
 local Now = require(script.Parent.Reveal.Now)
 
 -- Every island on the server shows its own Kaiju; input, camera and HUD follow the own plot only.
+local plot = MyPlot.get()
+require(script.Parent.Bodies).preload(plot:GetAttribute("Species"))
 Views.start()
 require(script.Parent.Titans).start()
-local plot = MyPlot.get()
 local function height() return Views.height(plot) end
 local announce
 local origin = plot:GetAttribute("Origin")
@@ -298,7 +299,8 @@ local function flash(text) notice, expiry = text, time() + 1.5 end
 local playUpgrade = KaijuFX.soundBank(gui, {Up = {77174423806230, .34, 1.3}})
 local function meal(kind)
     local f = C.meal(kind, get("Tier") or 1)
-    return ("%s   +%d XP"):format(f.Name, f.XP)
+    -- The rich meals of the last machine only change the numbers; the name stands with the food.
+    return ("%s   +%d XP"):format(C.Food[kind].Name, f.XP)
 end
 local function eggText()
     local view = Roster.kaiju()
@@ -320,7 +322,7 @@ remote.OnClientEvent:Connect(function(event, kind, extra, more)
     elseif event == "Titan" then
         -- kind = {look, rarity, new: first in its cell of the log, next: rarity of the new egg}
         panels.close()
-        announce(L.name(kind.look):upper() .. " TITAN", kind.new and "New in your Titan Log: more growth for ever" or "All its kind just became stronger", Rarity.ink(kind.rarity):ToHex())
+        announce(L.title(kind.look, kind.species):upper() .. " TITAN", kind.new and "New in your Titan Log: more growth for ever" or "All its kind just became stronger", Rarity.ink(kind.rarity):ToHex())
         -- The new egg shows itself. Only without a reveal it needs words.
         task.delay(.5, function()
             if Now.Plot then return end
@@ -358,7 +360,7 @@ Now.missed = function(stage)
         local new = get("Generation") == 1
         local text = ({[2] = {"IT HATCHED!", new and Roster.species() .. " is hungry. Give it a bite!" or "It is hungry already"},
             [3] = {"ADULT!", new and "The operations wing is being built" or "Its food now decides its strain"},
-            [4] = {"EVOLVED!", L.name(get("Look")) .. "   •   this strain is final"}})[stage]
+            [4] = {"EVOLVED!", L.title(get("Look"), get("Species")) .. "   •   this strain is final"}})[stage]
         announce(text[1], text[2], charge)
     end
 end
@@ -539,7 +541,7 @@ local function update()
     meals.Parent.Visible = carried > 0
     plants.Text = ("Plants  %d/%d"):format(raw, C.ResourceLimit)
     meals.Text = ("Food  %d/%d"):format(carried, C.CarryLimit)
-    local name = if early and stage < 4 then species elseif stage < 3 then (finish == "Wild" and "" or finish .. " ") .. species else L.name(look)
+    local name = if early and stage < 4 then species elseif stage < 3 then (finish == "Wild" and "" or finish .. " ") .. species else L.title(look, get("Species"))
     if not compact then name ..= "  •  " .. form.Label end
     title.TextColor3 = if rarity == "Common" then Color3.fromHex(charge) else Rarity.ink(rarity)
     local kind = Input.PreferredInput

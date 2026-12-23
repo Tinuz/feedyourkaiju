@@ -60,7 +60,7 @@ local function start(id,index,scale,hp,key,look,threat,species)
     oldCamera=oldCamera or {kind=cam.CameraType,cf=cam.CFrame,fov=cam.FieldOfView}
     cam.CameraType=Enum.CameraType.Scriptable
     cam.FieldOfView=C.Fov
-    local f=C.profile(index,scale)
+    local f=C.profile(index,scale,species)
     local world=Instance.new("Folder")
     world.Name="VillageRampage"
     world.Parent=workspace
@@ -81,7 +81,7 @@ local function start(id,index,scale,hp,key,look,threat,species)
     for _,p in actor.Rig:GetChildren() do joints[p.Name]=p:FindFirstChild("Motor") end
     s={key=key,zone=require(storage.FeedYourKaijuShared.Zones)[key],tile=base,dead=0,id=id,index=index,form=f,world=world,actor=actor,joints=joints,pos=C.Start,target=C.Start,yaw=0,
         threat=threat or 1,rules=Threat.rules(threat or 1),energy=Looks.energy(look),
-        angle=0,orbit=0,pitch=C.Pitch,zoom=C.Zoom,stride=0,walk=0,last=0,dir=Vector3.zero,cool={}}
+        angle=0,orbit=0,pitch=C.Pitch,zoom=C.Zoom,stride=0,walk=0,metres=0,last=0,dir=Vector3.zero,cool={}}
     village(s)
     view.start(s,hp)
     local twist=s.rules.Twist
@@ -183,12 +183,20 @@ Run.PreSimulation:Connect(function(dt)
     local swing=math.sin(s.stride)*s.walk
     local shift=math.cos(s.stride)*s.walk
     local pose=idle.pose(s.index+2,time(),0,0)
-    pose.Chest*=rot(.16*s.walk+.04*math.abs(swing),-.17*swing,.05*swing)
-    pose.Neck*=rot(-.11*s.walk,-.12*swing,0)
-    pose.Tail*=rot(.05*s.walk,.34*shift+math.clamp(turn*4,-.48,.48),0)
-    pose.ArmL*=rot(.49*swing,0,-.1*s.walk)
-    pose.ArmR*=rot(-.49*swing,0,.1*s.walk)
-    for k,cf in pose do s.joints[k].Transform=cf end
+    if idle.walk then
+        -- It turns on the spot with small steps as well.
+        s.metres+=math.max(delta.Magnitude,math.abs(turn)*h*.3)
+        idle.walk(pose,s.index+2,s.metres,math.clamp(math.max(s.walk,math.abs(turn)/(dt*C.Turn+.001)*.7),0,1),s.form.Scale)
+        pose.Tail*=rot(0,math.clamp(turn*4,-.3,.3),0)
+        shift=0
+    else
+        pose.Chest*=rot(.16*s.walk+.04*math.abs(swing),-.17*swing,.05*swing)
+        pose.Neck*=rot(-.11*s.walk,-.12*swing,0)
+        pose.Tail*=rot(.05*s.walk,.34*shift+math.clamp(turn*4,-.48,.48),0)
+        pose.ArmL*=rot(.49*swing,0,-.1*s.walk)
+        pose.ArmR*=rot(-.49*swing,0,.1*s.walk)
+    end
+    local strike
     if s.attack then
         local def=C.Attacks[s.attack.index]
         local anim=moves.moves[def.Move]
@@ -197,11 +205,15 @@ Run.PreSimulation:Connect(function(dt)
             s.attack=nil
             if s.buffer then send("Attack",s.buffer) s.buffer=nil end
         else
-            local phase=if t<def.Wind then anim.impact*math.max(0,t)/def.Wind else
-                anim.impact+(anim.duration-anim.impact)*(t-def.Wind)/(def.Duration-def.Wind)
-            moves.apply(anim,s.joints,phase)
+            if idle.attack then idle.attack(pose,s.index+2,s.attack.index,t,def,s.walk)
+            else
+                strike=if t<def.Wind then anim.impact*math.max(0,t)/def.Wind else
+                    anim.impact+(anim.duration-anim.impact)*(t-def.Wind)/(def.Duration-def.Wind)
+            end
         end
     end
+    Bodies.apply(s.joints,pose,s.form.Scale)
+    if strike then moves.apply(moves.moves[C.Attacks[s.attack.index].Move],s.joints,strike) end
     debris.step(s,dt)
     s.actor:PivotTo(CFrame.new(C.Origin+s.pos+v(0,h*.014*math.abs(shift),0))*rot(0,math.pi-s.yaw,.047*shift))
 end)

@@ -18,7 +18,7 @@ Service.Events = events
 
 -- The threat class it has reached by itself: without research, copies or luck.
 function Service.class(s)
-    return Stats.class(s.kaiju.dna, s.stage, P.stats(s.xp, s.stage, Stats.traits(s.kaiju.dna, s.xp)).Score)
+    return Stats.class(s.kaiju.dna, s.stage, P.stats(s.xp, s.stage, Stats.traits(s.kaiju.dna, s.xp), s.kaiju.dna.species).Score)
 end
 local function fire(s, name, info)
     events[name]:Fire(s.player, s.kaiju.id, info)

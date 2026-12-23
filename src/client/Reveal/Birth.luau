@@ -3,6 +3,7 @@
 local Ease = require(script.Parent.Ease)
 local Genes = require(script.Parent.Genes)
 local Poses = require(script.Parent.Actor).Poses
+local Bodies = require(script.Parent.Parent.Bodies)
 local Layout = require(game.ReplicatedStorage:WaitForChild("FeedYourKaijuShared"):WaitForChild("Layout"))
 local v, cf, angles = Vector3.new, CFrame.new, CFrame.Angles
 local ramp, hit, out, into, mix, window, spread, rand = Ease.ramp, Ease.hit, Ease.out, Ease.into, Ease.mix, Ease.window, Ease.spread, Ease.rand
@@ -79,12 +80,11 @@ return function(s)
     seq.cuts = {{.35, T.Crack + .3}, {T.Peek + .5, T.Still + .1}, {T.Look + .35, T.Roar - .35}}
     seq.hush = function(t) return if t < T.E then .22 else .7 end
 
-    -- The cracks: points on the shell as {turn, height}. The egg has ten flat sides, straight up to 2.65, then
-    -- leaning in, and more from 3.9 on: measured on the model.
+    -- The cracks: points on the shell as {turn, height}. Every egg has ten flat sides; how far they lie from the
+    -- middle at a height is measured on the model of the species.
     local SIDE = math.pi / 5
     local function skin(turn, y, above)
-        local flat = if y < 2.65 then 2.05 elseif y < 3.9 then 2.05 - .3 * (y - 2.65) else 1.67 - .575 * (y - 3.9)
-        local r = flat / math.cos((turn % SIDE) - SIDE / 2) + (above or 0)
+        local r = egg.kind.Shell.Radius(y) / math.cos((turn % SIDE) - SIDE / 2) + (above or 0)
         return v(math.sin(turn) * r, y, math.cos(turn) * r)
     end
     -- Turn 0 looks at the lagoon, -pi/2 at the player.
@@ -182,7 +182,8 @@ return function(s)
             -- The cap comes down on its head, and flies off again.
             local size = 1
             local big = mix(1, .72, ramp(t, T.E, T.Look))
-            local top = baby.rig.Head.CFrame * cf(0, .62, .5)
+            local crowned = baby.rig:FindFirstChild("Crown")
+            local top = if crowned then crowned.CFrame else baby.rig.Head.CFrame * cf(0, .62, .5)
             local land = T.Look + .05
             local off = T.Look + .86
             local place
@@ -227,7 +228,7 @@ return function(s)
             draw.light(F * v(-3, 5, 2), warm, 22, .9 * hit(t, T.E, 1) + .2)
             -- Its trousers fall apart, and the first roar ends in a spark.
             draw.burst(140, F * v(0, 1.8, 0), t - T.Look - .92, .8, 12, {"Wedge", v(.16, .8, .9), Color3.fromHex("19223A"), draw.Flat}, {5, 10}, .7, 30, F.Y - 1)
-            local mouth = baby.rig.Head.CFrame * v(0, -.1, 2.2)
+            local mouth = Bodies.mouth(baby.rig, 1, v(0, -.1, 2.2))
             draw.burst(170, mouth, t - T.Roar - .46, .6, 16, {"Block", v(.13, .13, .13), s.color}, {3, 9}, .7, 12)
             draw.bolt(31, mouth, mouth + home:VectorToWorldSpace(v(.8, .5, 2.6)), .16, s.color, (t - T.Roar - .46) / .24)
         end

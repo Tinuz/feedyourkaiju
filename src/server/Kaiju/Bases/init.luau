@@ -20,8 +20,9 @@ end
 
 -- Builds one model from its loose meshes. find: name -> MeshPart, as the importer made it: half a circle turned
 -- around its own centre. Same build as the Voltide models: Rig holds one small part per joint with its Motor.
-function Bases.assemble(name, find)
-    local plan = assert(Manifest[name], name)
+-- plan: the joints and meshes of a stage of a species, see tools/kaiju-species. Without one it is a base model.
+function Bases.assemble(name, find, plan)
+    plan = plan or assert(Manifest[name], name)
     local model, rig = Instance.new("Model"), Instance.new("Folder")
     model.Name, rig.Name = name, "Rig"
     rig.Parent = model
