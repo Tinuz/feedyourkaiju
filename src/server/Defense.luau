@@ -55,7 +55,8 @@ function A.spawn(s,kind,t)
     end
     if not pos then return end
     s.serial+=1
-    s.units[s.serial]={kind=kind,id=s.serial,pos=pos,hp=spec.HP,state="Arrival",untilAt=t+.65,side=s.serial%2==0 and 1 or -1}
+    local hp=math.round(spec.HP*s.rules.HP*(s.twist.HP or 1))
+    s.units[s.serial]={kind=kind,id=s.serial,pos=pos,hp=hp,max=hp,state="Arrival",untilAt=t+.65,side=s.serial%2==0 and 1 or -1}
     return true
 end
 
@@ -81,8 +82,8 @@ local function steer(s,e,spec,t,delta,dist)
         e.target=s.pos
         local attack=spec.Punch and dist<spec.Punch.Range and spec.Punch or spec
         e.wind=attack.Wind
-        e.radius=attack.Radius
-        e.damage=attack.Damage
+        e.radius=attack.Radius*(s.twist.Radius or 1)
+        e.damage=attack.Damage*s.rules.Damage
         e.untilAt=t+e.wind
         return
     end
@@ -99,10 +100,11 @@ local function steer(s,e,spec,t,delta,dist)
 end
 
 function A.escalate(s,t)
-    local score=s.dead*C.BuildingPoints+s.kills*C.KillPoints+math.min(C.TimeCap,(t-s.started)*C.TimeRate)
+    local score=s.dead*C.BuildingPoints+s.kills*C.KillPoints+math.min(C.TimeCap,(t-s.started)*C.TimeRate*(s.twist.Rate or 1))
     while s.zone.Levels[s.level+1] and score>=s.zone.Levels[s.level+1][1] do
         s.level+=1
         for _,kind in s.zone.Levels[s.level][5] do table.insert(s.pending,kind=="Guardian" and 1 or #s.pending+1,kind) end
+        if s.twist.Escort then table.insert(s.pending,s.twist.Escort) end
         s.notify("Level",s.level)
     end
     local reserve=s.zone.Reserve
@@ -112,10 +114,12 @@ function A.escalate(s,t)
     end
     local n=0
     for _ in s.units do n+=1 end
-    if n<s.zone.Levels[s.level][4] and s.pending[1] and t>=s.nextSpawn then
+    local cap=s.zone.Levels[s.level][4]
+    if cap>0 then cap+=s.twist.Cap or 0 end
+    if n<cap and s.pending[1] and t>=s.nextSpawn then
         if A.spawn(s,s.pending[1],t) then
             table.remove(s.pending,1)
-            s.nextSpawn=t+s.zone.Delay
+            s.nextSpawn=t+s.zone.Delay*(s.twist.Delay or 1)
         end
     end
 end
@@ -150,6 +154,19 @@ function A.step(s,t,notify)
     end
 end
 
+-- Damage to one vehicle, whatever caused it.
+function A.hurt(s,e,damage)
+    if e.guarded then damage*=.35 end
+    damage=math.round(damage)
+    e.hp=math.max(0,e.hp-damage)
+    if e.hp==0 then
+        s.units[e.id]=nil
+        s.kills+=1
+        s.onKill(e)
+    end
+    s.notify("Strike",e.id,e.hp,damage,e.pos)
+end
+
 function A.strike(s,i,dir)
     local def=RC.Attacks[i]
     local reach=def.Range*s.form.Reach
@@ -165,18 +182,10 @@ function A.strike(s,i,dir)
     end
     table.sort(hits,function(a,b) return (a.pos-s.pos).Magnitude<(b.pos-s.pos).Magnitude end)
     for n,e in hits do
-        if i==1 and n>1 then break end
+        if i==1 and n>1 and s.trait~="Rift" then break end
         local vulnerability=e.state=="Recover" and C.Vulnerable or 1
-        if e.guarded then vulnerability*=.35 end
         local strength=i==3 and s.form.Power or s.form.Damage
-        local damage=math.round(C.Strike[i]*strength*C.Kinds[e.kind].Armor[i]*vulnerability)
-        e.hp=math.max(0,e.hp-damage)
-        if e.hp==0 then
-            s.units[e.id]=nil
-            s.kills+=1
-            s.onKill(e)
-        end
-        s.notify("Strike",e.id,e.hp,damage,e.pos)
+        A.hurt(s,e,C.Strike[i]*strength*C.Kinds[e.kind].Armor[i]*vulnerability)
     end
     return #hits>0
 end

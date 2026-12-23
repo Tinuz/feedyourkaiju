@@ -8,12 +8,23 @@ local view=require(script.Parent.DefenseView)
 local village=require(script.Parent.Village)
 local debris=require(script.Parent.Breakage)
 local fx=require(script.Parent.RampageFX)
-local idle=require(script.Parent.VoltideMotion)
+local Bodies=require(script.Parent.Bodies)
+local idle=Bodies.of().Motion
+local Looks=require(script.Parent.Looks)
+local Now=require(script.Parent.Reveal.Now)
+local Threat=require(storage.FeedYourKaijuShared:WaitForChild("Threat"))
 local remote=storage:WaitForChild("Rampage")
-local plot=workspace:WaitForChild("ResearchPlot")
+local plot=require(script.Parent.MyPlot).get()
+local Art=require(storage.FeedYourKaijuShared.ArtTokens).Color
+local base=Instance.new("Part")
+base.Anchored=true
+base.CanCollide,base.CanTouch,base.CanQuery=false,false,false
+base.Material=Enum.Material.SmoothPlastic
+local actions=storage.FeedYourKaijuShared:WaitForChild("Inputs")
+local gamepad=function() return input.PreferredInput==Enum.PreferredInput.Gamepad end
 local cam=workspace.CurrentCamera
 local v,rot=Vector3.new,CFrame.Angles
-local s,oldCamera,choose
+local s,oldCamera,choose,back
 local function send(op,arg,aim)
     if op=="Attack" and s then
         local now=workspace:GetServerTimeNow()
@@ -29,10 +40,11 @@ local function send(op,arg,aim)
     remote:FireServer(op,s and s.id or 0,arg,aim)
 end
 local draw
-draw,choose=require(script.Parent.RampageHUD)(send,plot)
+draw,choose,back=require(script.Parent.RampageHUD)(send,plot)
 local function close()
     if s then s.labels:Destroy() s.world:Destroy() end
     s=nil
+    actions.Combat.Enabled=false
     if oldCamera then
         cam.CameraType=oldCamera.kind
         cam.CFrame=oldCamera.cf
@@ -41,8 +53,10 @@ local function close()
         oldCamera=nil
     end
 end
-local function start(id,index,scale,hp,key)
+local function start(id,index,scale,hp,key,look,threat,species)
     if s then s.labels:Destroy() s.world:Destroy() end
+    -- A film that still runs gives the camera back first, or the attack would return the wrong one.
+    if Now.leave then Now.leave() end
     oldCamera=oldCamera or {kind=cam.CameraType,cf=cam.CFrame,fov=cam.FieldOfView}
     cam.CameraType=Enum.CameraType.Scriptable
     cam.FieldOfView=C.Fov
@@ -50,20 +64,28 @@ local function start(id,index,scale,hp,key)
     local world=Instance.new("Folder")
     world.Name="VillageRampage"
     world.Parent=workspace
-    local tile=plot.BiomassField.FieldTile:Clone()
+    actions.Combat.Enabled=true
+    local tile=base:Clone()
+    tile.Color=Art.Leaf
     tile.Size=v(196,1,196)
     tile.Position=C.Origin-v(0,.5,0)
     tile.Parent=world
-    local actor=storage.VoltideForms[f.Model]:Clone()
+    local body=Bodies.of(species)
+    idle=body.Motion
+    local actor=body.Models[body.Stages[index+2].Model]:Clone()
     actor.Name="Pilot"
     actor:ScaleTo(scale)
+    Looks.apply(actor,look)
     actor.Parent=world
     local joints={}
     for _,p in actor.Rig:GetChildren() do joints[p.Name]=p:FindFirstChild("Motor") end
-    s={key=key,zone=require(storage.FeedYourKaijuShared.Zones)[key],tile=plot.BiomassField.FieldTile,dead=0,id=id,index=index,form=f,world=world,actor=actor,joints=joints,pos=C.Start,target=C.Start,yaw=0,
+    s={key=key,zone=require(storage.FeedYourKaijuShared.Zones)[key],tile=base,dead=0,id=id,index=index,form=f,world=world,actor=actor,joints=joints,pos=C.Start,target=C.Start,yaw=0,
+        threat=threat or 1,rules=Threat.rules(threat or 1),energy=Looks.energy(look),
         angle=0,orbit=0,pitch=C.Pitch,zoom=C.Zoom,stride=0,walk=0,last=0,dir=Vector3.zero,cool={}}
     village(s)
     view.start(s,hp)
+    local twist=s.rules.Twist
+    if twist then table.insert(s.notices,{"Threat "..s.threat.."  •  "..twist.Name.."\n"..twist.Text,4}) end
     s.play=require(script.Parent.KaijuFX).soundBank(world,{
         Claw={6241709963,.37,.76}, Slam={82235785832022,.5,.75},
         Arc={77174423806230,.36,1}, Crack={9125467298,.28,.84},
@@ -74,7 +96,7 @@ local function start(id,index,scale,hp,key)
     s.marker.CanQuery=false
     s.marker.Size=v(.45,.16,7)*f.Reach
     s.marker.Material=Enum.Material.Neon
-    s.marker.Color=Color3.fromHex("47F5FA")
+    s.marker.Color=s.energy
     s.marker.Parent=world
     s.outline=Instance.new("Highlight")
     s.outline.FillTransparency=.89
@@ -84,8 +106,8 @@ local function start(id,index,scale,hp,key)
     s.outline.Enabled=false
     s.outline.Parent=world
 end
-remote.OnClientEvent:Connect(function(op,id,a,b,c,d)
-    if op=="Begin" then start(id,a,b,c,d) return end
+remote.OnClientEvent:Connect(function(op,id,a,b,c,d,...)
+    if op=="Begin" then start(id,a,b,c,d,...) return end
     if not s or id~=s.id then return end
     if view.event(s,op,a,b,c,d) then return end
     if op=="End" then draw(nil,a) close()
@@ -93,7 +115,7 @@ remote.OnClientEvent:Connect(function(op,id,a,b,c,d)
         s.attack={index=a,start=c}
         if a==1 then s.play('Claw') end
         s.angle=b
-        s.cool[a]=c+C.Attacks[a].Cool
+        s.cool[a]=c+(d or C.Attacks[a].Cool)
     elseif op=="Impact" then
         s.dead=c
         local dir=C.forward(s.angle)
@@ -108,18 +130,32 @@ remote.OnClientEvent:Connect(function(op,id,a,b,c,d)
         for _,h in b do if h.shield then s.feedback="Disable Grid "..h.shield.." first" end end
         s.strike=nil
         s.untilTime=time()+.52
+    elseif op=="Burn" then fx.burn(s,a,b,c)
+    elseif op=="Scorch" then
+        s.dead=b
+        for _,hit in a do debris.apply(s,hit,C.forward(s.angle),2) end
+    elseif op=="Heal" then
+        s.feedback="+"..a.." HP"
+        s.untilTime=time()+.7
+        fx.heal(s,b)
     elseif op=="Pose" then s.target,s.angle=a,b
     end
 end)
 
 input.InputBegan:Connect(function(key,used)
     if used then return end
-    local k=key.KeyCode.Name
-    if s and (k=="One" or k=="Two" or k=="Three" or key.UserInputType==Enum.UserInputType.MouseButton1) then
-        if key.UserInputType==Enum.UserInputType.MouseButton1 then s.repeatAt=time()+.47 end
-        send("Attack",if k=="Three" then 3 elseif k=="Two" then 2 else 1)
-    elseif k=="V" then if s then send("Return") else choose() end end
+    if s and key.UserInputType==Enum.UserInputType.MouseButton1 then
+        s.repeatAt=time()+.47
+        send("Attack",1)
+    end
 end)
+-- Keyboard and gamepad share these actions, see Shared/Inputs.
+for i,name in {"Claw","Slam","Storm"} do
+    actions.Combat[name].Pressed:Connect(function() if s then send("Attack",i) end end)
+end
+actions.Combat.Extract.Pressed:Connect(function() if s then send("Return") end end)
+actions.Facility.Zones.Pressed:Connect(function() if not s then choose(true) end end)
+actions.Facility.Back.Pressed:Connect(back)
 input.InputEnded:Connect(function(key)
     if s and key.UserInputType==Enum.UserInputType.MouseButton1 then s.repeatAt=nil end
 end)
@@ -173,6 +209,11 @@ Run:BindToRenderStep("PilotCamera",Enum.RenderPriority.Camera.Value+5,function(d
     if s then view.step(s,dt) end
     draw(s)
     if not s then return end
+    local stick=actions.Combat.Look:GetState()
+    if typeof(stick)=="Vector2" and stick.Magnitude>.12 then
+        s.orbit+=stick.X*dt*2.6
+        s.pitch=math.clamp(s.pitch-stick.Y*dt*1.4,.22,.93)
+    end
     local forward=C.forward(s.orbit)
     local right=C.forward(s.orbit+math.pi/2)
     local aiming=input:IsMouseButtonPressed(Enum.UserInputType.MouseButton2)
@@ -183,7 +224,8 @@ Run:BindToRenderStep("PilotCamera",Enum.RenderPriority.Camera.Value+5,function(d
         s.repeatAt=time()+.1
     end
     local dir=forward*(down(Enum.KeyCode.W)-down(Enum.KeyCode.S))+right*(down(Enum.KeyCode.D)-down(Enum.KeyCode.A))
-    if input.TouchEnabled and dir.Magnitude==0 then dir=player.Character.Humanoid.MoveDirection end
+    local body=player.Character and player.Character:FindFirstChildOfClass("Humanoid")
+    if body and (input.TouchEnabled or gamepad()) and dir.Magnitude==0 then dir=body.MoveDirection end
     if input:GetFocusedTextBox() then dir=Vector3.zero end
     if dir.Magnitude>1 then dir=dir.Unit end
     if dir.Magnitude>0 or s.dir.Magnitude>0 or aiming then

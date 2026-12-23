@@ -1,0 +1,50 @@
+﻿Token,HEX,R,G,B,Gebruik
+Ink,#0C1C30,12,28,48,Donker vlak achter tekst en iconen
+Hull,#20364C,32,54,76,"Dragend frame, scharnieren en plint"
+Steel,#526A80,82,106,128,Machinewand en steen in halfschaduw
+Rim,#98AFC2,152,175,194,Afgeschuinde rand aan de lichtzijde
+Ceramic,#F4EAD4,244,234,212,"Matte kap, lichte gevel of balkonrand"
+Paper,#F5FAFF,245,250,255,Primaire tekst op Ink
+Mist,#C2D4E1,194,212,225,Secundaire tekst op Ink
+Shadow,#112739,17,39,57,HUD-paneel of terugliggende nis
+Charge,#28E4F2,40,228,242,"Energie, actieve machine en puls in het ei"
+Ice,#9BF8FF,155,248,255,Kort hooglicht op energie of schuim
+Build,#FFB72E,255,183,46,"Technische investering, klem en upgrade"
+Feed,#FF842D,255,132,45,"Geproduceerde portie, altijd een volle vorm"
+Bio,#A5DF45,165,223,69,Oogstbare bladeren en veldroute
+Lab,#B981FF,185,129,255,"Onderzoek, in combinatie met een zeshoek"
+Danger,#FF5362,255,83,98,Vijandelijke waarschuwing met contour
+Safe,#5BE5AF,91,229,175,"Extractiepoort, met open dubbele pijl"
+Ocean,#105896,16,88,150,Diep water voorbij de rifrand
+Lagoon,#18BBC4,24,187,196,"Ondiepe lagune, matte waterkleur"
+Foam,#D9FAF1,217,250,241,Gebroken schuimlijn aan de kust
+Sand,#F4DCA4,244,220,164,Zand en droog pad
+Basalt,#374760,55,71,96,"Rotslichaam, onderbreek lange wanden"
+Shelf,#71859B,113,133,155,Zonvlak van de rots
+Canopy,#166452,22,100,82,Diepe bladeren en schaduw onder kroon
+Leaf,#65AC3F,101,172,63,Middenvlak van tropische vegetatie
+Sunleaf,#C2E551,194,229,81,Lichtzijde van jonge bladeren
+Bloom,#D362CF,211,98,207,"Lokale bloemkleur, nooit een los lootbaken"
+Sky,#75C5EC,117,197,236,Daghemel en open kust
+Haze,#B1D9E5,177,217,229,Afstandskleur bij daglicht
+ScaleDeep,#0D324B,13,50,75,Diepe naad en onderzijde vin
+Scale,#116876,17,104,118,Rugplaten en kop van Voltide
+ScaleLight,#218F99,33,143,153,Schoudervlak met licht
+Belly,#EAC993,234,201,147,Onderkaak en buikplaten
+Iris,#FFD14B,255,209,75,"Oog, een enkele warme focus"
+Shell,#1A426B,26,66,107,"Eischaal, verwant aan de rugplaten"
+Barn,#B94C3D,185,76,61,Landelijke gevel
+Wheat,#E8B853,232,184,83,Rijp graan en veldranden
+Clay,#B57B4B,181,123,75,Landweg en erf
+Sage,#82AA80,130,170,128,Veranda en luiken
+Porch,#F1E5CC,241,229,204,Gevelhout en raamkozijnen
+River,#4588AB,69,136,171,Rivier en brugomgeving
+Peach,#F39974,243,153,116,Hotelpleister en luifel
+Mint,#74D6BC,116,214,188,Gevelbanden aan de kust
+Lilac,#B89ADA,184,154,218,Hotelgevel in schaduw
+Brick,#A84E3C,168,78,60,Baksteen in havenwijk
+Bridge,#D7623D,215,98,61,Brugconstructie
+Rail,#F3C046,243,192,70,Treincabine en stationsrand
+Dusk,#252659,37,38,89,Nachtelijke hoogbouw
+Twilight,#6C61A8,108,97,168,Avondlucht en verre torens
+Window,#FFD58C,255,213,140,"Bewoonde ramen, gebroken patroon"

@@ -1,0 +1,46 @@
+-- Attack zones without an end. Defeat the Guardian and extract to open the next threat level of that zone.
+-- Every level is a little harder and pays more; from level 2 on it also has a twist with its own prize.
+local Threat = {Limit = 999}
+
+-- Fields other than Name, Text, Prize and Weight are read by the server's Defense module.
+-- Weight: how much more power the twist asks for.
+Threat.Twists = {
+    {Name = "Reinforced", Text = "More vehicles at once", Prize = "Scrap", Cap = 1, Delay = .75},
+    {Name = "Big Guns", Text = "Shots hit a wider area", Prize = "Cell", Radius = 1.3},
+    {Name = "Red Alert", Text = "The response rises faster", Prize = "Core", Rate = 1.6},
+    {Name = "Plated", Text = "Vehicles take more hits", Prize = "Scrap", HP = 1.3, Weight = 1.1},
+    {Name = "Escort", Text = "Relays protect the vehicles", Prize = "Cell", Escort = "Relay", Weight = 1.2},
+}
+-- How dangerous a zone is on its own; counts towards the luck of the next egg.
+Threat.Rank = {Village = 0, Town = 2}
+
+-- Power at which a careful beginner beats the Guardian about two times in three: at threat 1, and how much every
+-- level adds. Measured with design/Core-Loop/Raids.luau. A guide for the player, never a lock.
+Threat.Power = {Village = {320, 29}, Town = {560, 31}}
+
+function Threat.twist(level)
+    return if level >= 2 then Threat.Twists[(level - 2) % #Threat.Twists + 1] else nil
+end
+function Threat.rules(level)
+    local n = level - 1
+    -- Health and damage rise together, so a fight against an even match always takes about as long.
+    local tough = 1 + .35 * n
+    return {Level = level, HP = tough, Damage = tough, Building = 1 + .1 * n, Loot = 1 + .2 * n, Twist = Threat.twist(level)}
+end
+function Threat.power(zone, level)
+    local guide, twist = Threat.Power[zone], Threat.twist(level)
+    return math.floor((guide[1] + guide[2] * (level - 1) ^ 1.3) * (twist and twist.Weight or 1) / 10 + .5) * 10
+end
+-- The same guide in one word, for this Kaiju.
+function Threat.feel(zone, level, power)
+    local ratio = power / Threat.power(zone, level)
+    return if ratio >= 1.45 then "Easy" elseif ratio >= .98 then "Fair" elseif ratio >= .75 then "Hard" else "Brutal"
+end
+function Threat.rank(zone, level) return (Threat.Rank[zone] or 0) + level end
+-- How much of a material one recovered piece is worth after a successful extraction.
+function Threat.value(level, kind)
+    local twist = Threat.twist(level)
+    return 1 + .2 * (level - 1) + (if twist and twist.Prize == kind then .5 else 0)
+end
+
+return Threat

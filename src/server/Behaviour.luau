@@ -1,28 +1,39 @@
 local C=require(game.ReplicatedStorage.FeedYourKaijuShared.FeedingConfig)
+local Layout=require(game.ReplicatedStorage.FeedYourKaijuShared.Layout)
 local B=C.Behaviour
 local rng=Random.new()
 
 -- Share intent, not frame-by-frame animation, across observers.
-return function(s,plot,t)
+-- Goals are offsets in the feeding frame of the plot (see Layout.FeedFrame).
+return function(s,t)
     if s.stage==1 then return end
     local p=B[s.stage]
     local root=s.player.Character and s.player.Character:FindFirstChild("HumanoidRootPart")
-    local delta=root and root.Position-plot.Pads.Feed.Position
+    local place=s.place
+    local delta=root and place.feed:PointToObjectSpace(root.Position)-Vector3.new(5,0,3)
     local near=delta and delta.Magnitude<C.NoticeRadius
     local function choose(state,x,z,duration)
         s.intent=state
         s.untilTime=t+duration
-        plot:SetAttribute("Goal",Vector3.new(x,0,z))
-        plot:SetAttribute("Mood",state)
+        place.set("Goal",Vector3.new(x,0,z))
+        place.set("Mood",state)
     end
     if s.busy then choose("Eating",0,0,.2) return end
+    if t<(s.cheer or 0) then choose("Roaring",0,0,.15) return end
+    if s.nest then
+        -- The very first hatchling waits in its nest for its first bite, or until the player walks off with it.
+        local far=root and (place.point(root.Position)-Layout.Egg.Position).Magnitude>B.Nest
+        if s.xp==0 and not far then choose("Anticipation",0,0,.25) return end
+        s.nest=false
+        place.set("Nest",false)
+    end
     if t<(s.happy or 0) then choose("Satisfied",0,0,.15) return end
     if near and #s.bag>0 then choose("Anticipation",math.clamp(delta.X*.25,-2,2),0,.25) return end
     if t<(s.untilTime or 0) and not (near and not s.near) then return end
     s.near=near
     local a=rng:NextNumber()
     local pause=rng:NextNumber(p.Pause[1],p.Pause[2])
-    local goal=plot:GetAttribute("Goal") or Vector3.zero
+    local goal=place.get("Goal") or Vector3.zero
     if near and rng:NextNumber()<p.Curiosity and s.intent~="Curiosity" then
         choose("Curiosity",math.clamp(delta.X*.65,-p.Range,p.Range),0,pause+B.CuriosityExtra)
     elseif a<p.Roar and t>=(s.roar or 0) then

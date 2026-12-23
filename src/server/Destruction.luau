@@ -4,7 +4,7 @@ function D.populate(s)
     for i,entry in s.zone.Sites do
         local c=C.Classes[entry[1]]
         s.sites[i]={id=i,pos=Vector3.new(entry[2],0,entry[3]),hx=c[2]/2,hz=c[3]/2,
-            hp=c[1],max=c[1],height=c[4],lost={}}
+            hp=math.round(c[1]*s.rules.Building),max=math.round(c[1]*s.rules.Building),solid=c[1]>=60,height=c[4],lost={}}
     end
 end
 function D.nearest(b,p)
@@ -66,7 +66,24 @@ function D.targets(s,index,source,dir)
             if along>0 and (D.nearest(b,point)-point).Magnitude<=width then table.insert(list,b) end
         end
     end
+    -- The claw takes the nearest target. A Rift reaches everything in front of it.
+    if nearest and s.trait=="Rift" then
+        for _,b in s.sites do
+            if b==nearest or b.hp<=0 then continue end
+            local closest=D.nearest(b,source)-source
+            local ahead=closest:Dot(dir)
+            if closest.Magnitude<=range and ahead>=-.01 and (closest-dir*ahead).Magnitude<=width*1.6 then table.insert(list,b) end
+        end
+    end
     if nearest then table.insert(list,nearest) end
+    return list
+end
+-- Buildings that stand in a circle, for burning ground.
+function D.within(s,center,radius)
+    local list={}
+    for _,b in s.sites do
+        if b.hp>0 and (D.nearest(b,center)-center).Magnitude<=radius then table.insert(list,b) end
+    end
     return list
 end
 return D

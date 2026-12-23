@@ -1,0 +1,437 @@
+  0.00 TEXT(0 words) 
+  0.00 ~ pos - fps=0 worst=0ms draws=0 tris=0k mem=2447
+  1.06 ~ pos - fps=0 worst=0ms draws=0 tris=0k mem=2549
+  1.44 Toast = -
+  1.90 BOT = nothing to follow: waits
+  1.90 Character = true
+  1.90 Camera = Custom
+  1.90 Health = 100
+  1.91 BOT = looks
+  1.91 Marker = ON SCREEN
+  1.96 Hint = The egg is moving...
+  1.96 Button1 = Hatch the egg
+  2.06 TEXT(8 words) Hatch the egg / The egg is moving... / ▼
+  2.06 ~ pos 13,3,23 moved=0 move=0.0 fps=38 worst=291ms draws=64 tris=46k mem=2576
+  2.20 Camera = Scriptable
+  2.21 HUD = false
+  2.21 Marker = none
+  3.07 TEXT(3 words) Skip / Softer light
+  3.07 ~ pos 13,3,23 moved=0 move=0.0 fps=60 worst=24ms draws=56 tris=34k mem=2583
+  4.08 TEXT(0 words) 
+  4.08 ~ pos 13,3,23 moved=0 move=0.0 fps=60 worst=24ms draws=59 tris=37k mem=2582
+  4.58 Camera = Custom
+  4.63 HUD = true
+  4.63 Marker = ON SCREEN
+  5.10 TEXT(8 words) Hatch the egg / The egg is moving... / ▼
+  5.10 ~ pos 13,3,23 moved=0 move=0.0 fps=60 worst=28ms draws=75 tris=60k mem=2587
+  5.63 BOT = tap 'Hatch the egg' #0
+  5.68 #Stage = 2
+  5.70 Camera = Scriptable
+  5.70 TouchControls = false
+  5.70 Marker = none
+  5.71 HUD = false
+  6.10 TEXT(3 words) Skip / Softer light
+  6.10 ~ pos 13,3,23 moved=0 move=0.0 fps=60 worst=30ms draws=60 tris=33k mem=2587
+  7.10 ~ pos 13,3,23 moved=0 move=0.0 fps=60 worst=23ms draws=57 tris=31k mem=2586
+  8.10 ~ pos 13,3,23 moved=0 move=0.0 fps=60 worst=28ms draws=55 tris=30k mem=2587
+  9.11 ~ pos 13,3,23 moved=0 move=0.0 fps=60 worst=20ms draws=107 tris=49k mem=2587
+ 10.13 ~ pos 13,3,23 moved=0 move=0.0 fps=60 worst=28ms draws=89 tris=40k mem=2587
+ 11.15 TEXT(16 words) Abyssal / Archetype / IT HATCHED / It is hungry already / Origin / Reptilian / Skip / Softer light / VOLTIDE / ★  COMMON
+ 11.15 ~ pos 13,3,23 moved=0 move=0.0 fps=60 worst=26ms draws=89 tris=40k mem=2587
+ 12.16 TEXT(13 words) Abyssal / Archetype / IT HATCHED / It is hungry already / Origin / Reptilian / VOLTIDE / ★  COMMON
+ 12.16 ~ pos 13,3,23 moved=0 move=0.0 fps=60 worst=23ms draws=102 tris=60k mem=2588
+ 12.44 Camera = Custom
+ 12.44 TouchControls = true
+ 12.44 Marker = ON SCREEN
+ 12.45 Camera = Scriptable
+ 12.45 HUD = true
+ 12.45 Hint = Walk over the plants to collect them
+ 12.45 Button1 = -
+ 12.45 Marker = off screen
+ 12.46 BOT = nothing to follow: waits
+ 12.63 BOT = looks
+ 12.93 BOT = nothing to follow: waits
+ 12.95 BOT = looks
+ 13.17 TEXT(21 words) 0 / 481 XP to Adult / Profile / Voltide  •  Hatchling / Walk over the plants to collect them / ★ Common   •   Electric
+ 13.17 ~ pos 13,3,23 moved=0 move=0.0 fps=60 worst=34ms draws=106 tris=64k mem=2599
+ 13.68 BOT = follow
+ 13.68 Camera = Custom
+ 13.98 Marker = ON SCREEN
+ 14.18 TEXT(25 words) 0 / 481 XP to Adult / FEED / FOOD OUT / Profile / Voltide  •  Hatchling / Walk over the plants to collect them / ▼ / ★ Common   •   Electric
+ 14.18 ~ pos 6,3,20 moved=8 move=1.0 fps=60 worst=21ms draws=120 tris=79k mem=2600
+ 15.20 TEXT(27 words) 0 / 481 XP to Adult / FEED / FOOD OUT / MACHINE ADD-ONS / Profile / Voltide  •  Hatchling / Walk over the plants to collect them / ▼ / ★ Common   •   Electric
+ 15.20 ~ pos -9,3,14 moved=16 move=1.0 fps=60 worst=27ms draws=120 tris=78k mem=2600
+ 16.21 TEXT(29 words) 0 / 481 XP to Adult / FEED / FOOD OUT / INPUT  0/12 / MACHINE ADD-ONS / Profile / Voltide  •  Hatchling / Walk over the plants to collect them / ▼ / ★ Common   •   Electric
+ 16.21 ~ pos -25,3,9 moved=16 move=1.0 fps=60 worst=21ms draws=120 tris=71k mem=2600
+ 17.21 TEXT(30 words) 0 / 481 XP to Adult / FEED / FOOD OUT / INPUT  0/12 / Profile / Voltide  •  Hatchling / Waiting for plants / Walk over the plants to collect them / ▼ / ★ Common   •   Electric
+ 17.21 ~ pos -40,3,4 moved=16 move=1.0 fps=60 worst=22ms draws=76 tris=62k mem=2600
+ 18.23 TEXT(24 words) 0 / 481 XP to Adult / INPUT  0/12 / Profile / Voltide  •  Hatchling / Walk over the plants to collect them / ▼ / ★ Common   •   Electric
+ 18.23 ~ pos -54,3,-2 moved=15 move=1.0 fps=60 worst=29ms draws=64 tris=52k mem=2600
+ 19.21 #Materials = 1
+ 19.21 #ReadyPlants = 1
+ 19.25 TEXT(22 words) 0 / 481 XP to Adult / Profile / Voltide  •  Hatchling / Walk over the plants to collect them / ▼ / ★ Common   •   Electric
+ 19.25 ~ pos -64,4,-10 moved=13 move=0.0 fps=60 worst=22ms draws=53 tris=45k mem=2600
+ 19.30 Hint = Load the plants into the processor
+ 19.86 #Materials = 2
+ 19.86 #ReadyPlants = 2
+ 20.26 TEXT(23 words) 0 / 481 XP to Adult / Load the plants into the processor / Plants  2/10 / Profile / Voltide  •  Hatchling / ▼ / ★ Common   •   Electric
+ 20.26 ~ pos -70,4,-18 moved=10 move=1.0 fps=60 worst=25ms draws=46 tris=39k mem=2600
+ 20.48 #Materials = 3
+ 20.48 #ReadyPlants = 3
+ 20.55 Marker = off screen
+ 20.56 BOT = nothing to follow: waits
+ 20.61 BOT = looks
+ 21.26 TEXT(22 words) 0 / 481 XP to Adult / Load the plants into the processor / Plants  3/10 / Profile / Voltide  •  Hatchling / ★ Common   •   Electric
+ 21.26 ~ pos -71,4,-18 moved=1 move=0.0 fps=60 worst=25ms draws=49 tris=39k mem=2600
+ 21.78 BOT = follow
+ 22.21 Marker = ON SCREEN
+ 22.28 TEXT(25 words) 0 / 481 XP to Adult / INPUT  0/12 / Load the plants into the processor / Plants  3/10 / Profile / Voltide  •  Hatchling / ▼ / ★ Common   •   Electric
+ 22.28 ~ pos -73,4,-10 moved=8 move=1.0 fps=60 worst=22ms draws=62 tris=42k mem=2600
+ 22.43 #Materials = 4
+ 22.43 #ReadyPlants = 4
+ 23.05 Hint = The processor turns plants into food
+ 23.05 Button1 = Load 4 plants
+ 23.05 Button2 = Load 1
+ 23.28 TEXT(28 words) 0 / 481 XP to Adult / Load 1 / Load 4 plants / Plants  4/10 / Profile / The processor turns plants into food / Voltide  •  Hatchling / ▼ / ★ Common   •   Electric
+ 23.28 ~ pos -77,3,2 moved=12 move=0.0 fps=60 worst=22ms draws=86 tris=77k mem=2603
+ 24.08 BOT = tap 'Load 4 plants' #1
+ 24.11 #Materials = 0
+ 24.11 #ReadyPlants = 0
+ 24.11 #Input = 3
+ 24.13 Hint = 4 plants loaded
+ 24.13 Button1 = -
+ 24.13 Button2 = -
+ 24.13 Marker = off screen
+ 24.18 BOT = nothing to follow: waits
+ 24.21 BOT = looks
+ 24.30 TEXT(17 words) 0 / 481 XP to Adult / 4 plants loaded / Profile / Voltide  •  Hatchling / ★ Common   •   Electric
+ 25.40 BOT = follow
+ 25.63 Hint = The processor is cooking
+ 25.68 BOT = nothing to follow: waits
+ 26.13 BOT = follow
+ 26.31 TEXT(24 words) 0 / 481 XP to Adult / Cooking  0.6s / INPUT  3/12 / MACHINE ADD-ONS / Profile / The processor is cooking / Voltide  •  Hatchling / ★ Common   •   Electric
+ 26.58 Marker = ON SCREEN
+ 26.95 #Stored = 1
+ 26.96 Hint = Food is ready at the processor
+ 27.00 #Input = 2
+ 27.33 TEXT(28 words) 0 / 481 XP to Adult / Cooking  2.5s / FEED / FOOD  1 / Food is ready at the processor / MACHINE ADD-ONS / Profile / Voltide  •  Hatchling / ▼ / ★ Common   •   Electric
+ 27.55 Hint = Bring the food to Voltide
+ 27.55 Button1 = Take meal
+ 28.35 TEXT(25 words) 0 / 481 XP to Adult / Bring the food to Voltide / FEED / MACHINE ADD-ONS / Profile / Take meal / Voltide  •  Hatchling / ▼ / ★ Common   •   Electric
+ 28.56 BOT = tap 'Take meal' #2
+ 28.60 #Stored = 0
+ 28.60 #Carried = 1
+ 28.63 Button1 = -
+ 28.66 BOT = follow
+ 29.30 Hint = Voltide is hungry!
+ 29.30 Button1 = Feed Voltide
+ 29.36 TEXT(23 words) 0 / 481 XP to Adult / FEED / Feed Voltide / Food  1/10 / Profile / Voltide  •  Hatchling / Voltide is hungry! / ▼ / ★ Common   •   Electric
+ 29.81 #Stored = 1
+ 29.86 #Input = 1
+ 30.33 BOT = tap 'Feed Voltide' #3
+ 30.35 #Carried = 0
+ 30.35 #Busy = true
+ 30.38 Hint = Voltide is eating
+ 30.38 Button1 = -
+ 30.38 TEXT(20 words) 0 / 481 XP to Adult / FOOD  1 / Profile / Voltide  •  Hatchling / Voltide is eating / ▼ / ★ Common   •   Electric
+ 30.38 ~ pos -44,3,14 moved=0 move=0.0 fps=60 worst=22ms draws=108 tris=77k mem=2603
+ 30.43 BOT = follow
+ 30.68 Marker = off screen
+ 30.73 Marker = ON SCREEN
+ 30.93 #XP = 9
+ 30.93 #Credits = 5
+ 30.93 #Busy = false
+ 30.96 Hint = +10 XP     +5 RC
+ 30.96 Button1 = Take meal
+ 31.38 TEXT(37 words) +10 XP     +5 RC / 5 RC / 9 / 100 XP / 9 / 481 XP to Adult / FEED / NEXT   •   Bigger Habitat / Profile / Room for Voltide to roam / Take meal / Voltide  •  Hatchling / ▼ / ★ Common   •   Electric
+ 32.00 BOT = tap 'Take meal' #4
+ 32.03 #Stored = 0
+ 32.03 #Carried = 1
+ 32.05 Button1 = -
+ 32.10 BOT = follow
+ 32.38 Button1 = Feed Voltide
+ 32.40 TEXT(39 words) +10 XP     +5 RC / 5 RC / 9 / 100 XP / 9 / 481 XP to Adult / FEED / Feed Voltide / Food  1/10 / NEXT   •   Bigger Habitat / Profile / Room for Voltide to roam / Voltide  •  Hatchling / ▼ / ★ Common   
+ 32.46 Hint = Voltide is hungry!
+ 32.66 #Stored = 1
+ 32.73 #Input = 0
+ 33.41 BOT = tap 'Feed Voltide' #5
+ 33.41 TEXT(39 words) 5 RC / 9 / 100 XP / 9 / 481 XP to Adult / FOOD  1 / Feed Voltide / Food  1/10 / NEXT   •   Bigger Habitat / Profile / Room for Voltide to roam / Voltide  •  Hatchling / Voltide is hungry! / ▼ / ★ Comm
+ 33.45 #Carried = 0
+ 33.45 #Busy = true
+ 33.46 Hint = Voltide is eating
+ 33.46 Button1 = -
+ 33.51 BOT = follow
+ 33.75 Marker = off screen
+ 33.80 Marker = ON SCREEN
+ 34.01 #XP = 19
+ 34.01 #Credits = 10
+ 34.01 #Busy = false
+ 34.05 Hint = +10 XP     +5 RC
+ 34.05 Button1 = Take meal
+ 34.43 TEXT(37 words) +10 XP     +5 RC / 10 RC / 19 / 100 XP / 19 / 481 XP to Adult / FEED / NEXT   •   Bigger Habitat / Profile / Room for Voltide to roam / Take meal / Voltide  •  Hatchling / ▼ / ★ Common   •   Electri
+ 35.08 BOT = tap 'Take meal' #6
+ 35.11 #Stored = 0
+ 35.11 #Carried = 1
+ 35.13 Button1 = -
+ 35.18 BOT = follow
+ 35.45 TEXT(37 words) +10 XP     +5 RC / 10 RC / 19 / 100 XP / 19 / 481 XP to Adult / FEED / Food  1/10 / NEXT   •   Bigger Habitat / Profile / Room for Voltide to roam / Voltide  •  Hatchling / ▼ / ★ Common   •   Electr
+ 35.46 Button1 = Feed Voltide
+ 35.55 Hint = Voltide is hungry!
+ 35.58 #Stored = 1
+ 36.46 TEXT(39 words) 10 RC / 19 / 100 XP / 19 / 481 XP to Adult / FOOD  1 / Feed Voltide / Food  1/10 / NEXT   •   Bigger Habitat / Profile / Room for Voltide to roam / Voltide  •  Hatchling / Voltide is hungry! / ▼ / ★ C
+ 36.50 BOT = tap 'Feed Voltide' #7
+ 36.53 #Carried = 0
+ 36.53 #Busy = true
+ 36.54 Hint = Voltide is eating
+ 36.55 Button1 = -
+ 36.59 BOT = follow
+ 36.83 Marker = off screen
+ 36.88 Marker = ON SCREEN
+ 37.10 #XP = 29
+ 37.10 #Credits = 15
+ 37.10 #Busy = false
+ 37.13 Hint = +10 XP     +5 RC
+ 37.13 Button1 = Take meal
+ 37.46 TEXT(37 words) +10 XP     +5 RC / 15 RC / 29 / 100 XP / 29 / 481 XP to Adult / FEED / NEXT   •   Bigger Habitat / Profile / Room for Voltide to roam / Take meal / Voltide  •  Hatchling / ▼ / ★ Common   •   Electri
+ 38.15 BOT = tap 'Take meal' #8
+ 38.18 #Stored = 0
+ 38.18 #Carried = 1
+ 38.21 Button1 = -
+ 38.24 BOT = follow
+ 38.48 TEXT(37 words) +10 XP     +5 RC / 15 RC / 29 / 100 XP / 29 / 481 XP to Adult / FEED / Food  1/10 / NEXT   •   Bigger Habitat / Profile / Room for Voltide to roam / Voltide  •  Hatchling / ▼ / ★ Common   •   Electr
+ 38.55 Button1 = Feed Voltide
+ 38.63 Hint = Voltide is hungry!
+ 39.49 TEXT(39 words) 15 RC / 29 / 100 XP / 29 / 481 XP to Adult / FOOD OUT / Feed Voltide / Food  1/10 / NEXT   •   Bigger Habitat / Profile / Room for Voltide to roam / Voltide  •  Hatchling / Voltide is hungry! / ▼ / ★ 
+ 39.58 BOT = tap 'Feed Voltide' #9
+ 39.61 #Carried = 0
+ 39.61 #Busy = true
+ 39.63 Hint = Voltide is eating
+ 39.63 Button1 = -
+ 39.63 Marker = off screen
+ 39.68 BOT = nothing to follow: waits
+ 39.71 BOT = looks
+ 40.18 #XP = 39
+ 40.18 #Credits = 20
+ 40.18 #Busy = false
+ 40.21 Hint = +10 XP     +5 RC
+ 40.50 TEXT(35 words) +10 XP     +5 RC / 20 RC / 39 / 100 XP / 39 / 481 XP to Adult / FOOD OUT / NEXT   •   Bigger Habitat / Profile / Room for Voltide to roam / Voltide  •  Hatchling / ★ Common   •   Electric
+ 40.88 BOT = follow
+ 41.51 TEXT(36 words) +10 XP     +5 RC / 20 RC / 39 / 100 XP / 39 / 481 XP to Adult / FEED / FOOD OUT / NEXT   •   Bigger Habitat / Profile / Room for Voltide to roam / Voltide  •  Hatchling / ★ Common   •   Electric
+ 41.71 Hint = Walk over the plants to collect them
+ 42.08 Marker = ON SCREEN
+ 42.51 TEXT(37 words) 20 RC / 39 / 100 XP / 39 / 481 XP to Adult / NEXT   •   Bigger Habitat / Profile / Room for Voltide to roam / Voltide  •  Hatchling / Walk over the plants to collect them / ▼ / ★ Common   •   Electr
+ 43.05 #Materials = 1
+ 43.05 #ReadyPlants = 1
+ 43.13 Hint = Load the plants into the processor
+ 43.51 TEXT(38 words) 20 RC / 39 / 100 XP / 39 / 481 XP to Adult / Load the plants into the processor / NEXT   •   Bigger Habitat / Plants  1/10 / Profile / Room for Voltide to roam / Voltide  •  Hatchling / ▼ / ★ Common  
+ 43.85 #Materials = 2
+ 43.85 #ReadyPlants = 2
+ 44.46 #Materials = 3
+ 44.46 #ReadyPlants = 3
+ 44.53 TEXT(38 words) 20 RC / 39 / 100 XP / 39 / 481 XP to Adult / Load the plants into the processor / NEXT   •   Bigger Habitat / Plants  2/10 / Profile / Room for Voltide to roam / Voltide  •  Hatchling / ▼ / ★ Common  
+ 44.55 Marker = off screen
+ 44.56 BOT = nothing to follow: waits
+ 44.94 BOT = looks
+ 45.53 BOT = nothing to follow: waits
+ 45.53 TEXT(37 words) 20 RC / 39 / 100 XP / 39 / 481 XP to Adult / Load the plants into the processor / NEXT   •   Bigger Habitat / Plants  3/10 / Profile / Room for Voltide to roam / Voltide  •  Hatchling / ★ Common   •  
+ 45.53 ~ pos -73,4,-16 moved=0 move=0.0 fps=60 worst=21ms draws=48 tris=41k mem=2601
+ 45.94 BOT = follow
+ 46.63 Marker = ON SCREEN
+ 47.04 Hint = The processor turns plants into food
+ 47.05 Button1 = Load 3 plants
+ 47.05 Button2 = Load 1
+ 47.56 TEXT(43 words) 20 RC / 39 / 100 XP / 39 / 481 XP to Adult / Load 1 / Load 3 plants / NEXT   •   Bigger Habitat / Plants  3/10 / Profile / Room for Voltide to roam / The processor turns plants into food / Voltide  •  Hat
+ 48.08 BOT = tap 'Load 3 plants' #10
+ 48.11 #Materials = 0
+ 48.11 #ReadyPlants = 0
+ 48.11 #Input = 2
+ 48.13 Hint = 3 plants loaded
+ 48.13 Button1 = -
+ 48.13 Button2 = -
+ 48.13 Marker = off screen
+ 48.18 BOT = nothing to follow: waits
+ 48.21 BOT = looks
+ 48.56 TEXT(32 words) 20 RC / 3 plants loaded / 39 / 100 XP / 39 / 481 XP to Adult / NEXT   •   Bigger Habitat / Profile / Room for Voltide to roam / Voltide  •  Hatchling / ★ Common   •   Electric
+ 49.38 BOT = follow
+ 49.63 Hint = The processor is cooking
+ 49.79 BOT = nothing to follow: waits
+ 49.89 BOT = follow
+ 50.21 BOT = nothing to follow: waits
+ 50.59 TEXT(39 words) 20 RC / 39 / 100 XP / 39 / 481 XP to Adult / Cooking  0.4s / INPUT  2/12 / MACHINE ADD-ONS / NEXT   •   Bigger Habitat / Profile / Room for Voltide to roam / The processor is cooking / Voltide  •  Hatchli
+ 50.93 #Stored = 1
+ 50.94 BOT = follow
+ 50.96 Hint = Food is ready at the processor
+ 50.98 #Input = 1
+ 51.23 Marker = ON SCREEN
+ 51.61 TEXT(43 words) 20 RC / 39 / 100 XP / 39 / 481 XP to Adult / Cooking  2.2s / FEED / FOOD  1 / Food is ready at the processor / MACHINE ADD-ONS / NEXT   •   Bigger Habitat / Profile / Room for Voltide to roam / Voltide  •
+ 52.13 Hint = Bring the food to Voltide
+ 52.13 Button1 = Take meal
+ 52.61 TEXT(42 words) 20 RC / 39 / 100 XP / 39 / 481 XP to Adult / Bring the food to Voltide / Cooking  1.2s / FEED / MACHINE ADD-ONS / NEXT   •   Bigger Habitat / Profile / Room for Voltide to roam / Take meal / Voltide  •  H
+ 53.16 BOT = tap 'Take meal' #11
+ 53.20 #Stored = 0
+ 53.20 #Carried = 1
+ 53.21 Button1 = -
+ 53.26 BOT = follow
+ 53.63 TEXT(38 words) 20 RC / 39 / 100 XP / 39 / 481 XP to Adult / FEED / Food  1/10 / Food is ready in 0.2s / NEXT   •   Bigger Habitat / Profile / Room for Voltide to roam / Voltide  •  Hatchling / ▼ / ★ Common   •   E
+ 53.81 #Stored = 1
+ 53.86 #Input = 0
+ 53.88 Hint = Bring the food to Voltide
+ 53.88 Button1 = Take meal
+ 54.63 TEXT(40 words) 20 RC / 39 / 100 XP / 39 / 481 XP to Adult / Bring the food to Voltide / FEED / Food  1/10 / NEXT   •   Bigger Habitat / Profile / Room for Voltide to roam / Take meal / Voltide  •  Hatchling / ▼ / ★ 
+ 54.90 BOT = tap 'Take meal' #12
+ 54.93 #Stored = 0
+ 54.93 #Carried = 2
+ 54.96 Button1 = -
+ 55.00 BOT = follow
+ 55.05 Hint = Voltide is hungry!
+ 55.05 Button1 = Feed all 2
+ 55.05 Button2 = Feed 1
+ 55.64 TEXT(42 words) 20 RC / 39 / 100 XP / 39 / 481 XP to Adult / FOOD OUT / Feed 1 / Feed all 2 / Food  2/10 / NEXT   •   Bigger Habitat / Profile / Room for Voltide to roam / Voltide  •  Hatchling / Voltide is hungry! / ▼
+ 56.08 BOT = tap 'Feed all 2' #13
+ 56.11 #Carried = 1
+ 56.11 #Busy = true
+ 56.13 Hint = Voltide is eating
+ 56.13 Button1 = -
+ 56.13 Button2 = -
+ 56.18 BOT = follow
+ 56.64 TEXT(37 words) 20 RC / 39 / 100 XP / 39 / 481 XP to Adult / FOOD OUT / Food  1/10 / NEXT   •   Bigger Habitat / Profile / Room for Voltide to roam / Voltide  •  Hatchling / Voltide is eating / ▼ / ★ Common   •   E
+ 56.66 #XP = 49
+ 56.66 #Credits = 25
+ 56.70 #Stored = 1
+ 56.71 Hint = +10 XP     +5 RC
+ 56.87 #Carried = 0
+ 57.29 Marker = off screen
+ 57.36 Marker = ON SCREEN
+ 57.43 #XP = 59
+ 57.43 #Credits = 30
+ 57.43 #Busy = false
+ 57.46 Button1 = Take meal
+ 57.65 TEXT(37 words) +10 XP     +5 RC / 30 RC / 59 / 100 XP / 59 / 481 XP to Adult / FEED / NEXT   •   Bigger Habitat / Profile / Room for Voltide to roam / Take meal / Voltide  •  Hatchling / ▼ / ★ Common   •   Electri
+ 58.49 BOT = tap 'Take meal' #14
+ 58.53 #Stored = 0
+ 58.53 #Carried = 1
+ 58.54 Button1 = -
+ 58.59 BOT = follow
+ 58.65 TEXT(37 words) +10 XP     +5 RC / 30 RC / 59 / 100 XP / 59 / 481 XP to Adult / FEED / Food  1/10 / NEXT   •   Bigger Habitat / Profile / Room for Voltide to roam / Voltide  •  Hatchling / ▼ / ★ Common   •   Electr
+ 58.88 Button1 = Feed Voltide
+ 58.96 Hint = Voltide is hungry!
+ 59.66 TEXT(39 words) 30 RC / 59 / 100 XP / 59 / 481 XP to Adult / FOOD OUT / Feed Voltide / Food  1/10 / NEXT   •   Bigger Habitat / Profile / Room for Voltide to roam / Voltide  •  Hatchling / Voltide is hungry! / ▼ / ★ 
+ 59.89 BOT = tap 'Feed Voltide' #15
+ 59.93 #Carried = 0
+ 59.93 #Busy = true
+ 59.96 Hint = Voltide is eating
+ 59.96 Button1 = -
+ 59.96 Marker = off screen
+ 60.00 BOT = nothing to follow: waits
+ 60.01 BOT = looks
+ 60.50 #XP = 69
+ 60.50 #Credits = 35
+ 60.50 #Busy = false
+ 60.55 Hint = +10 XP     +5 RC
+ 60.66 TEXT(35 words) +10 XP     +5 RC / 35 RC / 69 / 100 XP / 69 / 481 XP to Adult / FOOD OUT / NEXT   •   Bigger Habitat / Profile / Room for Voltide to roam / Voltide  •  Hatchling / ★ Common   •   Electric
+ 60.66 ~ pos -44,3,14 moved=0 move=0.0 fps=60 worst=25ms draws=110 tris=79k mem=2606
+ 61.21 BOT = follow
+ 61.68 TEXT(34 words) +10 XP     +5 RC / 35 RC / 69 / 100 XP / 69 / 481 XP to Adult / FEED / NEXT   •   Bigger Habitat / Profile / Room for Voltide to roam / Voltide  •  Hatchling / ★ Common   •   Electric
+ 61.79 BOT = nothing to follow: waits
+ 61.94 BOT = follow
+ 62.05 Hint = Walk over the plants to collect them
+ 62.64 Marker = ON SCREEN
+ 63.56 #Materials = 1
+ 63.56 #ReadyPlants = 1
+ 63.63 Hint = Load the plants into the processor
+ 64.20 #Materials = 2
+ 64.20 #ReadyPlants = 2
+ 64.86 #Materials = 3
+ 64.86 #ReadyPlants = 3
+ 64.88 Marker = off screen
+ 64.89 BOT = nothing to follow: waits
+ 64.94 BOT = looks
+ 65.78 BOT = nothing to follow: waits
+ 65.94 BOT = looks
+ 66.11 BOT = follow
+ 66.49 Marker = ON SCREEN
+ 66.79 Hint = The processor turns plants into food
+ 66.79 Button1 = Load 3 plants
+ 66.79 Button2 = Load 1
+ 67.81 BOT = tap 'Load 3 plants' #16
+ 67.85 #Materials = 0
+ 67.85 #ReadyPlants = 0
+ 67.85 #Input = 2
+ 67.88 Hint = 3 plants loaded
+ 67.88 Button1 = -
+ 67.88 Button2 = -
+ 67.88 Marker = off screen
+ 67.91 BOT = nothing to follow: waits
+ 68.01 BOT = looks
+ 69.11 BOT = follow
+ 69.38 Hint = The processor is cooking
+ 70.08 Marker = ON SCREEN
+ 70.66 #Stored = 1
+ 70.71 Hint = Food is ready at the processor
+ 70.73 #Input = 1
+ 70.88 Hint = Bring the food to Voltide
+ 70.88 Button1 = Take meal
+ 71.89 BOT = tap 'Take meal' #17
+ 71.93 #Stored = 0
+ 71.93 #Carried = 1
+ 71.96 Button1 = -
+ 71.99 BOT = follow
+ 72.63 Hint = Voltide is hungry!
+ 72.63 Button1 = Feed Voltide
+ 73.53 #Stored = 1
+ 73.59 #Input = 0
+ 73.66 BOT = tap 'Feed Voltide' #18
+ 73.70 #Carried = 0
+ 73.70 #Busy = true
+ 73.71 Hint = Voltide is eating
+ 73.71 Button1 = -
+ 73.76 BOT = follow
+ 74.00 Marker = off screen
+ 74.06 Marker = ON SCREEN
+ 74.26 #XP = 79
+ 74.26 #Credits = 40
+ 74.26 #Busy = false
+ 74.30 Hint = +10 XP     +5 RC
+ 74.30 Button1 = Take meal
+ 75.33 BOT = tap 'Take meal' #19
+ 75.36 #Stored = 0
+ 75.36 #Carried = 1
+ 75.38 Button1 = -
+ 75.43 BOT = follow
+ 75.71 Button1 = Feed Voltide
+ 75.79 Hint = Voltide is hungry!
+ 75.86 ~ pos -44,3,14 moved=5 move=0.0 fps=60 worst=26ms draws=107 tris=89k mem=2612
+ 76.44 #Stored = 1
+ 76.73 BOT = tap 'Feed Voltide' #20
+ 76.76 #Carried = 0
+ 76.76 #Busy = true
+ 76.80 Hint = Voltide is eating
+ 76.80 Button1 = -
+ 76.83 BOT = follow
+ 77.06 Marker = off screen
+ 77.13 Marker = ON SCREEN
+ 77.31 #XP = 89
+ 77.31 #Credits = 45
+ 77.31 #Busy = false
+ 77.38 Hint = +10 XP     +5 RC
+ 77.38 Button1 = Take meal
+ 78.41 BOT = tap 'Take meal' #21
+ 78.44 #Stored = 0
+ 78.44 #Carried = 1
+ 78.46 Button1 = -
+ 78.51 BOT = follow
+ 78.79 Button1 = Feed Voltide
+ 78.88 Hint = Voltide is hungry!
+ 79.81 BOT = tap 'Feed Voltide' #22
+ 88.14 BOT = tap 'Load 4 plants' #23
+ 90.98 ~ pos -65,3,8 moved=15 move=1.0 fps=60 worst=19ms draws=84 tris=94k mem=2623
+ 92.74 BOT = tap 'Take meal' #24
+ 94.49 BOT = tap 'Feed Voltide' #25
+ 95.10 Toast = UPGRADED   •   Grown Habitat | New ground for Voltide to roam
+ 96.16 BOT = tap 'Take meal' #26
+ 97.81 BOT = tap 'Take meal' #27
+ 97.93 Toast = -
+ 98.28 BOT = NOTHING TO FOLLOW: runs ahead
+ 99.66 BOT = tap 'Feed all 2' #28
+ 99.76 BOT = NOTHING TO FOLLOW: runs ahead
+105.06 ~ pos 36,7,-6 moved=16 move=1.0 fps=60 worst=19ms draws=54 tris=66k mem=2626

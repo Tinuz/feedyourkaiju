@@ -4,9 +4,87 @@
 
 **Kaiju Research Island** · Hatch → Feed → Evolve → Deploy  
 **Coastal City** · Destroy → Fight Mech → Collect Rewards → Extract  
-**Kaiju Research Island** · Return → Upgrade → volgende inzet
+**Kaiju Research Island** · Return → Upgrade → volgende inzet  
+**Hatchery** · volgroeid → Titan → nieuw ei → Feed
 
-## P-D03.1 · Kaiju Progression & World Expansion
+## Kaiju DNA en basismodellen
+
+Elke Kaiju heeft een eigen genetisch profiel, zie [Kaiju DNA](design/Kaiju-DNA/KAIJU_DNA.md) en [testverslag](design/Kaiju-DNA/TEST-REPORT.md). Voor alle negen archetypes staat een [basismodel](design/Kaiju-Base/BASE_MODELS.md) met skelet, Idle, Walk en Attack klaar.
+
+| Onderdeel | Nu | Volgende toets |
+| --- | --- | --- |
+| Genetica | Eén keer loten per ei, zeven zeldzaamheden, vijf categorieën, drie mutaties | Begrijpen spelers het verschil tussen zeldzaamheid en categorie? |
+| Kaiju-profiel | Toets K, toont per groeifase meer | Lezen spelers het, en op een echte telefoon? |
+| Basismodellen | Negen lichamen, 18 schetsen voor jong en Evolved | Schaalproeven S1 tot en met S7 per lichaam |
+| Reveals | Vier films per levensfase, zie [reveals](design/Reveals/REVEALS.md) | Geluid op gehoor en reactie van echte spelers |
+
+Daarna, in deze volgorde:
+
+1. `RampageConfig.Forms` per soort splitsen. Zonder dat vecht elke soort met de maten van Voltide.
+2. **FYK-17 · De eerste extra soort met vier groeifasen.** Zie de uitwerking hieronder.
+3. Een prismatische presentatie voor Titan-zeldzaamheid. Die Kaiju krijgt nu de reveal van Cosmic.
+4. Een uiterlijk voor Shadow, Radioactive, Magma, Frost en Prismatic. Zonder uiterlijk blijven die mutaties uit.
+5. De reveals aan de acht nieuwe events koppelen.
+
+### FYK-17 · De eerste extra soort met vier groeifasen
+
+Status: gepland, nog niet begonnen. Eerst de [Jimmy-test](design/Jimmy-Test/JIMMY-TEST.md) van de eerste drie minuten. Daarvan zijn 1 tot en met 9 hersteld, plus de Skip-knop. Alleen punt 10 staat nog open.
+
+| Onderdeel | Inhoud |
+| --- | --- |
+| Taak | Eén van de negen [basismodellen](design/Kaiju-Base/BASE_MODELS.md) uitwerken tot een soort die spelers echt kunnen krijgen: ei, jong, Adult en Evolved |
+| Eerst kiezen | Welk archetype. Mammalian, Aquatic en Botanical worden in beweging breder of hoger dan de schaalgrens en kosten dus meer werk |
+| Afhankelijk van | Punt 1: `RampageConfig.Forms` per soort. Toestemming voor de upload van de nieuwe modellen |
+
+Klaar wanneer:
+
+- Elke fase heeft een eigen silhouet en een eigen model, gemaakt met `STAGES` en `grow` uit `tools/kaiju-base`.
+- Idle, Walk en Attack werken in de drie fasen na het ei, met echte modellen in Studio.
+- Schaalproeven S1 tot en met S7 zijn uitgevoerd voor het kleinste en het grootste lichaam.
+- De soort staat in het soortenregister met archetype, origins, elementen en kans. Bestaande Kaiju veranderen niet.
+- Voeren, groeien, de vier reveals en alle aanvalszones werken met de maten van deze soort zelf.
+- De modellen zijn geladen voordat ze in beeld komen. Bij de eerste keer ontbraken er kort onderdelen.
+- Het eerste ei van een nieuwe speler blijft Voltide, zolang de introductie daarop gebouwd is.
+
+## Kernlus · Titans, strains en dreigingsniveaus
+
+Speelbaar en getest met bots en simulaties, zie [kernlus](design/Core-Loop/CORE_LOOP.md) en [testverslag](design/Core-Loop/TEST-REPORT.md). Nog niet getest met echte spelers.
+
+| Onderdeel | Nu | Volgende toets |
+| --- | --- | --- |
+| Titan en nieuw ei | De volgroeide Kaiju blijft als wachter en vechter | Kiezen spelers zelf voor een tweede ei? |
+| Vier strains, zeven zeldzaamheden | Voeding bepaalt de strain, dreigingsniveau het geluk | Begrijpen spelers zonder uitleg waarom hun Kaiju Magma werd? |
+| Dreigingsniveaus | Zonder einde, vijf wisselende regels | Welk niveau kiezen echte spelers, en stoppen ze na verlies? |
+| Onderzoek | Zeven lijnen, vijf zonder einde | Volgorde van aankopen. Na 600 uur blijft 40 tot 71% van de buit liggen |
+| Night Kitchen | Maaltijden na een pauze, zonder straf | Terugkeer op dag 1 en dag 7 |
+
+Daarna, in deze volgorde:
+
+1. Vijf mensen die het spel niet kennen, op een telefoon, zonder hulp. Kijk of ze uit zichzelf een tweede ei uitbroeden.
+2. Beeldsnelheid op een echte goedkope telefoon met vier volle bases en wachters.
+3. Nieuwe inhoud. In simulatie zijn 24 van de 28 vakjes in het Titan Log vol na 94 uur en gaat het daarna traag. Eerst Harborfields in de nieuwe stijl, dan een extra soort of derde gebied.
+4. Samen spelen: een gezamenlijke aanval of Titans van vrienden bekijken.
+
+## P-D04 · Progressieve Research Facility
+
+| Onderdeel | Prototype | Volgende toets |
+| --- | --- | --- |
+| Meegroeiende basis | Twaalf modules in trappen, afgeleid van bestaande voortgang | Welke uitbreiding spelers het meest motiveert |
+| Low-poly eiland | Eigen eiland per speler volgens ART_DIRECTION.md, vier kusten | Vijfsecondentest uit hoofdstuk 28 met iemand die het spel niet kent |
+| Levende archipel | Vulkaan, eilanden, verre stad, boot, drone, vogels en geluid, één keer rond alle eilanden | 30 fps op een echte telefoon |
+| Verre stad | Skyline met één spits | Dezelfde torenvorm in de latere metropool |
+| Aanvalsgebieden in dezelfde stijl | Alleen noppen weg en zee aangepast | Harborfields als eerste uitwerken (hoofdstuk 15) |
+| Stuk tussen veld III en Evolved | Kraan bij het Loot Intake op 1.400 XP | Of deze acht minuten nog te lang voelen |
+| Eerste minuut | Spawn bij het ei, eerste hap bij het nest na 13 s, pijlen tot de eerste upgrade, gestalte van de volwassen Voltide bij het voerdek | Stille test met iemand die het spel niet kent |
+| Upgrades vóór gevecht | Turbo Press (100 RC), daarna Bulk Storage (200 RC) | Tijd tot de eerste aankoop bij echte spelers |
+| Meerdere spelers (P-M01 t/m P-M04) | Vier eilanden rond één lagune, buren en hun wachters zichtbaar, vier aanvallen tegelijk, getest met vier Studio-clients en op beeld bekeken | Klein scherm en beeldsnelheid met vier volle bases. Daarna vier echte spelers op echte toestellen |
+| Telefoon en controller | Gesimuleerde Galaxy A06, controllerbediening in code | Echte telefoon en echte controller |
+| Meetpunten | Zeventien eerste keren via AnalyticsService, twee trechters: Onboarding en Attack | Funnel na publicatie |
+| Research Laboratory (F105) | Zeven onderzoekslijnen sinds de kernlus | Zie de tabel hierboven |
+
+Zie [facility](design/P-D04/FACILITY.md), [vier eilanden](design/Feed-Your-Kaiju-Multiplayer/TEST-REPORT.md), [testverslag](design/P-D04/TEST-REPORT.md) en [Research Island in beweging](design/Research-Island/RESULT.md).
+
+## P-D03.1 · Kaiju Progression & World Expansion (historisch)
 
 | Functies | Prototype | Volgende toets |
 | --- | --- | --- |
@@ -16,7 +94,7 @@
 | F107 | Voortgang, kosten, ontbrekende materialen en nieuwe doelen | Begrip zonder uitleg |
 | F108–109 | Profiel, sessiecontrole, herstel en migratie | Productietest en uitvalproef |
 
-DEC-012 vervangt F99. Alleen biologische grondstoffen gaan de pers in. F105 Research Laboratory blijft uitgesteld tot P-D03.2. De labs in Breakwater zijn sloopdoelen. Zie [testverslag](design/P-D03.1/TEST-REPORT.md) en [economie](design/P-D03.1/PROGRESSION-ECONOMY.md).
+DEC-012 vervangt F99. Alleen biologische grondstoffen gaan de pers in. F105 Research Laboratory heeft sinds P-D04 een gebouw en sinds de kernlus een functie. De labs in Breakwater zijn sloopdoelen. Zie [testverslag](design/P-D03.1/TEST-REPORT.md) en [economie](design/P-D03.1/PROGRESSION-ECONOMY.md).
 
 ## P-D02.2 · Combat, Resistance & Loot (historisch)
 

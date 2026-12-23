@@ -1,0 +1,14 @@
+Raids.luau with Fight.luau in Edit, 16 fights per number, 2026-12-23. Win rate and mean length.
+Weakest and strongest: every trait at the edge of its band. "Before genetics" is a save of version 3.
+
+Adult 480 plain       Village  1 | beginner 100% 79 s | typical 100% 74 s | power 346
+Adult 480 plain       Village  3 | beginner   0% 87 s | typical  50% 87 s | power 346
+Full before genetics  Town  6 | beginner  50% 74 s | typical  87% 78 s | power 751
+Full before genetics  Town  8 | beginner  12% 76 s | typical  62% 89 s | power 751
+Full I weakest        Town  6 | beginner  12% 66 s | typical  81% 86 s | power 686
+Full II starter       Town  6 | beginner  75% 76 s | typical  93% 80 s | power 811
+Full III              Town  6 | beginner  75% 69 s | typical  93% 78 s | power 886
+Full V strongest      Town  6 | beginner 100% 74 s | typical 100% 75 s | power 1226
+Full V strongest      Town  8 | beginner 100% 75 s | typical 100% 76 s | power 1226
+Full V strongest      Town 10 | beginner  68% 75 s | typical 100% 80 s | power 1226
+Full V strongest      Town 12 | beginner  62% 73 s | typical 100% 74 s | power 1226

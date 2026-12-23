@@ -1,4 +1,11 @@
+-- One raw material, recovered part or portion as a small model.
 local C=require(script.Parent.FeedingConfig)
+-- Plants and food are faceted meshes from ReplicatedStorage.FacilityArt. Without that folder the
+-- plain parts below take over, so the game also runs in a place without the art.
+local meshes = {
+    Organic = "PlantOrganic", Mutated = "PlantMutated", Thermal = "PlantThermal",
+    Raw = "MealBasic", Enhanced = "MealEnhanced", ThermalMeal = "MealThermal",
+}
 return function(kind)
     local charged = kind == "Charged"
     local model = Instance.new("Model")
@@ -21,6 +28,17 @@ return function(kind)
         end
     end
     local v = Vector3.new
+    local art = game.ReplicatedStorage:FindFirstChild("FacilityArt")
+    local mesh = art and meshes[kind] and art:FindFirstChild(meshes[kind])
+    if mesh then
+        local part = mesh:Clone()
+        part.CFrame = CFrame.identity
+        part.Anchored, part.Massless = true, true
+        part.CanCollide,part.CanTouch,part.CanQuery = false,false,false
+        part.Parent = model
+        model.PrimaryPart = part
+        return model
+    end
     local resource=C.Resources[kind]
     if resource then
         if kind=="Cell" then

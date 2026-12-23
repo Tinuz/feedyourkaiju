@@ -2,14 +2,13 @@ local C=require(game.ReplicatedStorage.FeedYourKaijuShared.RampageConfig)
 local v,cf,rot=Vector3.new,CFrame.new,CFrame.Angles
 local white,ink,glass,red="FFF3CD","334668","6ED4FB","E34D38"
 local palette={"FBBF51","F47D54","51BEA4","79BFF1","ED8EAE","BFA6F4"}
-local function part(s,m,side,size,pos,color,angles,smooth)
+local function part(s,m,side,size,pos,color,angles)
     local p=s.tile:Clone()
     p.Name=side and "Section"..side or "Base"
     p.Anchored=true
     p.CanCollide,p.CanTouch,p.CanQuery=false,false,false
     p.Size=size
     p.CFrame=cf(C.Origin+pos)*(angles or CFrame.identity)
-    if smooth then p.MaterialVariant="" p.Material=Enum.Material.SmoothPlastic end
     p.Color=Color3.fromHex(color)
     p:SetAttribute("Side",side)
     p.Parent=m
@@ -21,12 +20,12 @@ local function building(s,i,entry)
     local w,d,h=c[2],c[3],c[4]
     local m=Instance.new("Model")
     m.Name=kind..i
-    m:SetAttribute("Health",c[1])
+    m:SetAttribute("Health",math.round(c[1]*s.rules.Building))
     m:SetAttribute("State","Intact")
     m.Parent=s.world
     s.buildings[i]=m
-    local function brick(side,a,b,l,u,y,q,color,angle,smooth)
-        return part(s,m,side,v(a,b,l),v(x+u,y,z+q),color,angle,smooth)
+    local function brick(side,a,b,l,u,y,q,color,angle)
+        return part(s,m,side,v(a,b,l),v(x+u,y,z+q),color,angle)
     end
     local color=palette[(i-1)%#palette+1]
     brick(nil,w+.6,.3,d+.6,0,.14,0,"B7A58B")
@@ -61,7 +60,7 @@ local function building(s,i,entry)
             brick(j,8,.6,.7,math.sin(angle-.785)*3.54,8,math.cos(angle-.785)*3.54,white)
         end
         for j,tint in {"256BA8","38C9ED","FAFCF0","38C9ED","245986"} do
-            local tank=brick(5,1.8,11,11,0,14+j*1.8,0,tint,rot(0,0,math.pi/2),true)
+            local tank=brick(5,1.8,11,11,0,14+j*1.8,0,tint,rot(0,0,math.pi/2))
             tank.Shape=Enum.PartType.Cylinder
         end
         brick(5,1,5,1,0,25,0,ink)
@@ -141,7 +140,7 @@ local function building(s,i,entry)
         brick(5,5,2,5,0,h+11,0,"2478B7")
         brick(5,1,4,1,0,h+14,0,"FBCA44")
         for _,side in {-1,1} do
-            local face=brick(5,.55,5,5,0,h+6,side*3.6,white,rot(0,math.pi/2,0),true)
+            local face=brick(5,.55,5,5,0,h+6,side*3.6,white,rot(0,math.pi/2,0))
             face.Shape=Enum.PartType.Cylinder
             brick(5,.42,2,.42,0,h+6.9,side*4,ink)
             brick(5,1.65,.42,.42,.75,h+6,side*4,ink)
@@ -155,6 +154,7 @@ local function building(s,i,entry)
     end
     brick(5,1.3,3,1.35,w*.3,h+2,1.4,"9A5647")
 end
+local Art=require(game.ReplicatedStorage.FeedYourKaijuShared.ArtTokens).Color
 return function(s)
     s.buildings,s.debris={},{}
     s.effects=Instance.new("Folder")
@@ -166,7 +166,9 @@ return function(s)
     local function slab(x,z,w,d,y,color,height)
         return part(s,ground,nil,v(w,height or .12,d),v(x,y,z),color)
     end
-    slab(0,0,1300,1300,-4,"30C8E6",1)
+    -- The same deep sea and lagoon as around the research island.
+    slab(0,0,1600,1600,-4.4,Art.Ocean:ToHex(),1)
+    slab(0,0,248,248,-3.9,Art.Lagoon:ToHex(),1)
     slab(0,0,198,198,-2.16,"BA845F",3.1)
     slab(0,0,202,202,-3.3,"FFD074",1)
     if s.key=="Village" then
@@ -182,10 +184,10 @@ return function(s)
         local length=delta.Magnitude
         local center=v(x,0,z)+delta*.5
         local angle=rot(0,math.atan2(delta.X,delta.Z),0)
-        part(s,ground,nil,v(width+2,.16,length+1.9),center, "DCCEAD",angle,true)
-        part(s,ground,nil,v(width,.16,length),center+v(0,.044,0),"64758D",angle,true)
+        part(s,ground,nil,v(width+2,.16,length+1.9),center, "DCCEAD",angle)
+        part(s,ground,nil,v(width,.16,length),center+v(0,.044,0),"64758D",angle)
         for k=4,length-2,7 do
-            part(s,ground,nil,v(.47,.055,3.6),v(x,.15,z)+delta.Unit*k,white,angle,true)
+            part(s,ground,nil,v(.47,.055,3.6),v(x,.15,z)+delta.Unit*k,white,angle)
         end
     end
     if s.key=="Town" then

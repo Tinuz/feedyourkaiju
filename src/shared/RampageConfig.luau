@@ -1,5 +1,6 @@
 local C={
-    Origin=Vector3.new(470,65,0), Start=Vector3.new(0,0,66), Limit=94,
+    -- Every client draws its own battlefield here, far outside the facility grid.
+    Origin=Vector3.new(0,65,-3000), Start=Vector3.new(0,0,66), Limit=94,
     Acceleration=112, Brake=151, Turn=6.4, SendRate=.045,
     Fov=62, Zoom=2.42, Pitch=.76,
     Forms={

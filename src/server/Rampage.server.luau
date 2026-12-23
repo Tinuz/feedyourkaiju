@@ -1,7 +1,6 @@
 local Players=game:GetService("Players")
 local storage=game:GetService("ReplicatedStorage")
 local C=require(storage.FeedYourKaijuShared.RampageConfig)
-local plot=workspace:WaitForChild("ResearchPlot")
 local remote=Instance.new("RemoteEvent")
 remote.Name="Rampage"
 local D=require(script.Parent.Destruction)
@@ -9,31 +8,50 @@ local A=require(script.Parent.Defense)
 local DC=require(storage.FeedYourKaijuShared.DefenseConfig)
 local Loot=require(script.Parent.RaidLoot)
 local Profiles=require(script.Parent.Profile)
-local P=require(storage.FeedYourKaijuShared.Progression)
+local T=require(storage.FeedYourKaijuShared.Threat)
+local Lineage=require(storage.FeedYourKaijuShared.Lineage)
+local Dynasty=require(script.Parent.Dynasty)
 local Z=require(storage.FeedYourKaijuShared.Zones)
+local Facility=require(script.Parent.Facility)
+local Milestones=require(script.Parent.Milestones)
 local zero=Vector3.zero
-local round,serial,lastStart=nil,0,-1
-local function finish(reason)
-    local s=round
-    if not s then return end
-    round=nil
+-- One independent round per player.
+local rounds,serial,lastStart={},0,{}
+local function finish(s,reason)
+    if not s or rounds[s.player]~=s then return end
+    rounds[s.player]=nil
     if s.root.Parent then s.root.Anchored=s.wasAnchored end
     s.player:SetAttribute("Deployed",nil)
+    s.player:SetAttribute("Fighter",nil)
     s.profile.endRaid=nil
     local result=Loot.settle(s,reason or "Defeated")
+    -- Recovered loot arrives in the Loot Intake and can open new modules.
+    local home=s.profile
+    if result and not home.gone then
+        for _,n in result.total do if n>0 then Milestones.mark(home,"FirstLoot") break end end
+        if result.opened then
+            Milestones.mark(home,"FirstVictory")
+            Milestones.count(home,"Threat",result.opened,s.key)
+        end
+        Facility.sync(home)
+    end
     if s.player.Parent then remote:FireClient(s.player,"End",s.id,result) end
 end
 
-local function begin(player,index,stats,zone,key,profile)
+-- fighter: "Current" or the id of a Titan. threat: a level this player has opened.
+local function begin(player,index,stats,zone,key,profile,look,fighter,threat,species)
     local char=player.Character
     local root=char and char:FindFirstChild("HumanoidRootPart")
     if not root or not char:FindFirstChildOfClass("Humanoid") or char.Humanoid.Health<=0 then return end
     serial+=1
-    local s={player=player,root=root,wasAnchored=if round then round.wasAnchored else root.Anchored,
+    local s={player=player,root=root,wasAnchored=root.Anchored,
         id=serial,index=index,pos=C.Start,yaw=0,vel=zero,dir=zero,last=-1,send=0,dead=0,sites={},cool={}}
     s.form=stats
-    s.zone,s.profile,s.ticket=zone,profile,profile.token.."_"..serial
-    profile.endRaid=function() if round==s then finish("Defeated") end end
+    s.zone,s.key,s.profile,s.ticket=zone,key,profile,profile.token.."_"..serial
+    s.threat,s.rules=threat,T.rules(threat)
+    s.twist=s.rules.Twist or {}
+    s.trait,s.fires=Lineage.read(look),{}
+    profile.endRaid=function() finish(s,"Defeated") end
     s.started=os.clock()
     s.serial,s.level,s.nextSpawn,s.kills,s.dropId=0,1,0,0,0
     s.maxHP=stats.HP
@@ -45,10 +63,13 @@ local function begin(player,index,stats,zone,key,profile)
         Loot.drop(s,e.kind,e.pos)
     end
     D.populate(s)
-    round=s
+    rounds[player]=s
     root.Anchored=true
+    Milestones.mark(profile,"FirstDeployment")
+    -- Everybody sees whether the Kaiju at home or the guard is away; which Titan went is for its owner.
+    player:SetAttribute("Fighter",if fighter=="Current" then fighter elseif fighter==profile.guard then "Guard" else "Titan")
     player:SetAttribute("Deployed",true)
-    remote:FireClient(player,"Begin",serial,index,s.form.Scale,s.maxHP,key)
+    remote:FireClient(player,"Begin",serial,index,s.form.Scale,s.maxHP,key,look,threat,species)
 end
 
 local function move(s,dt,t)
@@ -67,6 +88,35 @@ local function move(s,dt,t)
     s.pos=D.slide(s,Vector3.new(math.clamp(p.X,-r,r),0,math.clamp(p.Z,-r,r)))
 end
 
+-- A building fell: loot, and for an Aurora some health.
+local function razed(s,b)
+    Loot.drop(s,s.zone.Sites[b.id][1],b.pos)
+    if s.trait=="Aurora" and b.solid and s.hp<s.maxHP then
+        local gain=math.min(s.maxHP-s.hp,math.round(s.maxHP*.03))
+        s.hp+=gain
+        s.notify("Heal",gain,b.pos)
+    end
+end
+-- Burning ground of a Magma: hurts whatever stands in it, twice a second.
+local Fire={Time=4,Tick=.5,Damage=11,Strike=16}
+local function burn(s,t)
+    for i=#s.fires,1,-1 do
+        local fire=s.fires[i]
+        if t>=fire.done then table.remove(s.fires,i) continue end
+        if t<fire.next then continue end
+        fire.next=t+Fire.Tick
+        for _,e in table.clone(s.units) do
+            if (e.pos-fire.pos).Magnitude<=fire.radius then A.hurt(s,e,Fire.Strike*s.form.Damage) end
+        end
+        local hits={}
+        for _,b in D.within(s,fire.pos,fire.radius) do
+            table.insert(hits,D.hit(s,b,math.round(Fire.Damage*s.form.Damage),fire.pos))
+            if b.hp==0 then razed(s,b) end
+        end
+        if #hits>0 then remote:FireClient(s.player,"Scorch",s.id,hits,s.dead) end
+    end
+end
+
 local function impact(s,t)
     local attack=s.attack
     if not attack then return end
@@ -78,11 +128,16 @@ local function impact(s,t)
         local damage=math.round(def.Damage*(i==3 and s.form.Power or s.form.Damage))
         local hits={}
         local enemy=A.strike(s,i,dir)
-        if not (enemy and i==1) then
+        if not (enemy and i==1) or s.trait=="Rift" then
             for _,b in D.targets(s,i,s.pos,dir) do
                 table.insert(hits,D.hit(s,b,damage,s.pos))
-                if b.hp==0 then Loot.drop(s,s.zone.Sites[b.id][1],b.pos) end
+                if b.hp==0 then razed(s,b) end
             end
+        end
+        if i==2 and s.trait=="Magma" then
+            local fire={pos=s.pos+dir*def.Range*s.form.Reach,radius=def.Width*s.form.Reach*.7,done=t+Fire.Time,next=t+Fire.Tick}
+            table.insert(s.fires,fire)
+            s.notify("Burn",fire.pos,fire.radius,Fire.Time)
         end
         remote:FireClient(s.player,"Impact",s.id,i,hits,s.dead,s.pos)
     end
@@ -90,28 +145,34 @@ local function impact(s,t)
 end
 
 remote.OnServerEvent:Connect(function(player,op,id,arg,aim)
-    if player.UserId~=plot:GetAttribute("OwnerId") then return end
     local t=os.clock()
-    if op=="Deploy" and not round and not plot:GetAttribute("Busy") and t-lastStart>.4 then
-        lastStart=t
+    local s=rounds[player]
+    if op=="Deploy" and not s and t-(lastStart[player] or -1)>.4 then
+        lastStart[player]=t
         local profile=Profiles.active[player]
+        if not profile or not profile.place or profile.busy then return end
         local zone=type(arg)=="string" and Z[arg]
-        if not profile or profile.closing or profile.lost or profile.stage<3 or not zone then return end
-        local stats=P.stats(profile.xp,profile.stage)
-        if stats.Category<zone.Category then return end
-        begin(player,profile.stage-2,stats,zone,arg,profile)
+        if profile.closing or profile.lost or profile.gone or not zone then return end
+        local pick=type(aim)=="table" and aim or {}
+        local threat=pick.threat==nil and 1 or pick.threat
+        if type(threat)~="number" or threat%1~=0 or threat<1 or threat>profile.threat[arg] then return end
+        -- The strongest Kaiju opens a zone; which one goes is up to the player.
+        if zone.Access>1 and not profile.town then return end
+        local stats,look,index,fighter,species=Dynasty.fighter(profile,pick.fighter)
+        if not stats then return end
+        begin(player,index,stats,zone,arg,profile,look,fighter,threat,species)
         return
     end
-    local s=round
-    if not s or player~=s.player or id~=s.id then return end
+    if not s or id~=s.id then return end
     if op=="Return" and not s.attack and not s.extract then
         s.extract=t+s.zone.Extract
         s.dir=zero
         s.vel=zero
     elseif op=="Attack" and not s.extract and not s.attack and typeof(arg)=="number" and C.Attacks[arg] and t>=(s.cool[arg] or 0) then
         s.attack={start=t,index=arg}
-        s.cool[arg]=t+C.Attacks[arg].Cool
-        remote:FireClient(player,"Attack",id,arg,s.yaw,workspace:GetServerTimeNow())
+        local cool=C.Attacks[arg].Cool*(arg==3 and s.trait=="Tide" and .6 or 1)
+        s.cool[arg]=t+cool
+        remote:FireClient(player,"Attack",id,arg,s.yaw,workspace:GetServerTimeNow(),cool)
     elseif op=="Move" and t-s.last>.015 and typeof(arg)=="Vector3" and arg.Magnitude<=1.01 then
         s.last=t
         s.dir=Vector3.new(arg.X,0,arg.Z)
@@ -119,14 +180,13 @@ remote.OnServerEvent:Connect(function(player,op,id,arg,aim)
         s.aim=if typeof(aim)=="Vector3" and aim.Magnitude<=1.01 then aim else nil
     end
 end)
-Players.PlayerRemoving:Connect(function(p) if round and round.player==p then finish() end end)
-game:GetService("RunService").Heartbeat:Connect(function(dt)
-    local s=round
-    if not s then return end
-    if not s.root.Parent or s.root.Parent~=s.player.Character or not s.root.Parent:FindFirstChildOfClass('Humanoid') or s.root.Parent.Humanoid.Health<=0 then finish() return end
+Players.PlayerRemoving:Connect(function(p) finish(rounds[p]) lastStart[p]=nil end)
+local function step(s,dt)
+    if not s.root.Parent or s.root.Parent~=s.player.Character or not s.root.Parent:FindFirstChildOfClass('Humanoid') or s.root.Parent.Humanoid.Health<=0 then finish(s) return end
     local t=os.clock()
     move(s,math.min(dt,.06),t)
     impact(s,t)
+    burn(s,t)
     if t>=(s.tick or 0) then
         s.tick=t+DC.Tick
         A.escalate(s,t)
@@ -134,16 +194,23 @@ game:GetService("RunService").Heartbeat:Connect(function(dt)
         Loot.pickup(s,t)
         local data={}
         for _,e in s.units do
-            table.insert(data,{id=e.id,kind=e.kind,hp=e.hp,pos=e.pos,state=e.state,target=e.target,
+            table.insert(data,{id=e.id,kind=e.kind,hp=e.hp,max=e.max,pos=e.pos,state=e.state,target=e.target,
                 guarded=e.guarded,remaining=math.max(0,e.untilAt-t),radius=e.radius})
         end
         s.notify("Defense",data,s.hp,s.level,s.extract and math.max(0,s.extract-t))
-        if s.hp<=0 then finish("Defeated") return end
-        if s.extract and t>=s.extract then finish("Extracted") return end
+        if s.hp<=0 then finish(s,"Defeated") return end
+        if s.extract and t>=s.extract then finish(s,"Extracted") return end
     end
     if t>=s.send then
         s.send=t+C.SendRate
         remote:FireClient(s.player,"Pose",s.id,s.pos,s.yaw)
+    end
+end
+game:GetService("RunService").Heartbeat:Connect(function(dt)
+    for _,s in table.clone(rounds) do
+        -- A fault in one round ends that round and never the others.
+        local ok,message=xpcall(step,debug.traceback,s,dt)
+        if not ok then warn("Round "..s.id,message) finish(s) end
     end
 end)
 remote.Parent=storage

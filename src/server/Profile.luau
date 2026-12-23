@@ -1,8 +1,17 @@
 local shared=game.ReplicatedStorage.FeedYourKaijuShared
 local F=require(shared.FeedingConfig)
 local P=require(shared.Progression)
+local L=require(shared.Lineage)
+local S=require(shared.Research)
+local T=require(shared.Threat)
+local Species=require(shared.Kaiju.SpeciesRegistry)
+local Generator=require(shared.Kaiju.Generator)
+local Kaiju=require(script.Parent.Kaiju.Persistence)
+local Generation=require(script.Parent.Kaiju.GenerationService)
 local studio=game:GetService("RunService"):IsStudio()
-local Profile={active={},namespace=studio and (workspace:GetAttribute("ProgressTest") and "FYK_QA_031_A" or "FYK_Studio_v3") or "FYK_Profiles"}
+-- Studio only: the workspace attribute ProgressTest = "name" plays on a separate, empty save.
+local test=studio and workspace:GetAttribute("ProgressTest")
+local Profile={active={},namespace=studio and (test and "FYK_QA_"..tostring(test) or "FYK_Studio_v3") or "FYK_Profiles"}
 local lease=150
 local legacy={Dense="Scrap",Crystal="Module",DenseMeal="Scrap",Energized="Cell",Mutagen="Module",Titan="Core"}
 local function valid(n) return type(n)=="number" and n>=0 and n%1==0 and n<1e12 end
@@ -12,17 +21,64 @@ local function names(items)
     return list
 end
 
-function Profile.normalize(raw)
+-- Everything that carries on from one Kaiju to the next. All of it is optional: a save from before the Titan Log
+-- is the first Kaiju of its owner. A value that is there but wrong stops the load, and the save stays as it is.
+-- Genetics are read by Kaiju/Persistence.
+local function lineage(raw,d,owner,fresh)
+    local function whole(value,default,low,high)
+        if value==nil then return default end
+        assert(valid(value) and value>=low and value<=high)
+        return value
+    end
+    local function part(value,high)
+        if value==nil then return 0 end
+        assert(type(value)=="number" and value>=0 and value<=high)
+        return value
+    end
+    d.gen=whole(raw.gen,1,1,1e9)
+    d.part=part(raw.part,1)
+    d.peak=math.max(whole(raw.peak,0,0,1e11),d.xp)
+    d.diet={}
+    for _,strain in L.Strains do
+        if strain.Food then d.diet[strain.Food]=part((raw.diet or {})[strain.Food],1e9) end
+    end
+    -- The strain is decided when the Kaiju evolves.
+    d.strain=if d.stage<4 then nil else raw.strain or L.strain(d.diet)
+    assert(d.strain==nil or L.Strain[d.strain])
+    Kaiju.read(raw,d,owner,fresh or Generation.starter(owner or 0))
+    d.gene=nil
+    -- The seed of the next egg is drawn one egg ahead: whatever happens to a server, that egg stays the same.
+    local seed=raw.nextEgg
+    assert(seed==nil or type(seed)=="number" and seed%1==0 and seed>=0 and seed<=Generator.MaxSeed)
+    d.nextEgg=seed
+    d.research={}
+    for _,track in S.Tracks do d.research[track.Id]=whole((raw.research or {})[track.Id],0,0,track.Max or 1e6) end
+    d.threat={}
+    for zone in T.Rank do d.threat[zone]=whole((raw.threat or {})[zone],1,1,T.Limit) end
+    d.hunt=whole(raw.hunt,0,0,1e6)
+    d.pity=whole(raw.pity,0,0,1e9)
+    d.seed=if raw.seed and (F.Recipes[raw.seed] or raw.seed=="Mix") then raw.seed else nil
+    d.pantry=whole(raw.pantry,0,0,1e4)
+    d.left=type(raw.left)=="number" and raw.left or nil
+    -- How the owner wants to see the great moments. Only a taste, so an odd value is not worth a stopped load.
+    d.film=if raw.film=="Short" or raw.film=="Off" then raw.film else "Full"
+    d.soft=raw.soft==true
+end
+
+-- Version 4 holds genetics. Every older version is turned into it without losing anything; a newer one is left
+-- alone. owner: the player whose key this is; every Kaiju in the save has to be theirs. fresh: a first egg.
+Profile.Version=4
+function Profile.normalize(raw,owner,fresh)
     if raw==nil then raw={xp=0,stage=1} end
     assert(type(raw)=="table" and valid(raw.xp))
     local old=(raw.version or 1)<3
-    assert(old or raw.version==3)
+    assert(old or raw.version==3 or raw.version==Profile.Version)
     local d=table.clone(raw)
     if not old then
         for _,k in {"species","stage","field","tier","cargo","materials","bag","input","stock","credits","speed","storage"} do assert(d[k]~=nil,k) end
     end
     d.species=d.species or "Voltide"
-    assert(P.Species[d.species])
+    assert(Species.ById[d.species])
     d.field=d.field or 1
     d.tier=d.tier or 1
     assert(F.Fields[d.field] and F.Machines[d.tier])
@@ -33,9 +89,9 @@ function Profile.normalize(raw)
         assert(type(d[k])=="boolean")
     end
     d.stage=d.xp==0 and d.stage==1 and 1 or F.stage(d.xp)
-    local stats=P.stats(d.xp,d.stage,d.species)
+    local stats=P.stats(d.xp,d.stage)
     d.level=stats.Level
-    d.zones={Village=d.stage>=3,Town=stats.Category>=2}
+    d.zones={Village=d.stage>=3,Town=stats.Access>=2}
     d.cargo={}
     local function add(k,n)
         if old then k=legacy[k] or k end
@@ -68,8 +124,26 @@ function Profile.normalize(raw)
         else assert(F.Recipes[k]) d.tier=math.max(d.tier,F.Resources[k].Quality) table.insert(d.input,1,k) end
         d.job=nil
     end
-    d.version=3
+    -- Optional since the progressive facility: first-time moments and active play time.
+    local marks={}
+    for k,n in type(raw.marks)=="table" and raw.marks or {} do
+        if type(k)=="string" and type(n)=="number" and n>=0 and n<1e9 then marks[k]=n end
+    end
+    d.marks=marks
+    d.playtime=type(raw.playtime)=="number" and raw.playtime>=0 and raw.playtime<1e9 and raw.playtime or 0
+    lineage(raw,d,owner,fresh)
+    d.species=d.kaiju.dna.species
+    d.version=Profile.Version
     return d
+end
+
+-- Fields of the save that a session keeps under the same name.
+Profile.Carried={"gen","kaiju","part","peak","diet","strain","log","titans","research","threat","hunt","pity","nextEgg","seed","guard","pantry","film","soft"}
+local function copy(value)
+    if type(value)~="table" then return value end
+    local new={}
+    for k,item in value do new[k]=copy(item) end
+    return new
 end
 
 local function update(s,fn)
@@ -86,8 +160,10 @@ local function update(s,fn)
 end
 function Profile.open(player,store)
     local s={player=player,key="User_"..player.UserId,token=game.HttpService:GenerateGUID(false),store=store}
+    -- Made before the store asks, which may be more than once: a new player has one first egg.
+    local fresh=Generation.starter(player.UserId)
     local data,err=update(s,function(raw)
-        local d=Profile.normalize(raw)
+        local d=Profile.normalize(raw,player.UserId,fresh)
         if d.owner and d.owner~=s.token and d.expires>os.time() then return nil end
         d.owner=s.token
         d.expires=os.time()+lease
@@ -98,14 +174,38 @@ function Profile.open(player,store)
     s.expires=data.expires
     s.xp,s.stage,s.balance=data.xp,data.stage,data.credits
     s.speed,s.storage,s.tier,s.field=data.speed,data.storage,data.tier,data.field
+    for _,k in Profile.Carried do
+        local value=data[k]
+        s[k]=type(value)=="table" and copy(value) or value
+    end
     s.materials,s.bag=table.clone(data.materials),table.clone(data.bag)
     s.input,s.stock,s.crops,s.respawn,s.seen={},{},{},{},{}
     s.last=-1
-    for _,k in F.Cargo do
-        player:SetAttribute("Cargo"..k,data.cargo[k] or 0)
-        player:SetAttribute("Seen"..k,data["Seen"..k])
-    end
+    s.cargo,s.known={},{}
+    for _,k in F.Cargo do s.cargo[k],s.known[k]=data.cargo[k] or 0,data["Seen"..k] end
     return s
+end
+
+-- Loot belongs to the session. Its place passes the numbers on to the owner, and to nobody else.
+local function show(s,key,value)
+    if s.place then s.place.set(key,value) end
+end
+function Profile.cargo(s,k,delta)
+    s.cargo[k]+=delta
+    show(s,"Cargo"..k,s.cargo[k])
+end
+-- True the first time this player finds the material.
+function Profile.discover(s,k)
+    local first=not s.known[k]
+    s.known[k]=true
+    show(s,"Seen"..k,true)
+    return first
+end
+function Profile.publish(s)
+    for _,k in F.Cargo do
+        show(s,"Cargo"..k,s.cargo[k])
+        show(s,"Seen"..k,s.known[k])
+    end
 end
 
 local function snapshot(s)
@@ -113,14 +213,18 @@ local function snapshot(s)
     if s.job then table.insert(input,1,s.job.input) end
     local bag=table.clone(s.bag)
     if s.bite then table.insert(bag,s.bite) end
-    local d={version=3,species="Voltide",xp=s.xp,stage=s.stage,field=s.field,tier=s.tier,
+    local d={version=Profile.Version,species=s.kaiju.dna.species,xp=s.xp,stage=s.stage,field=s.field,tier=s.tier,
         credits=s.balance,speed=s.speed,storage=s.storage,materials=table.clone(s.materials),
-        input=input,stock=names(s.stock),bag=bag,cargo={},guardian=s.data.guardian,lastRaid=s.data.lastRaid}
+        input=input,stock=names(s.stock),bag=bag,cargo={},guardian=s.data.guardian,lastRaid=s.data.lastRaid,
+        marks=s.marks or s.data.marks,playtime=s.joined and s.playtime+os.clock()-s.joined or s.data.playtime}
     for _,k in F.Cargo do
-        d.cargo[k]=s.player:GetAttribute("Cargo"..k) or 0
-        d["Seen"..k]=s.player:GetAttribute("Seen"..k)
+        d.cargo[k]=s.cargo[k]
+        d["Seen"..k]=s.known[k]
     end
-    return Profile.normalize(d)
+    for _,k in Profile.Carried do d[k]=copy(s[k]) end
+    -- The Night Kitchen counts from here.
+    d.left=os.time()
+    return Profile.normalize(d,s.player.UserId,s.kaiju)
 end
 function Profile.save(s,release)
     while s.saving do task.wait(.1) end
@@ -137,10 +241,10 @@ function Profile.save(s,release)
     if saved then
         s.expires=saved.expires
         s.closed=release
-        s.player:SetAttribute("SaveStatus","Saved")
+        show(s,"SaveStatus","Saved")
         return true
     end
-    s.player:SetAttribute("SaveStatus","Retrying")
+    show(s,"SaveStatus","Retrying")
     if not err and not release then s.lost=true end
     return false
 end
@@ -165,14 +269,28 @@ function Profile.activate(s)
         end
     end)
 end
+-- Writes s.final and gives the lease back. A shutdown waits until no session is left in active.
+local function release(s)
+    Profile.active[s.player]=s
+    task.spawn(function()
+        if not Profile.save(s,true) then Profile.save(s,true) end
+        Profile.active[s.player]=nil
+    end)
+end
 function Profile.close(s)
     if s.closing then return end
     s.closing=true
     if s.endRaid then s.endRaid() end
     s.final=snapshot(s)
-    task.spawn(function()
-        if not Profile.save(s,true) then Profile.save(s,true) end
-        Profile.active[s.player]=nil
-    end)
+    release(s)
+end
+-- The player left while loading. The session never started and its lists are still empty, so the save goes
+-- back exactly as it was found instead of as a snapshot.
+function Profile.abandon(s)
+    if s.closing then return end
+    s.closing=true
+    s.final=table.clone(s.data)
+    s.final.owner=nil
+    release(s)
 end
 return Profile

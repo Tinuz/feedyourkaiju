@@ -13,9 +13,9 @@ local town={
     {"Shop",22,-62},{"Flats",44,-70},{"Flats",69,-70},{"Lamp",6,-63},
 }
 local Z={
-    Village={Name="Harborfields",Category=1,Description="Village • evade vehicles",Sites=R.Sites,
+    Village={Name="Harborfields",Access=1,Description="Village • evade vehicles",Sites=R.Sites,
         Reserve={At=24,Group={"Heavy","Light"}},Levels=D.Levels,Loot=D.Loot,Extract=D.Extract,Delay=D.SpawnDelay},
-    Town={Name="Breakwater",Category=2,Description="Town • destroy shield grids",Sites=town,
+    Town={Name="Breakwater",Access=2,Description="Town • destroy shield grids",Sites=town,
         Reserve={At=31,Group={"Relay","Heavy"}},Extract=3.8,Delay=3.1,
         Levels={
             {0,"Perimeter",1,1,{"Light"}},

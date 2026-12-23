@@ -1,294 +1,703 @@
+-- Facility HUD. Shows only what is relevant at this moment: a new player sees the egg and one
+-- hint, growth appears after hatching, Research Credits after the first bite, loot after Adult.
 local player = game.Players.LocalPlayer
-local C = require(game.ReplicatedStorage:WaitForChild("FeedYourKaijuShared"):WaitForChild("FeedingConfig"))
-local P=require(game.ReplicatedStorage.FeedYourKaijuShared.Progression)
-local plot = workspace:WaitForChild("ResearchPlot")
+local Input = game:GetService("UserInputService")
+local Tween, Text = game:GetService("TweenService"), game:GetService("TextService")
+local shared = game.ReplicatedStorage:WaitForChild("FeedYourKaijuShared")
+local C = require(shared:WaitForChild("FeedingConfig"))
+local L = require(shared:WaitForChild("Lineage"))
+local P = require(shared:WaitForChild("Progression"))
+local Research = require(shared:WaitForChild("Research"))
+local genetics = shared:WaitForChild("Kaiju")
+local Rarity = require(genetics:WaitForChild("RarityConfig"))
+local Category = require(genetics:WaitForChild("CategoryConfig"))
+local Mutation = require(genetics:WaitForChild("MutationRegistry"))
+local Config = require(shared:WaitForChild("FacilityConfig"))
+local Layout = require(shared:WaitForChild("Layout"))
+local MyPlot = require(script.Parent.MyPlot)
+local Views = require(script.Parent.KaijuViews)
+local FX = require(script.Parent.FacilityFX)
+local KaijuFX = require(script.Parent.KaijuFX)
+local Roster = require(script.Parent.Roster)
+local Reveal = require(script.Parent.Reveal)
+local Now = require(script.Parent.Reveal.Now)
+
+-- Every island on the server shows its own Kaiju; input, camera and HUD follow the own plot only.
+Views.start()
+require(script.Parent.Titans).start()
+local plot = MyPlot.get()
+local function height() return Views.height(plot) end
+local announce
+local origin = plot:GetAttribute("Origin")
 local remote = plot:WaitForChild("Interaction")
-local height = require(script.Parent.FeedingMotion)(plot,C)
-require(script.Parent.FeedingCamera)(plot,height,C)
-local function get(key) return plot:GetAttribute(key) end
+require(script.Parent.FeedingCamera)(plot, height, C)
+task.spawn(function() Reveal.start(plot, require(script.Parent.Island)(plot, height)) end)
+local guide, guided = require(script.Parent.Guide)(origin)
+task.spawn(require(script.Parent.FirstLook), plot, guided)
+local promise = require(script.Parent.Promise)(plot)
+local readouts = require(script.Parent.Readouts)(plot)
+require(script.Parent.Signs)()
+local get = MyPlot.value
+
 local gui = Instance.new("ScreenGui")
 gui.Name = "Research"
 gui.ResetOnSpawn = false
 gui.Parent = player:WaitForChild("PlayerGui")
-local ink,white,mint,gold = "122545","FFFFFF","45F8D1","FFCF43"
-local function box(parent,name,x,y,w,h,bg,fg,size,button)
-    local label = Instance.new(button and "TextButton" or "TextLabel")
-    label.Name = name
-    label.BackgroundColor3 = Color3.fromHex(bg)
-    label.TextColor3 = Color3.fromHex(fg)
-    label.Font = Enum.Font.GothamBold
-    label.TextSize = size
-    label.Text = ""
-    label.Size = UDim2.fromOffset(w,h)
-    label.Position = UDim2.fromOffset(x,y)
-    label.Parent = parent
-    Instance.new("UICorner",label).CornerRadius = UDim.new(0,10)
-    return label
+-- One meaning per colour, everywhere in the game: see Role in ArtTokens.
+local Art = require(shared:WaitForChild("ArtTokens")).Color
+local ink, paper, mist = Art.Ink:ToHex(), Art.Paper:ToHex(), Art.Mist:ToHex()
+local charge, build, portion, bio, lab = Art.Charge:ToHex(), Art.Build:ToHex(), Art.Feed:ToHex(), Art.Bio:ToHex(), Art.Lab:ToHex()
+
+local function label(parent, name, x, y, w, h, color, size, align)
+    local l = Instance.new("TextLabel")
+    l.Name = name
+    l.BackgroundTransparency = 1
+    l.TextColor3 = Color3.fromHex(color)
+    l.Font = Enum.Font.GothamBold
+    l.TextSize = size
+    l.Text = ""
+    l.TextXAlignment = align or Enum.TextXAlignment.Left
+    l.TextTruncate = Enum.TextTruncate.AtEnd
+    l.Position = UDim2.fromOffset(x, y)
+    l.Size = UDim2.fromOffset(w, h)
+    l.Parent = parent
+    return l
 end
-local function panel(name,x,y,width,h)
-    local p = Instance.new("Frame")
-    p.Name = name
-    p.AnchorPoint = Vector2.new(x,y)
-    p.Position = UDim2.new(x,(.5-x)*24,y,y==1 and -18 or 8)
-    p.Size = UDim2.fromOffset(width,h)
-    p.BackgroundTransparency = 1
-    Instance.new("UIScale",p)
-    p.Parent = gui
-    return p
+local function card(parent, name, w, h, color, order, class)
+    local f = Instance.new(class or "Frame")
+    f.Name = name
+    f.BackgroundColor3 = Color3.fromHex(color)
+    f.BorderSizePixel = 0
+    f.Size = UDim2.fromOffset(w, h)
+    f.LayoutOrder = order or 0
+    f.Parent = parent
+    Instance.new("UICorner", f).CornerRadius = UDim.new(0, 12)
+    return f
 end
-local left = panel("Growth",0,0,290,142)
-local right = panel("Factory",1,0,300,130)
-local dock = panel("Controls",.5,1,404,94)
-local name = box(left,"Name",0,0,290,46,ink,mint,19)
-local xp = box(left,"XP",0,41,290,35,ink,white,16)
-local track = box(left,"Track",0,77,290,10,"456083",white,12)
-local bar = box(track,"Progress",0,0,0,10,mint,ink,12)
-local bag = box(left,"Bag",0,94,290,38,ink,gold,17)
-local machine = box(right,"Machine",0,0,300,41,ink,gold,17)
-local status = box(right,"Stock",0,37,300,34,ink,white,16)
-local cost = box(right,"Benefits",0,76,300,49,ink,mint,15)
-local hint = box(dock,"Hint",0,0,404,39,ink,white,17)
-local one = box(dock,"Single",0,45,195,49,mint,ink,18,true)
-local many = box(dock,"Batch",207,45,197,49,gold,ink,18,true)
-local pad,notice,expiry = nil,"",0
-local labels = {}
-for key,color in {Supply="89FF54",Feed=mint,Collect=gold,Upgrade="80DAFF"} do
-    labels[key] = box(gui,key,0,0,94,26,ink,color,14)
-    labels[key].AnchorPoint = Vector2.new(.5,.5)
-    Instance.new("UIScale",labels[key])
-    labels[key].Text = string.upper(key)
+local function bar(parent, x, y, w, color)
+    local track = card(parent, "Track", w, 10, "34507C")
+    track.Position = UDim2.fromOffset(x, y)
+    local fill = card(track, "Fill", 0, 10, color)
+    local shown = 0
+    -- It always shows the real ratio, and moves there where the player can see it.
+    return function(ratio)
+        ratio = math.clamp(ratio, 0, 1)
+        if ratio == shown then return end
+        shown = ratio
+        Tween:Create(fill, TweenInfo.new(.35, Enum.EasingStyle.Quad), {Size = UDim2.fromScale(ratio, 1)}):Play()
+    end, fill, track
 end
-game:GetService("RunService").RenderStepped:Connect(function()
-    for key,label in labels do
-        local point,visible = workspace.CurrentCamera:WorldToScreenPoint(plot.Pads[key].Position+Vector3.new(0,1.5,-1))
-        label.Visible = visible and point.Z<40 and point.Y>128*left.UIScale.Scale
-            and point.Y<gui.AbsoluteSize.Y-110*dock.UIScale.Scale and key~=pad and not get("Busy") and (key=="Feed" or get("Stage")~=1)
-        label.UIScale.Scale = left.UIScale.Scale
-        label.Position = UDim2.fromOffset(point.X,point.Y)
+-- Writes a text in the largest size that fits, never below least.
+local function fit(l, text, size, least)
+    local key = size .. "/" .. l.Size.X.Offset
+    if l.Text == text and l:GetAttribute("Fitted") == key then return end
+    l.Text = text
+    l:SetAttribute("Fitted", key)
+    local wide = Text:GetTextSize(text, size, l.Font, Vector2.new(4000, 100)).X
+    l.TextSize = math.clamp(math.floor(size * (l.Size.X.Offset - 2) / math.max(1, wide) * 2) / 2, least, size)
+end
+local function column(name, x, y, w, align)
+    local f = Instance.new("Frame")
+    f.Name = name
+    f.AnchorPoint = Vector2.new(x, y)
+    f.Position = UDim2.new(x, (.5 - x) * 24, y, y == 1 and -14 or 8)
+    f.Size = UDim2.fromOffset(w, 0)
+    f.AutomaticSize = Enum.AutomaticSize.Y
+    f.BackgroundTransparency = 1
+    f.Parent = gui
+    Instance.new("UIScale", f)
+    local list = Instance.new("UIListLayout")
+    list.Padding = UDim.new(0, 6)
+    list.SortOrder = Enum.SortOrder.LayoutOrder
+    list.HorizontalAlignment = align
+    list.Parent = f
+    return f
+end
+local left = column("Growth", 0, 0, 280, Enum.HorizontalAlignment.Left)
+local right = column("Facility", 1, 0, 280, Enum.HorizontalAlignment.Right)
+local dock = column("Controls", .5, 1, 420, Enum.HorizontalAlignment.Center)
+
+-- Growth of the Kaiju. The whole card opens its profile.
+local growth = card(left, "Kaiju", 280, 84, ink, 1, "TextButton")
+growth.Text = ""
+local title = label(growth, "Title", 14, 6, 252, 22, charge, 18)
+local detail = label(growth, "Detail", 14, 27, 172, 18, paper, 14)
+local profile = label(growth, "Open", 186, 27, 80, 18, mist, 14, Enum.TextXAlignment.Right)
+local setGrowth, growthFill, growthTrack = bar(growth, 14, 48, 252, charge)
+-- What it is; while it is an Adult, the strain its food leads to; and then what that strain does.
+local strainText = label(growth, "Strain", 14, 60, 252, 20, mist, 14)
+-- What the player carries.
+local packs = Instance.new("Frame")
+packs.Name = "Carrying"
+packs.BackgroundTransparency = 1
+packs.Size = UDim2.fromOffset(280, 34)
+packs.LayoutOrder = 2
+packs.Parent = left
+local row = Instance.new("UIListLayout")
+row.FillDirection = Enum.FillDirection.Horizontal
+row.Padding = UDim.new(0, 6)
+row.Parent = packs
+local plants = label(card(packs, "Plants", 137, 34, ink, 1), "Text", 12, 0, 118, 34, bio, 16)
+local meals = label(card(packs, "Food", 137, 34, ink, 2), "Text", 12, 0, 118, 34, portion, 16)
+-- Balances: credits from feeding, loot from combat. Never mixed in one line.
+local wallet = card(right, "Credits", 170, 36, ink, 1)
+local rc = label(wallet, "Text", 12, 0, 146, 36, charge, 17, Enum.TextXAlignment.Right)
+local vault = card(right, "Loot", 280, 36, ink, 2)
+local loot = label(vault, "Text", 12, 0, 256, 36, build, 15, Enum.TextXAlignment.Center)
+-- The next improvement that is really within reach.
+local goalCard = card(right, "Next", 280, 80, ink, 3)
+local goalName = label(goalCard, "Name", 14, 6, 252, 20, build, 16)
+local goalText = label(goalCard, "Benefit", 14, 26, 252, 18, paper, 14)
+local setGoal, goalFill, goalTrack = bar(goalCard, 14, 47, 252, build)
+local goalProgress = label(goalCard, "Progress", 14, 59, 252, 18, mist, 14)
+-- Hint and up to two actions.
+local hintCard = card(dock, "Hint", 420, 38, ink, 1)
+local hint = label(hintCard, "Text", 12, 0, 396, 38, paper, 17, Enum.TextXAlignment.Center)
+local buttons = Instance.new("Frame")
+buttons.Name = "Actions"
+buttons.BackgroundTransparency = 1
+buttons.Size = UDim2.fromOffset(420, 60)
+buttons.LayoutOrder = 2
+buttons.Parent = dock
+local function action(name, x, color)
+    local b = card(buttons, name, 206, 60, color, 0, "TextButton")
+    b.Position = UDim2.fromOffset(x, 0)
+    b.Text = ""
+    b.AutoButtonColor = true
+    local main = label(b, "Main", 10, 0, 186, 60, ink, 18, Enum.TextXAlignment.Center)
+    local sub = label(b, "Sub", 8, 32, 190, 22, ink, 14, Enum.TextXAlignment.Center)
+    return {button = b, main = main, sub = sub}
+end
+local first, second = action("Primary", 0, charge), action("Secondary", 214, build)
+
+local toast = card(gui, "Announcement", 400, 66, ink)
+toast.AnchorPoint = Vector2.new(.5, 0)
+toast.Position = UDim2.new(.5, 0, 0, 58)
+toast.Visible = false
+Instance.new("UIScale", toast)
+local toastTitle = label(toast, "Title", 16, 8, 368, 26, build, 20, Enum.TextXAlignment.Center)
+local toastText = label(toast, "Text", 16, 34, 368, 22, paper, 16, Enum.TextXAlignment.Center)
+-- A phone gets the same cards with less in them: only the name and the bar, large enough to read at arm's length.
+-- Nothing on them is scaled down. The profile and the upgrade pads tell the rest.
+local more = label(growth, "More", 166, 3, 14, 24, mist, 20)
+more.Text = "›"
+local compact
+local function arrange(small)
+    if small == compact then return end
+    compact = small
+    local function put(o, x, y, w, h, size)
+        o.Position, o.Size = UDim2.fromOffset(x, y), UDim2.fromOffset(w, h)
+        if size then o.TextSize = size end
     end
-end)
-labels.Collect.Text="FOOD OUT"
-labels.Supply.Text="INPUT"
-local field=box(left,"Field",0,169,290,48,ink,"A1FA66",14)
-local buyField=box(dock,"FieldUpgrade",0,-103,404,47,"ABF476",ink,16,true)
-local function fieldUpgrade()
-    if pad=="Upgrade" and buyField.Visible then remote:FireServer(pad,false,"Field",get("FieldTier")) end
+    for _, o in {detail, profile, goalText, goalProgress} do o.Visible = not small end
+    more.Visible = small
+    if small then
+        put(title, 12, 5, 152, 20)
+        put(growthTrack, 12, 30, 164, 10)
+        put(strainText, 12, 43, 168, 18, 14)
+        goalCard.Size = UDim2.fromOffset(188, 48)
+        put(goalName, 12, 5, 164, 20)
+        put(goalTrack, 12, 30, 164, 10)
+        wallet.Size = UDim2.fromOffset(112, 30)
+        put(rc, 10, 0, 92, 30, 16)
+        vault.Size = UDim2.fromOffset(188, 46)
+        put(loot, 6, 0, 176, 46, 14)
+    else
+        put(title, 14, 6, 252, 22)
+        put(growthTrack, 14, 48, 252, 10)
+        put(strainText, 14, 60, 252, 20, 14)
+        goalCard.Size = UDim2.fromOffset(280, 80)
+        put(goalName, 14, 6, 252, 20)
+        put(goalTrack, 14, 47, 252, 10)
+        wallet.Size = UDim2.fromOffset(170, 36)
+        put(rc, 12, 0, 146, 36, 17)
+        vault.Size = UDim2.fromOffset(280, 36)
+        put(loot, 12, 0, 256, 36, 15)
+    end
+    packs.Size = UDim2.fromOffset(small and 230 or 280, small and 30 or 34)
+    for _, l in {plants, meals} do
+        l.Parent.Size = UDim2.fromOffset(small and 112 or 137, small and 30 or 34)
+        put(l, small and 10 or 12, 0, small and 98 or 118, small and 30 or 34, small and 15 or 16)
+    end
+    -- The dock is drawn at .8 on a phone, so its letters are larger on paper.
+    hintCard.Size = UDim2.fromOffset(small and 480 or 420, 38)
+    hint.Size = UDim2.fromOffset(small and 460 or 396, 38)
+    hint.Position = UDim2.fromOffset(small and 10 or 12, 0)
+    toast.Size = UDim2.fromOffset(small and 296 or 400, 66)
+    put(toastTitle, small and 10 or 16, 8, small and 276 or 368, small and 22 or 26)
+    put(toastText, small and 10 or 16, small and 31 or 34, small and 276 or 368, small and 20 or 22, small and 14 or 16)
+    toastText.TextWrapped = small
 end
-buyField.Activated:Connect(fieldUpgrade)
-local shop=box(dock,"Industrial",0,-51,404,46,gold,ink,16,true)
-local nextFood=box(left,"Next",0,136,290,29,ink,mint,14)
-local toast=box(right,"Milestones",0,129,300,58,ink,gold,15)
-local queue={}
-toast.Visible=false
-local function announce(message)
-    table.insert(queue,message)
-    if toast.Visible then return end
-    toast.Visible=true
+local queue, telling = {}, false
+announce = function(heading, text, color)
+    table.insert(queue, {heading, text or "", color or build})
+    if telling then return end
+    telling = true
     task.spawn(function()
-        while #queue>0 do
-            toast.Text=table.remove(queue,1)
-            task.wait(2.4)
+        while #queue > 0 do
+            -- Messages wait until the player can read them.
+            while Now.Plot do task.wait(.1) end
+            toast.Visible = true
+            local item = table.remove(queue, 1)
+            fit(toastTitle, item[1], compact and 18 or 20, 14)
+            toastText.Text = item[2]
+            if compact then
+                local rows = math.min(2, math.ceil(Text:GetTextSize(item[2], 14, toastText.Font, Vector2.new(4000, 100)).X / 274))
+                toastText.Size = UDim2.fromOffset(276, 18 * rows)
+                toast.Size = UDim2.fromOffset(296, 38 + 18 * rows)
+            end
+            toastTitle.TextColor3 = Color3.fromHex(item[3])
+            task.wait(#queue > 0 and 1.9 or 2.8)
         end
-        toast.Visible=false
+        toast.Visible, telling = false, false
     end)
 end
-local function identify(kind)
-    local f=C.Food[kind]
-    return ("%s  •  %gx  •  %d XP"):format(f.Name,f.XP/C.Food.Raw.XP,f.XP)
+FX.watch(plot, function(name, text, unlocked) announce((unlocked and "NEW   •   " or "UPGRADED   •   ") .. name, text, unlocked and build or charge) end)
+local function watchOther(state)
+    if state ~= plot then FX.watch(state) end
 end
-local function major()
-    if pad=="Upgrade" and shop.Visible then remote:FireServer(pad,false,"Processor",get("Tier")) end
+MyPlot.states.ChildAdded:Connect(watchOther)
+for _, state in MyPlot.states:GetChildren() do task.spawn(watchOther, state) end
+
+-- Names above the pads that exist now.
+local world = {}
+local function tag(name, point, color, distance)
+    local at = Instance.new("Attachment")
+    at.Name = "Tag" .. name
+    at.WorldPosition = origin:PointToWorldSpace(point)
+    at.Parent = workspace.Terrain
+    at.WorldPosition = origin:PointToWorldSpace(point)
+    local board = Instance.new("BillboardGui")
+    board.Name = "Tag" .. name
+    board.Adornee = at
+    board.Size = UDim2.fromOffset(150, 30)
+    board.MaxDistance = distance
+    board.ResetOnSpawn = false
+    board.Enabled = false
+    board.Parent = player.PlayerGui
+    local plate = card(board, "Plate", 0, 28, ink)
+    plate.AnchorPoint = Vector2.new(.5, .5)
+    plate.Position = UDim2.fromScale(.5, .5)
+    plate.AutomaticSize = Enum.AutomaticSize.X
+    local text = label(plate, "Text", 0, 0, 0, 28, color, 15, Enum.TextXAlignment.Center)
+    text.AutomaticSize = Enum.AutomaticSize.X
+    text.TextTruncate = Enum.TextTruncate.None
+    local pad = Instance.new("UIPadding")
+    pad.PaddingLeft, pad.PaddingRight = UDim.new(0, 10), UDim.new(0, 10)
+    pad.Parent = plate
+    world[name] = {board = board, text = text}
 end
-shop.Activated:Connect(major)
-local function act(batch)
-    if pad and (if batch then many.Visible else one.Visible) then remote:FireServer(pad,batch,batch and "Storage" or "Speed",get("Tier")) end
+local above = Vector3.new(0, 3.4, 0)
+for name, color in {Hatch = lab, Supply = bio, Collect = portion, Feed = portion, Console = charge, Deploy = build, Upgrade = build, Seeds = bio, Research = lab} do
+    tag(name, Layout.Pads[name] + above, color, 75)
 end
-one.Activated:Connect(function() act(false) end)
-many.Activated:Connect(function() act(true) end)
-game:GetService("UserInputService").InputBegan:Connect(function(input,used)
-    if used or player:GetAttribute("Deployed") then return end
-    if input.KeyCode==Enum.KeyCode.Q then fieldUpgrade() elseif input.KeyCode==Enum.KeyCode.E then act(false)
-    elseif input.KeyCode==Enum.KeyCode.F then act(true) elseif input.KeyCode==Enum.KeyCode.R then major() end
-end)
-local function flash(text)
-    notice,expiry = text,time()+1.45
+tag("Press", Layout.PressIn + Vector3.new(4, 7.6, 0), paper, 48)
+
+local notice, expiry = "", 0
+local function flash(text) notice, expiry = text, time() + 1.5 end
+local playUpgrade = KaijuFX.soundBank(gui, {Up = {77174423806230, .34, 1.3}})
+local function meal(kind)
+    local f = C.meal(kind, get("Tier") or 1)
+    return ("%s   +%d XP"):format(f.Name, f.XP)
 end
-local playUpgrade=require(script.Parent.KaijuFX).soundBank(gui,{Up={77174423806230,.34,1.3}})
-remote.OnClientEvent:Connect(function(event,kind)
-    if event=="Level" then announce("LEVEL "..kind.."  •  Power increased")
-    elseif event=="Unlock" then announce("CAT II  •  Breakwater unlocked!")
-    elseif event=="Upgrade" then
-        announce(kind.." upgraded!\nField "..get("FieldTier").."  •  Processor "..get("Tier"))
+local function eggText()
+    local view = Roster.kaiju()
+    return ("%s %s%s"):format(Rarity.marks(view.Rarity), view.Rarity, view.Element and "   •   " .. view.Element or "")
+end
+local panels
+remote.OnClientEvent:Connect(function(event, kind, extra, more)
+    if event == "Upgrade" then playUpgrade("Up")
+    elseif event == "Unlock" then announce("BREAKWATER IS OPEN", "You are strong enough for the town")
+    elseif event == "Seeds" then flash("The field now grows " .. (kind == "Mix" and "an even mix" or kind))
+    elseif event == "Researched" then
         playUpgrade("Up")
-    elseif event=="Supply" then flash(kind.." resources loaded")
-    elseif event=="Resource" then
-        local f=C.Food[C.Recipes[kind]]
-        announce(kind.."   •   Take to INPUT\nMakes "..f.Name.."  +"..f.XP.." XP")
-    elseif event=="Discovery" then
-        announce("NEW FOOD   •   Feed it to Voltide\n"..identify(kind))
-    elseif event=="Pickup" then flash(identify(kind))
-    elseif event=="Special" then flash("Overcharged Biomass!   3x nutrition")
-    elseif event=="Reward" then
-        local f = C.Food[kind]
-        flash(f.Name.."   +"..f.XP.." XP   +"..f.Credits.." RC")
+        flash(Research.ById[kind].Name .. " " .. extra)
+    elseif event == "Night" then
+        announce("WELCOME BACK", ("The Night Kitchen cooked %d meals"):format(kind), portion)
+    elseif event == "Grown" then
+        playUpgrade("Up")
+        announce("FULLY GROWN!", "Start the next egg at the Hatchery", build)
+    elseif event == "Titan" then
+        -- kind = {look, rarity, new: first in its cell of the log, next: rarity of the new egg}
+        panels.close()
+        announce(L.name(kind.look):upper() .. " TITAN", kind.new and "New in your Titan Log: more growth for ever" or "All its kind just became stronger", Rarity.ink(kind.rarity):ToHex())
+        -- The new egg shows itself. Only without a reveal it needs words.
+        task.delay(.5, function()
+            if Now.Plot then return end
+            playUpgrade("Up")
+            Now.missed(1)
+        end)
+    elseif event == "Kaiju" then
+        -- The moments of Kaiju/Discovery. Most of them have a film or a message of their own already.
+        if kind == "MutationRevealed" then
+            local mutation = Mutation.ById[extra.Mutation]
+            announce("MUTATION   •   " .. mutation.Name:upper(), mutation.Text, mutation.Color)
+        elseif kind == "CategoryIncreased" then
+            local category = Category.List[extra.Class]
+            announce("THREAT " .. Category.label(extra.Class):upper(), category.Name .. "   •   " .. category.Threat, build)
+        end
+    elseif event == "Supply" then flash(kind .. (kind == 1 and " plant loaded" or " plants loaded"))
+    elseif event == "Resource" and kind ~= "Organic" then announce("NEW PLANT   •   " .. kind, meal(C.Recipes[kind]), bio)
+    elseif event == "Discovery" and kind ~= "Raw" then announce("NEW FOOD", meal(kind), bio)
+    elseif event == "Special" then flash("Overcharged food!   3x nutrition")
+    elseif event == "Reward" then
+        flash((extra > 0 and "+" .. extra .. " XP     +" or "Fully grown     +") .. more .. " RC")
     end
 end)
-local previousStage=get("Stage")
+local previousStage = get("Stage")
 plot:GetAttributeChangedSignal("Stage"):Connect(function()
-    local stage=get("Stage")
-    local previous=previousStage
-    previousStage=stage
-    if previous and stage==previous+1 and get("OwnerId")==player.UserId and stage>1 then announce(({"","HATCHED!\nGather plants on the green field →","ADULT!\nA stronger roar and a longer stride","EVOLVED!\nHeavy steps and a dominant stance"})[stage]) end
+    local stage = get("Stage")
+    local previous = previousStage
+    previousStage = stage
+    if previous and stage == previous + 1 and not Now.hold(plot) then Now.missed(stage) end
 end)
-local oldXP=get("XP") or 0
-plot:GetAttributeChangedSignal("XP"):Connect(function()
-    local x=get("XP")
-    if get("OwnerId")~=player.UserId then oldXP=x return end
-    if oldXP==0 and x>0 and x<=C.Food.ThermalMeal.XP then announce("FIRST BITE   •   Research credits!\nUpgrade field or machine on blue")
-    elseif oldXP>0 and oldXP<C.GrowthMilestone and x>=C.GrowthMilestone then
-        announce("GROWTH   •   "..C.GrowthMilestone.." XP\n"..("Now %.1f studs tall"):format(C.Forms[2].Height*select(2,C.growth(2,x))))
+Now.missed = function(stage)
+    if stage == 1 then
+        announce("NEW EGG", eggText(), Rarity.ink(get("Rarity")):ToHex())
+    else
+        local new = get("Generation") == 1
+        local text = ({[2] = {"IT HATCHED!", new and Roster.species() .. " is hungry. Give it a bite!" or "It is hungry already"},
+            [3] = {"ADULT!", new and "The operations wing is being built" or "Its food now decides its strain"},
+            [4] = {"EVOLVED!", L.name(get("Look")) .. "   •   this strain is final"}})[stage]
+        announce(text[1], text[2], charge)
     end
-    oldXP=x
+end
+plot:GetAttributeChangedSignal("Look"):Connect(function()
+    local strain = L.read(plot:GetAttribute("Look"))
+    if get("Stage") ~= 3 or not strain or not get("DietKnown") then return end
+    local spec = L.Strain[strain]
+    announce("TURNING " .. strain:upper(), spec.Trait, spec.Color)
 end)
-for _,key in {"Speed","Storage"} do
-    plot:GetAttributeChangedSignal(key):Connect(function()
-        if get(key) then announce(key.." upgraded!\n"..(key=="Storage" and "Extra storage walls installed" or "Turbo press online")) end
-    end)
+
+local function owned(k)
+    return get(k == "Credits" and k or "Cargo" .. k) or 0
 end
-local markers={}
-local function fieldTags(root)
-    for obj,label in markers do
-        if not obj.Parent then label:Destroy() markers[obj]=nil end
+local function price(cost)
+    local list = {}
+    for _, k in {"Credits", table.unpack(C.Cargo)} do
+        if cost[k] then table.insert(list, math.min(owned(k), cost[k]) .. "/" .. cost[k] .. " " .. (k == "Credits" and "RC" or C.Resources[k].Short)) end
     end
-    for _,obj in plot.BiomassField:GetChildren() do
-        if not obj:IsA("Model") then continue end
-        local label=markers[obj]
-        if not label then
-            label=box(gui,"Crop",0,0,124,25,ink,obj.Name=="Mutated" and "FF91FF" or "A1FA66",13)
-            label.AnchorPoint=Vector2.new(.5,1)
-            label.Text=obj.Name.."  →  Input"
-            markers[obj]=label
+    return table.concat(list, "  ")
+end
+local function affordable(cost)
+    for k, n in cost do if owned(k) < n then return false end end
+    return true
+end
+
+local pad, primary, secondary
+local function keyText(name)
+    local kind = Input.PreferredInput
+    if kind == Enum.PreferredInput.KeyboardAndMouse then return name == "Primary" and "[E]  " or "[F]  "
+    elseif kind == Enum.PreferredInput.Gamepad then return name == "Primary" and "(X)  " or "(Y)  " end
+    return ""
+end
+local function perform(choice)
+    if not choice or player:GetAttribute("Deployed") or Now.Plot then return end
+    if choice.blocked then flash(choice.blocked) return end
+    if choice.open then choice.open() return end
+    remote:FireServer(pad, choice.batch == true, choice.which, choice.expected)
+end
+local inputs = shared:WaitForChild("Inputs"):WaitForChild("Facility")
+panels = require(script.Parent.Panels)(function(which, expected)
+    if pad then remote:FireServer(pad, false, which, expected) end
+end, function(value) remote:FireServer("Film", false, "Film", value) end)
+inputs.Back.Pressed:Connect(function() panels.close() end)
+local function openProfile() if growth.Visible and gui.Enabled then panels.open("Kaiju") end end
+inputs.Profile.Pressed:Connect(openProfile)
+growth.Activated:Connect(openProfile)
+inputs.Primary.Pressed:Connect(function() perform(primary) end)
+inputs.Secondary.Pressed:Connect(function() perform(secondary) end)
+first.button.Activated:Connect(function() perform(primary) end)
+second.button.Activated:Connect(function() perform(secondary) end)
+
+local function offer(which, facts)
+    local deal = P.offer(which, facts.Field, facts.Tier, facts.Speed, facts.Storage)
+    if not deal then return end
+    local info = Config.describe(which, facts)
+    local ok = affordable(deal.Cost)
+    return {text = info.Name, sub = price(deal.Cost), info = info, which = which, dim = not ok,
+        expected = which == "Field" and facts.Field or facts.Tier,
+        blocked = not ok and "Not enough yet:  " .. price(deal.Cost) or nil}
+end
+
+local function paint(slot, choice, name, wide)
+    slot.button.Visible = choice ~= nil
+    if not choice then return end
+    slot.button.Size = UDim2.fromOffset(wide and 420 or 206, 60)
+    slot.main.Size = UDim2.fromOffset(wide and 400 or 186, choice.sub and 34 or 60)
+    slot.sub.Size = UDim2.fromOffset(wide and 404 or 190, 22)
+    fit(slot.main, keyText(name) .. choice.text, compact and 23 or 18, compact and 17.5 or 14)
+    fit(slot.sub, choice.sub or "", compact and 18 or 14, compact and 17.5 or 14)
+    slot.button.BackgroundTransparency = choice.dim and .45 or 0
+end
+
+-- Has the player stood still for a while, with nothing achieved? True until their next step in the game counts.
+local WAIT = 5
+local since, where, done, lost = time(), Vector3.zero, "", false
+local function stuck(facts)
+    local root = player.Character and player.Character:FindFirstChild("HumanoidRootPart")
+    local at = root and root.Position or where
+    local now = table.concat({facts.Now, facts.Growth, get("Carried") or 0, get("Materials") or 0, facts.Upgrades, tostring(facts.Speed), tostring(facts.Storage)}, " ")
+    if now ~= done then lost = false end
+    if now ~= done or get("Busy") or panels.shown() or (at - where).Magnitude > 1.5 then since, where, done = time(), at, now end
+    lost = lost or time() - since > WAIT
+    return lost
+end
+-- The next step of the feeding loop: plants, processor, food, Kaiju.
+local function loop()
+    local raw, input, stock, carried = get("ReadyPlants") or 0, get("Input") or 0, get("Stored") or 0, get("Carried") or 0
+    if carried > 0 then return Layout.Pads.Feed, portion end
+    if stock > 0 and (raw < 3 or stock >= 3) then return Layout.Pads.Collect, portion end
+    if raw >= 3 then return Layout.Pads.Supply, bio end
+    if input + (get("Processing") ~= "" and 1 or 0) > 0 and raw == 0 then return Layout.Pads.Collect, portion end
+    local root = player.Character and player.Character:FindFirstChild("HumanoidRootPart")
+    local crops = MyPlot.folder(plot, "Crops")
+    local best, distance
+    for _, crop in crops and root and crops:GetChildren() or {} do
+        local d = (crop:GetPivot().Position - root.Position).Magnitude
+        if not distance or d < distance then best, distance = crop, d end
+    end
+    if best then return origin:PointToObjectSpace(best:GetPivot().Position), bio end
+    return raw > 0 and Layout.Pads.Supply or Layout.Crops[2], bio
+end
+-- Something new that only asks for a visit.
+local function visit(facts, goal)
+    if goal and goal.Ready and goal.Pad then
+        -- The laboratory gets arrows until the first research. After that it is part of the routine.
+        if goal.Pad == "Research" then
+            for _, track in Research.Tracks do if (get("Research" .. track.Id) or 0) > 0 then return end end
         end
-        label.Text=obj.Name..(C.recipe(obj.Name,get("Tier")) and " → Input" or " • Press T"..C.Resources[obj.Name].Quality)
-        local pt,visible=workspace.CurrentCamera:WorldToScreenPoint(obj:GetPivot().Position+Vector3.yAxis*1.35)
-        label.Visible=visible and root~=nil and (root.Position-obj:GetPivot().Position).Magnitude<17 and pt.Y>135
-            and pt.Y<gui.AbsoluteSize.Y-104*dock.UIScale.Scale and not get("Busy")
-        label.Position=UDim2.fromOffset(pt.X,pt.Y)
+        return Layout.Pads[goal.Pad], goal.Pad == "Upgrade" and build or (goal.Pad == "Research" or goal.Pad == "Hatch") and lab or charge
+    end
+    if facts.Stage == 3 and (get("ModuleGate") or 0) > 0 then
+        for _, k in C.Cargo do if get("Seen" .. k) then return end end
+        return Layout.Pads.Deploy, build
     end
 end
-local vault=box(right,"Vault",0,192,300,52,ink,gold,14)
-local goal=box(left,"Goal",0,221,290,54,ink,mint,14)
-local function owned(k) return player:GetAttribute("Cargo"..k) or 0 end
-local function price(offer)
-    local list={}
-    for _,k in C.Cargo do
-        local n=offer.Cost[k]
-        if n then
-            local miss=math.max(0,n-owned(k))
-            table.insert(list,C.Resources[k].Short.." "..owned(k).."/"..n..(miss>0 and " (-"..miss..")" or " ✓"))
+-- The step the arrows point at. A new player is led through the whole loop until the first improvement of the
+-- base stands. With their first Kaiju the arrows come back whenever they stand still without knowing what to do.
+local function objective(facts, goal)
+    local waiting = stuck(facts)
+    if facts.Now == 1 then return Layout.Pads.Hatch, lab end
+    if get("Nest") then
+        if facts.Growth > 0 then return end
+        return Layout.Egg.Position, portion
+    end
+    local carried, first = get("Carried") or 0, facts.Generation == 1
+    if first and facts.Stage == 2 and not facts.Speed and not facts.Storage then
+        if carried == 0 and goal and goal.Ready then
+            local point, color = visit(facts, goal)
+            if point then return point, color end
         end
+        return loop()
     end
-    return table.concat(list,"   ")
+    if carried == 0 and (get("ReadyPlants") or 0) == 0 then
+        local point, color = visit(facts, goal)
+        if point then return point, color end
+    end
+    if first and waiting then return loop() end
 end
+
 local function update()
-    gui.Enabled=not player:GetAttribute("Deployed")
-    if not gui.Enabled then return end
+    gui.Enabled = not player:GetAttribute("Deployed") and not Now.Plot
     local stage = get("Stage")
     if not stage or not get("Tier") or not get("FieldTier") then return end
-    local scale = math.min(1,gui.AbsoluteSize.X/640,gui.AbsoluteSize.Y/410)
-    for _,p in {left,right,dock} do p.UIScale.Scale=scale end
-    dock.UIScale.Scale=math.max(scale,math.min(.83,gui.AbsoluteSize.X/415))
+    local deployed = not gui.Enabled
+    local active = Config.pads(get)
+    for name, item in world do
+        item.board.Enabled = not deployed and name ~= pad and (active[name] == true or name == "Press" and stage > 1)
+    end
+    promise(not deployed)
+    -- A key pressed during a film must not repeat what stood on the buttons before it.
+    if deployed then primary, secondary = nil, nil guide(nil) return end
+    local size = gui.AbsoluteSize
+    local scale = math.clamp(math.min(size.X / 900, size.Y / 430), .7, 1)
+    arrange(scale < .95)
+    for _, f in {left, right, toast} do f.UIScale.Scale = compact and 1 or scale end
+    dock.UIScale.Scale = math.min(math.max(scale, .8), size.X / 440)
+
+    local facts = Config.facts(get, get("SeenModule"))
     local root = player.Character and player.Character:FindFirstChild("HumanoidRootPart")
-    pad = root and C.nearest(plot,root.Position)
-    local xpNow,tier,n,stock,rc = get("XP"),get("Tier"),get("Carried"),get("Stored"),get("Credits")
-    local speed,storage=get("Speed"),get("Storage")
-    local spec,m = C.Forms[stage],C.machine(tier,speed,storage)
-    
-    fieldTags(root)
-    nextFood.Visible=n>0
-    nextFood.Text=C.Food[get("NextFood")] and "Next   "..identify(get("NextFood")) or ""
-    local ft=get("FieldTier")
-    local raw=get("Materials")
-    local input=get("Input")
-    local stats=P.stats(xpNow,stage)
-    local parts={}
-    for _,k in C.Cargo do table.insert(parts,C.Resources[k].Short.." "..owned(k)) end
-    vault.Text="UPGRADE MATERIALS  •  Blue pad\n"..table.concat(parts,"   ")
-    field.Text=("Field %d  •  %s  •  Pack %d/%d\n%s"):format(ft,C.Fields[ft].Name,raw,C.ResourceLimit,
-        ft>tier and "Store advanced crops • upgrade press" or tier>ft and "Upgrade field for better crops" or "Plants → green INPUT")
-    goal.Text=("Power %d  •  CAT %s\n%s"):format(stats.Score,stats.Category==2 and "II" or "I",
-        stage<3 and "Deploy at "..C.Forms[3].From.." XP" or stats.Category==1 and "Town at "..P.TownPower.." power" or "Town open • hunt Research Modules")
-    local hintOffer=P.offer(ft<tier and "Field" or "Processor",ft,tier,speed,storage)
-    if stage>=3 and (ft<2 or tier<2) then
-        local first=ft<2 and C.Fields[2] or C.Machines[2]
-        goal.Text=("CAT %s • %d/%d • %s II\n%s"):format(stats.Category==2 and "II" or "I",stats.Score,P.TownPower,ft<2 and "Field" or "Press",price(first))
-    elseif stats.Category==2 and hintOffer then
-        goal.Text=("Power %d • CAT II • %s\n%s"):format(stats.Score,ft<tier and "Field III" or "Press III",price(hintOffer))
-    elseif ft==3 and tier==3 then
-        goal.Text=("CAT II • Power %d • %d HP\nNext level in %d XP"):format(stats.Score,stats.HP,stats.Next-xpNow)
+    pad = root and Layout.nearest(origin:PointToObjectSpace(root.Position), C.Radius, active)
+    panels.step(pad)
+    local xp, carried, stock, raw = facts.Growth, get("Carried") or 0, get("Stored") or 0, get("Materials") or 0
+    local spec = C.machine(facts.Tier, facts.Speed, facts.Storage)
+    local form, stats = C.Forms[stage], P.stats(xp, stage)
+
+    local eats, titans = facts.Eats, L.entries(Roster.log())
+    local look, species = get("Look"), Roster.species()
+    local strain, finish = L.read(look)
+    local early = facts.Generation == 1
+    local who = early and species or "Your Kaiju"
+    local rarity = get("Rarity") or ""
+    if not Rarity.ById[rarity] then rarity = "Common" end
+    -- The very first egg speaks for itself. Every later one tells what is inside.
+    -- Its growth appears with the first bite, so the bar never stands empty.
+    growth.Visible = not early or stage > 1 and xp > 0
+    packs.Visible = raw > 0 or carried > 0
+    plants.Parent.Visible = raw > 0
+    meals.Parent.Visible = carried > 0
+    plants.Text = ("Plants  %d/%d"):format(raw, C.ResourceLimit)
+    meals.Text = ("Food  %d/%d"):format(carried, C.CarryLimit)
+    local name = if early and stage < 4 then species elseif stage < 3 then (finish == "Wild" and "" or finish .. " ") .. species else L.name(look)
+    if not compact then name ..= "  •  " .. form.Label end
+    title.TextColor3 = if rarity == "Common" then Color3.fromHex(charge) else Rarity.ink(rarity)
+    local kind = Input.PreferredInput
+    profile.Text = (if kind == Enum.PreferredInput.KeyboardAndMouse then "[K] " elseif kind == Enum.PreferredInput.Gamepad then "(<) " else "") .. "Profile"
+    if stage == 4 and xp >= L.TitanXP then
+        detail.Text = "Fully grown   •   Level " .. stats.Level
+        setGrowth(1)
+    elseif stage > 1 then
+        detail.Text = ("%d / %d XP to %s"):format(xp * eats, form.Goal * eats, stage == 4 and "Titan" or C.Forms[stage + 1].Label)
+        setGrowth((xp - form.From) / (form.Goal - form.From))
+    elseif not early then
+        name = rarity .. " egg"
+        detail.Text = "Ready to hatch"
+        setGrowth(0)
     end
-    buyField.Visible=false
-    shop.Visible=false
-    name.Text = ("Voltide   /   %s   ·   %.1f studs"):format(spec.Label,height())
-    xp.Text=stage==1 and "Ready to hatch" or ("Lv %d  •  %d / %d XP%s"):format(stats.Level,xpNow,stats.Next,xpNow>=C.Forms[4].Goal and " • size cap" or "")
-    bar.Size=UDim2.fromScale((xpNow-P.threshold(stats.Level))/(stats.Next-P.threshold(stats.Level)),1)
-    bag.Text = ("%d RC     |     Food   %d / %d"):format(rc,n,C.CarryLimit)
-    machine.Text = "T"..tier.."   /   "..m.Name
-    local remaining = math.max(0,get("NextAt")-workspace:GetServerTimeNow())
-    local processing=get("Processing")
-    local state=get("Status") or "Ready"
-    status.Text=("%s   •   In %d/%d   Out %d/%d"):format(state,input,m.Input,stock,m.Capacity)
-    status.TextSize=14
-    local maxed=tier==#C.Machines and speed and storage and ft==#C.Fields
-    local recipes={}
-    for i,r in C.Fields do
-        table.insert(recipes,r.Name.." "..(i<=tier and C.Food[C.Recipes[r.Name]].XP.."xp" or "T"..i))
+    fit(title, name, compact and 17 or 18, 14)
+    growthFill.BackgroundColor3 = Color3.fromHex(stage >= 3 and strain and L.Strain[strain].Color or charge)
+    local eating = stage == 3 and get("DietKnown") == true
+    if stage < 3 or stage == 3 and not eating then
+        strainText.TextColor3 = if rarity == "Common" then Color3.fromHex(mist) else Rarity.ink(rarity)
+        strainText.Text = eggText()
+    else
+        strainText.TextColor3 = Color3.fromHex(L.Strain[strain].Color)
+        if eating then
+            -- Shares in the order of the strains: organic, mutated, thermal. Only the one that decides is shown.
+            local most, plant, i = 0, "", 0
+            for share in (get("Diet") or ""):gmatch("%d+") do
+                i += 1
+                if tonumber(share) > most then most, plant = tonumber(share), C.Fields[i].Name end
+            end
+            strainText.Text = ("Turning %s   •   %s"):format(strain, strain == "Aurora" and "an even mix" or most .. "% " .. plant)
+        else strainText.Text = L.Strain[strain].Trait end
     end
-    cost.Text=(C.Recipes[processing] and ("%s → %s   %.1fs"):format(processing,get("Result") or "",remaining)
-        or ("%gs / portion   •   %s"):format(m.Interval,get("Mood"))).."\n"..table.concat(recipes," · ")
-    cost.TextSize=12
-    labels.Feed.Text = stage==1 and "HATCH" or "FEED"
-    labels.Upgrade.Text = maxed and "MAX" or "UPGRADE"
-    local tip,a,b
-    if get("OwnerId")~=player.UserId then tip="Observing research plot"
-    elseif stage==1 then
-        tip="Walk onto the turquoise pad to hatch"
-        if pad=="Feed" then a="Hatch egg" end
-    elseif get("Busy") then tip="Feeding   •   Stay on the pad"
-    elseif pad=="Upgrade" then
-        tip=maxed and "Fully upgraded" or "Alloy / Cell / Core • Village     Chip • Town"
-        a=not speed and ("Speed −"..C.SpeedBonus.."s\n"..price({Cost=C.SpeedCost})) or nil
-        b=not storage and ("Storage +"..C.StorageBonus.."\n"..price({Cost=C.StorageCost})) or nil
-        local f=C.Fields[ft+1]
-        local t=C.Machines[tier+1]
-        buyField.Visible=f~=nil
-        if f then buyField.Text=("[Q] %s Field • %d crops / %ds • press T%d\n%s"):format(f.Name,f.Count,f.Respawn,ft+1,price(f)) end
-        shop.Visible=t~=nil
-        if t then
-            local nextSpec=C.machine(tier+1,speed,storage)
-            shop.Text=("[R] %s • %gs • In %d / Out %d\n%s"):format(t.Name,nextSpec.Interval,nextSpec.Input,nextSpec.Capacity,price(t))
+    if compact then
+        -- Only while its food decides what it becomes.
+        strainText.Visible = eating
+        growth.Size = UDim2.fromOffset(188, eating and 66 or 48)
+    else
+        strainText.Visible = true
+        growth.Size = UDim2.fromOffset(280, 84)
+    end
+    wallet.Visible = facts.XP > 0
+    rc.Text = (get("Credits") or 0) .. " RC"
+    vault.Visible = facts.Stage >= 3
+    -- Below the attack zone button, or at the top while that does not exist yet.
+    toast.Position = UDim2.new(.5, 0, 0, if facts.Stage >= 3 then 58 elseif compact and size.X < 720 then 60 else 8)
+    local parts = {}
+    for _, k in C.Cargo do table.insert(parts, C.Resources[k].Short .. " " .. owned(k)) end
+    loot.Text = if compact then parts[1] .. "   " .. parts[2] .. "\n" .. parts[3] .. "   " .. parts[4] else table.concat(parts, "   ")
+    local goal = facts.XP > 0 and Config.goal(facts, owned, function(id) return get("Research" .. id) or 0 end) or nil
+    goalCard.Visible = goal ~= nil and size.Y * 1 / scale > 330
+    if goal then
+        fit(goalName, (if compact then "" elseif goal.Ready then "READY   •   " else "NEXT   •   ") .. goal.Name, 16, 14)
+        goalName.TextColor3 = Color3.fromHex(compact and goal.Ready and bio or build)
+        goalText.Text = goal.Benefit
+        goalProgress.Text = goal.Progress
+        goalFill.BackgroundColor3 = Color3.fromHex(goal.Ready and bio or build)
+        setGoal(goal.Ratio)
+    end
+
+    local remaining = math.max(0, (get("NextAt") or 0) - workspace:GetServerTimeNow())
+    local cooking = C.Recipes[get("Processing") or ""]
+    world.Press.text.Text = if cooking then ("Cooking  %.1fs"):format(remaining)
+        elseif stock >= spec.Capacity then "Output full" else "Waiting for plants"
+    world.Collect.text.Text = stock > 0 and "FOOD  " .. stock or "FOOD OUT"
+    world.Supply.text.Text = ("INPUT  %d/%d"):format(get("Input") or 0, spec.Input)
+    local full = xp >= L.TitanXP
+    world.Hatch.text.Text, world.Feed.text.Text = stage == 1 and "HATCH" or full and "NEXT EGG" or get("Nest") and "FEED" or "TITAN LOG", "FEED"
+    world.Seeds.text.Text, world.Research.text.Text = "SEEDS", "RESEARCH"
+    world.Console.text.Text, world.Upgrade.text.Text, world.Deploy.text.Text = "MACHINE ADD-ONS", "UPGRADES", "ATTACK ZONES"
+
+    local tip
+    primary, secondary = nil, nil
+    local input, readyPlants = get("Input") or 0, get("ReadyPlants") or 0
+    if stage == 1 and (early or pad == "Hatch") then
+        tip = pad == "Hatch" and "The egg is moving..." or "Walk to the glowing egg"
+        if pad == "Hatch" then primary = {text = "Hatch the egg"} end
+        if not early then
+            tip = eggText()
+            secondary = {text = "Titan Log", open = function() panels.open("Titans") end}
         end
-    elseif pad=="Supply" and raw>0 and get("ReadyPlants")==0 then tip="Advanced crops stored • upgrade press"
-    elseif pad=="Supply" and raw>0 and input<m.Input then
-        tip="Load plants   •   Machine makes food"
-        a,b="Load 1","Load "..math.min(get("ReadyPlants") or raw,m.Input-input,C.ResourceLimit)
-    elseif pad=="Collect" and stock>0 and n<C.CarryLimit then
-        tip="Collect biomass and take it to Voltide"
-        a,b="Collect 1","Take "..math.min(stock,C.CarryLimit-n)
-    elseif pad=="Feed" and n>0 then tip="Voltide is hungry!" a,b="Feed 1","Feed "..n
-    elseif n>0 then tip="Return to turquoise   •   F feeds the stack"
-    elseif pad=="Feed" and raw>0 and n==0 then tip="Resources need processing   •   Go to INPUT"
-    elseif stock>=m.Capacity then tip="Output full   •   Collect food at yellow"
-    elseif raw>0 and input<m.Input then tip="Take plants to green INPUT   •   F loads all"
-    elseif stock>0 then tip="Collect finished food on yellow"
-    elseif input>=m.Input then tip="Input full   •   Check yellow output"
-    elseif ft==1 and owned("Scrap")>=C.Fields[2].Cost.Scrap then tip="Blue upgrades   •   Field or machine?"
-    else tip="Run over plants on the field to the right →" end
-    if pad~="Upgrade" then one.BackgroundTransparency=0 many.BackgroundTransparency=0 end
-    hint.Text = player:GetAttribute("SaveStatus")=="Retrying" and "Save delayed • retrying" or time()<expiry and notice or tip
-    one.Visible,many.Visible = a~=nil,b~=nil
-    if a then one.Text="[E]   "..a end
-    if b then many.Text="[F]   "..b end
-    one.Size=UDim2.fromOffset(b and 195 or 404,49)
+    elseif get("Busy") then tip = who .. " is eating"
+    elseif get("Nest") then
+        -- The first bite of all, right where it hatched.
+        tip = xp > 0 and species .. " loves it!" or species .. " is hungry!"
+        if pad == "Hatch" and xp == 0 and carried > 0 then primary = {text = "Feed " .. species, which = "Feed"} end
+    elseif pad == "Hatch" then
+        tip = full and "It stays with you as a Titan" or ("%d of %d kinds of Titan raised"):format(titans, L.Total)
+        primary = {text = full and "Start the next egg" or "Titan Log", open = function() panels.open("Titans") end}
+    elseif pad == "Research" then
+        tip = "Makes every Kaiju you raise stronger"
+        primary = {text = "Open research", open = function() panels.open("Research") end}
+    elseif pad == "Seeds" then
+        local list = C.seeds(facts.Field, facts.Tier)
+        local at = table.find(list, get("Seed")) or 1
+        local now, nextSeed = list[at], list[at % #list + 1]
+        local function leads(seed)
+            for _, s in L.Strains do if s.Food == C.Recipes[seed] then return s.Id end end
+            return "Aurora"
+        end
+        tip = ("Grows %s now, food for %s"):format(now, leads(now))
+        primary = {text = nextSeed == "Mix" and "Grow a mix" or "Grow " .. nextSeed, sub = "for " .. leads(nextSeed)}
+    elseif pad == "Console" then
+        primary, secondary = offer("Speed", facts), offer("Storage", facts)
+        tip = if not primary and not secondary then "All machine add-ons installed" else "Paid with Research Credits from feeding"
+        if not primary then primary, secondary = secondary, nil end
+    elseif pad == "Upgrade" then
+        primary, secondary = offer("Field", facts), offer("Processor", facts)
+        local shown = primary or secondary
+        tip = shown and "Paid with loot from attack zones" or "Field and processor fully upgraded"
+        if primary and primary.info.Needs then tip = primary.info.Name .. "   •   " .. primary.info.Needs end
+        if not primary then primary, secondary = secondary, nil end
+    elseif pad == "Deploy" then
+        tip = titans > 0 and "Send your Kaiju or a Titan and bring back loot" or species .. " leaves the habitat and brings back loot"
+        primary = {text = "Choose attack zone", open = function() player.PlayerGui.RampageUI.Choose:Fire() end}
+    elseif pad == "Supply" and raw > 0 and readyPlants == 0 then tip = "These plants need a better processor"
+    elseif pad == "Supply" and raw > 0 and input < spec.Input then
+        tip = "The processor turns plants into food"
+        local n = math.min(readyPlants, spec.Input - input, C.ResourceLimit)
+        primary = {text = n > 1 and "Load " .. n .. " plants" or "Load plant", batch = true}
+        if n > 1 then secondary = {text = "Load 1", batch = false} end
+    elseif pad == "Collect" and stock > 0 and carried < C.CarryLimit then
+        tip = early and "Bring the food to " .. species or "Bring the food to the Feeding Deck"
+        local n = math.min(stock, C.CarryLimit - carried)
+        primary = {text = n > 1 and "Take " .. n .. " meals" or "Take meal", batch = true}
+        if n > 1 then secondary = {text = "Take 1", batch = false} end
+    elseif pad == "Collect" and cooking then tip = ("Food is ready in %.1fs"):format(remaining)
+    elseif pad == "Feed" and carried > 0 then
+        tip = full and "Fully grown. Food now only earns credits" or who .. " is hungry!"
+        primary = {text = carried > 1 and "Feed all " .. carried or early and "Feed " .. species or "Feed", batch = true}
+        if carried > 1 then secondary = {text = "Feed 1", batch = false} end
+    elseif pad == "Collect" and stock == 0 and facts.Stage >= 3 then
+        local nights = Research.nights(get("ResearchNight") or 0)
+        tip = ("While you are away: %d meals in %.3g hours"):format(nights, nights * Research.NightTime / 3600)
+    elseif carried > 0 and stage == 1 then tip = "Hatch the egg first"
+    elseif carried > 0 then tip = "Bring the food to the Feeding Deck"
+    elseif pad == "Feed" then tip = raw > 0 and "Plants go into the processor first" or who .. " wants food from the processor"
+    elseif stage == 1 then tip = "Your new egg waits at the Hatchery"
+    elseif stock >= spec.Capacity then tip = "Food output is full"
+    elseif raw >= C.ResourceLimit then tip = "Hands full. Load the processor"
+    elseif readyPlants > 0 and input < spec.Input then tip = "Load the plants into the processor"
+    elseif stock > 0 then tip = "Food is ready at the processor"
+    elseif cooking then tip = "The processor is cooking"
+    elseif goal and goal.Ready then tip = goal.Name .. " is ready to build"
+    else tip = "Walk over the plants to collect them" end
+    fit(hint, get("SaveStatus") == "Retrying" and "Saving is delayed, retrying" or time() < expiry and notice or tip, compact and 18 or 17, compact and 17.5 or 14)
+    paint(first, primary, "Primary", secondary == nil)
+    paint(second, secondary, "Secondary")
+    buttons.Visible = primary ~= nil
+    -- The attack zone and result screens own the lower half of a phone screen.
+    local combat = player.PlayerGui:FindFirstChild("RampageUI")
+    dock.Visible = not (combat and combat:GetAttribute("Modal")) and not panels.shown()
+    guide(objective(facts, goal))
 end
-while gui.Parent do update() task.wait(.075) end
+local round = 0
+while gui.Parent do
+    update()
+    round += 1
+    if round % 4 == 0 then readouts() end
+    task.wait(.075)
+end

@@ -7,3 +7,8 @@
 
 # Made by the Luau extension in VS Code
 /sourcemap.json
+
+# Exports of the licensed Synty kits, see tools/facility-art
+/assets/upload/
+
+__pycache__/

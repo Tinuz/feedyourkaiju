@@ -1,0 +1,24 @@
+Simulate.luau in Edit, 2026-12-23. Assumed pace per kind of player, see the script. 600 hours each.
+
+first Titan        casual 55 min   typical 38 min   keen 26 min          (unchanged)
+Kaiju in 600 h     casual 888      typical 1215     keen 1625
+minutes per Kaiju, typical: 23 at the second, 26 at the 6th, 31 at the 21st, 22 to 25 from the 41st on
+log cells, typical: 5 after 2.4 h, 14 after 10 h, 20 after 20 h, 24 after 76 h, 27 of 28 after 600 h
+left over after 600 h: credits 0 to 1%, combat loot 40 to 71%
+
+60 typical players, 250 h each     half by     nine in ten by
+Uncommon                             1.0 h      2.1 h
+Rare                                 1.4 h      3.6 h
+Epic                                 2.5 h      5.4 h
+Legendary                            4.8 h     14.8 h
+Mythical                            17.0 h     39.4 h
+Titan                               83.4 h     not within 250 h
+Golden mutation                     12.9 h     37.9 h
+Crystal mutation                    14.0 h     46.5 h
+Cosmic mutation                    229.7 h     not within 250 h
+Category V                          11.0 h     26.0 h
+7 cells                              3.2 h      4.3 h
+14 cells                            11.2 h     13.6 h
+20 cells                            26.3 h     37.7 h
+24 cells                            93.8 h    159.7 h
+all 28 cells                        not within 250 h

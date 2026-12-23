@@ -1,6 +1,10 @@
 local shared=game.ReplicatedStorage.FeedYourKaijuShared
 local C=require(shared.DefenseConfig)
 local F=require(shared.FeedingConfig)
+local Profile=require(script.Parent.Profile)
+local Dynasty=require(script.Parent.Dynasty)
+local T=require(shared.Threat)
+local S=require(shared.Research)
 local Loot={}
 function Loot.drop(s,source,pos)
     local rule=s.zone.Loot[source]
@@ -17,9 +21,7 @@ function Loot.pickup(s,t)
             s.drops[id]=nil
             local k=item.kind
             s.bag[k]=(s.bag[k] or 0)+1
-            local first=not s.player:GetAttribute("Seen"..k)
-            s.player:SetAttribute("Seen"..k,true)
-            s.notify("Pickup",id,k,s.bag[k],first)
+            s.notify("Pickup",id,k,s.bag[k],Profile.discover(s.profile,k))
         end
     end
 end
@@ -29,14 +31,23 @@ function Loot.settle(s,reason)
     s.profile.data.lastRaid=s.ticket
     s.profile.data.guardian=s.guardian or s.profile.data.guardian
     s.profile.dirty=true
-    local result={reason=reason,dead=s.dead,kills=s.kills,guardian=s.guardian,level=s.level,base=s.bag,extra={},total={}}
+    local home=reason=="Extracted"
+    local result={reason=reason,dead=s.dead,kills=s.kills,guardian=s.guardian,level=s.level,base=s.bag,extra={},total={},
+        zone=s.key,threat=s.threat}
+    -- What was picked up is always kept. Only a safe return multiplies it, so coming home is worth the choice.
+    if home and s.guardian then result.opened=Dynasty.victory(s.profile,s.key,s.threat) end
+    result.hunt=s.profile.hunt
+    local salvage=S.bonus("Salvage",s.profile.research.Salvage)
     for _,k in F.Cargo do
         local n=s.bag[k] or 0
-        local bonus=reason=="Extracted" and C.bonus(k,n,s.level,s.zone.Levels) or 0
+        local bonus=0
+        if home then
+            bonus=C.bonus(k,n,s.level,s.zone.Levels)
+            bonus+=math.floor((n+bonus)*(T.value(s.threat,k)*salvage-1)+.5)
+        end
         result.extra[k]=bonus
         result.total[k]=n+bonus
-        local key="Cargo"..k
-        s.player:SetAttribute(key,(s.player:GetAttribute(key) or 0)+n+bonus)
+        Profile.cargo(s.profile,k,n+bonus)
     end
     return result
 end
