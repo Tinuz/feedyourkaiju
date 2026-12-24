@@ -7,7 +7,7 @@ local shared = game.ReplicatedStorage.FeedYourKaijuShared:Clone()
 shared.Name = "Shared"
 shared.Parent = script
 local P, T, Z, F = require(shared.Progression), require(shared.Threat), require(shared.Zones), require(shared.FeedingConfig)
-local RC = require(shared.RampageConfig)
+local RC, Arena = require(shared.RampageConfig), require(shared.AttackWorlds.Arena)
 local Generator, Stats = require(shared.Kaiju.Generator), require(shared.Kaiju.StatCalculator)
 local Raids = {}
 -- An ordinary Kaiju, and one of a given category with ordinary traits: who.dna. species: Voltide without one.
@@ -42,6 +42,7 @@ local function build()
         return P]])
     module("Facility", "return {sync = function() end}")
     module("Milestones", "return {mark = function() end, count = function() end}")
+    module("Field", "local function none() end return {has = function() return true end, enter = none, follow = none, leave = none}")
     local function source(name)
         local text = server[name].Source:gsub("os%.clock%(%)", "Stub.clock()")
             :gsub("game%.ReplicatedStorage%.FeedYourKaijuShared", "script.Parent.Shared"):gsub("storage%.FeedYourKaijuShared", "script.Parent.Shared")
@@ -74,8 +75,9 @@ end
 local function session(who, player)
     local s = {player = player, token = "sim", place = {set = function() end}, known = {}, cargo = {}, data = {},
         xp = who.xp, stage = F.stage(who.xp), gen = 1, kaiju = {id = "sim", owner = 1, created = 0, dna = who.dna or Raids.plain}, titans = {}, strain = who.strain or "Tide", diet = {}, log = {}, town = true,
-        research = {Might = who.might or 0, Armor = who.armor or 0, Salvage = who.salvage or 0}, threat = {Village = 999, Town = 999}, hunt = 0}
+        research = {Might = who.might or 0, Armor = who.armor or 0, Salvage = who.salvage or 0}, threat = {}, hunt = 0}
     for _, k in F.Cargo do s.cargo[k] = 0 end
+    for _, zone in Z.Order do s.threat[zone] = 999 end
     return s
 end
 
@@ -98,7 +100,8 @@ function Raids.open(Fight)
         local view, result
         Stub.inbox = function(_, op, id, a, b, c, d, e, _, species)
             if op == "Begin" then
-                view = {id = id, pos = RC.Start, yaw = 0, hp = c, max = c, reach = RC.profile(a, b, species).Reach, zone = Z[d], down = {}, drops = {}, units = {}, started = Stub.t, trait = home.strain}
+                local form, field = RC.profile(a, b, species), Arena.of(d)
+                view = {id = id, pos = field.Start, yaw = field.Yaw, hp = c, max = c, reach = form.Reach, body = form.Radius, key = d, down = {}, drops = {}, units = {}, started = Stub.t, trait = home.strain}
             elseif op == "Pose" then view.pos, view.yaw = a, b
             elseif op == "Defense" then view.units, view.hp, view.level = a, b, c
             elseif op == "Heal" then view.hp += a
@@ -111,6 +114,7 @@ function Raids.open(Fight)
         Stub.t += 10
         Stub.handler(player, "Deploy", 0, zone, {threat = threat, fighter = "Current"})
         assert(view, "not deployed")
+        Stub.handler(player, "Ready", view.id)
         local begin, think = Stub.t, 0
         local function send(op, ...) Stub.handler(player, op, view.id, ...) end
         while not result and Stub.t - begin < 240 do

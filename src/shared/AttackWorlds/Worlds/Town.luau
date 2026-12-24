@@ -2,7 +2,7 @@
 return {
 	Id = "Town",
 	Name = "Willow Creek Town",
-	Origin = {-5000,0,0},
+	Origin = {-5000,0,-9000},
 	Spawn = {36,150},
 	Square = {46,-94,50},
 	Views = {

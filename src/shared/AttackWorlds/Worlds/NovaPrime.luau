@@ -2,7 +2,7 @@
 return {
 	Id = "NovaPrime",
 	Name = "Nova Prime Metropolis",
-	Origin = {10000,0,0},
+	Origin = {10000,0,-9000},
 	Spawn = {0,176},
 	Square = {0,-44,58},
 	Views = {

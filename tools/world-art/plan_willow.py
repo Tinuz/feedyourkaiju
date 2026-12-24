@@ -138,5 +138,6 @@ P.items = [i for i in P.items if min(near((i["x"], i["z"]), q) for q in (sout[1:
 push(P, park, 22.4); push(P, road, 22.7)
 import check_items
 P.routes = [dict(name="Park route", line=park)]; check_items.clear(P, "Park route", ("Lamp",), 15); check_items.aside(P, "Park route", ("Slide", "Washing", "TreeBig", "TreeRound"), 18)
+for x, z in ((5, -138), (78, 31)): P.put("ShieldCore", x, z, 0, kind="grid", solid=True)      # shields the landmark beside it
 check_items.tidy(P)                             # nothing loose on roads, bridges or inside buildings
 P.spawn = (36, 150); P.square = (SQ[0], SQ[1], 50); P.routes = [dict(name="Main street", line=road, width=50), dict(name="Park route", line=park, width=30, small=True)]

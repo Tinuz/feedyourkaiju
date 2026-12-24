@@ -178,6 +178,20 @@ def _(s):
 @model("RadioMast", 66)
 def _(s):
     s.raw(kit("War", "Prop_Radio_Tower_01", {"#3c4848": ("Barn", "Ceramic")}, .02, flat=0))
+@model("ShieldCore", 67)
+def _(s):
+    # The generator that keeps a landmark under a shield: a lit coil between four masts, on a slab. A target of the raids.
+    s.box(-5, 0, -5, 5, .5, 5, "Stone", .12, "StoneLight"); s.box(-4.3, .5, -4.3, 4.3, .72, 4.3, "Hull", .06, "HullLight")
+    s.cyl(0, 0, .7, 2.2, 2.9, 2.5, 8, tones("Steel", "HullLight"), turn=22.5); s.cyl(0, 0, 2.2, 2.6, 2.7, 2.7, 8, "Rail", turn=22.5)
+    s.cyl(0, 0, 2.6, 9.4, 1.05, 1.05, 8, "@Charge", turn=22.5)
+    for y in (3.5, 5.1, 6.7, 8.3): s.cyl(0, 0, y, y + .6, 1.75, 1.75, 8, "HullLight", turn=22.5)
+    s.cyl(0, 0, 9.4, 10.2, 2.1, 1.7, 8, "Steel", turn=22.5); s.cyl(0, 0, 10.2, 12.9, .3, .12, 6, "Rim"); s.blob(0, 12.7, 0, .5, .5, .5, "@Charge", jitter=0)
+    for a in range(4):
+        with s.at(turn=45 + a * 90):
+            s.box(-.7, .6, 4.1, .7, 1.7, 5.5, "Slate", .08, "SlateLight"); s.box(-.38, 1.7, 4.45, .38, 8.2, 5.15, "Hull", .05, "HullLight", taper=(.8, .8)); s.box(-.62, 8.2, 4.2, .62, 9.1, 5.4, "Rail", .06)
+            s.tube([(0, 8.7, 4.4), (0, 9.6, 3), (0, 9.8, 1.7)], .14, 5, "Tire"); s.tube([(.3, .75, 4.2), (.5, .82, 3.4), (.2, .95, 2.7)], .16, 5, "Tire")
+    for x, z, t in ((-2.6, 4.3, 0), (4.3, 2.4, 90)):
+        with s.at(x, .7, z, t): s.box(-.9, 0, -.45, .9, 1.7, .45, "Rail", .06, "RailDeep"); s.box(-.6, .5, .45, .6, 1.3, .52, "Ink", 0)
 S.export()
 for f in S.flags:
     if f.startswith("--sheet="): S.sheet(f[8:], 10)

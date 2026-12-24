@@ -2,7 +2,7 @@
 return {
 	Id = "Palmshore",
 	Name = "Palmshore City",
-	Origin = {0,0,0},
+	Origin = {0,0,-9000},
 	Spawn = {7.415,120.567},
 	Square = {112,-92,52},
 	Views = {

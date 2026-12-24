@@ -6,10 +6,11 @@ local Dynasty=require(script.Parent.Dynasty)
 local T=require(shared.Threat)
 local S=require(shared.Research)
 local Loot={}
+-- pos: where it lies. For a building that is the side the Kaiju came from.
 function Loot.drop(s,source,pos)
     local rule=s.zone.Loot[source]
     if not rule then return end
-    if math.random()>rule[2] and not (source=="Cottage" and s.dropId==0) then return end
+    if math.random()>rule[2] and not (source=="House" and s.dropId==0) then return end
     s.dropId+=1
     local item={pos=pos,kind=rule[1],ready=os.clock()+.65}
     s.drops[s.dropId]=item

@@ -2,7 +2,7 @@
 return {
 	Id = "Village",
 	Name = "Harborfields Village",
-	Origin = {-10000,0,0},
+	Origin = {-10000,0,-9000},
 	Spawn = {12,128},
 	Square = {0,-18,50},
 	Views = {

@@ -2,7 +2,7 @@
 return {
 	Id = "Ironhaven",
 	Name = "Ironhaven City",
-	Origin = {5000,0,0},
+	Origin = {5000,0,-9000},
 	Spawn = {-7,196},
 	Square = {24,-116,53},
 	Views = {
