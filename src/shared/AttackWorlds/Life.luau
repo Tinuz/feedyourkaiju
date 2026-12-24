@@ -224,31 +224,34 @@ local function cable(parent: Instance): BasePart
     part.Name = "Cable"
     part.Anchored, part.CanCollide, part.CanQuery, part.CanTouch, part.CastShadow = true, false, false, false, false
     part.Material = Enum.Material.SmoothPlastic
-    part.Color = require(script.Parent.ArtTokens).Color.Hull
+    part.Color = require(script.Parent.Parent.ArtTokens).Color.Hull
     part.Size = Vector3.new(.5, 1, .5)
     part.Parent = parent
     return part
 end
 
-local function wake(boat: Model)
+local function wake(boat: Model, made: {Instance})
     local hull = boat:FindFirstChildWhichIsA("BasePart")
     if not hull then return end
     local left, right = Instance.new("Attachment"), Instance.new("Attachment")
     left.Position, right.Position = Vector3.new(-1.1, -.55, -3.6), Vector3.new(1.1, -.55, -3.6)
     left.Parent, right.Parent = hull, hull
+    table.insert(made, left)
+    table.insert(made, right)
     local foam = Instance.new("Trail")
     foam.Attachment0, foam.Attachment1 = left, right
-    foam.Color = ColorSequence.new(require(script.Parent.ArtTokens).Color.Foam)
+    foam.Color = ColorSequence.new(require(script.Parent.Parent.ArtTokens).Color.Foam)
     foam.Transparency = NumberSequence.new(.25, 1)
     foam.WidthScale = NumberSequence.new(1, 3.4)
     foam.Lifetime, foam.LightInfluence = 2.6, 1
     foam.Parent = hull
+    table.insert(made, foam)
 end
 
 -- cars: the names of models that Panic drives in an attack. With cars given, the people are left to Panic as well: they
 -- come back as Walkers (a timetable) and Standing (a place), and their stiff models leave the street.
 function Life.new(world: Model, data, cars: {[string]: boolean}?)
-    local self = setmetatable({Parts = {}, Offsets = {}, Movers = {}, Frames = {}, Walkers = {}, Standing = {}, Drivers = {}, Held = false}, Life)
+    local self = setmetatable({Parts = {}, Offsets = {}, Movers = {}, Frames = {}, Walkers = {}, Standing = {}, Drivers = {}, Made = {}, Held = false}, Life)
     local origin = CFrame.new(data.Origin[1], data.Origin[2], data.Origin[3])
     local life = world:WaitForChild("Life")
     for i, m in data.Movers do
@@ -261,7 +264,8 @@ function Life.new(world: Model, data, cars: {[string]: boolean}?)
         for k = 1, m.cars and #m.cars or 1 do
             local object = life:FindFirstChild(("%d_%d"):format(i, k))
             if person then
-                if object then object:Destroy() end
+                -- Out of sight and not destroyed: the next attack finds the world as the server sent it.
+                for _, part in object and object:GetChildren() or {} do if part:IsA("BasePart") then part.Transparency = 1 end end
                 table.insert(self.Walkers, {Where = where, Car = k})
                 continue
             end
@@ -274,8 +278,8 @@ function Life.new(world: Model, data, cars: {[string]: boolean}?)
                 end
             end
             local mover = {Where = where, Car = k, First = first, Last = #self.Parts}
-            if m.Kind == "trolley" then mover.Cable = cable(object) end
-            if m.wake then wake(object) end
+            if m.Kind == "trolley" then mover.Cable = cable(object); table.insert(self.Made, mover.Cable) end
+            if m.wake then wake(object, self.Made) end
             table.insert(self.Movers, mover)
             if cars and cars[name] and not m.cars then
                 mover.Driven = true
@@ -287,7 +291,7 @@ function Life.new(world: Model, data, cars: {[string]: boolean}?)
     for _, thing in if cars then world:WaitForChild("Props"):GetChildren() else {} do
         if thing.Name:find("^Person%d") and thing:IsA("BasePart") then
             table.insert(self.Standing, {CFrame = thing.CFrame, Position = thing.Position})
-            thing:Destroy()
+            thing.Transparency = 1
         end
     end
     self.Origin = origin
@@ -316,6 +320,12 @@ function Life:Step(time: number)
         end
     end
     workspace:BulkMoveTo(self.Parts, frames, Enum.BulkMoveMode.FireCFrameChanged)
+end
+
+-- What it hung on the boats and the cranes goes. Where the parts stood before is for whoever opened the world.
+function Life:Destroy()
+    for _, thing in self.Made do thing:Destroy() end
+    table.clear(self.Made)
 end
 
 return Life

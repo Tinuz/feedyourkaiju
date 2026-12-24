@@ -10,7 +10,8 @@ local angles, new = CFrame.Angles, CFrame.new
 Figure.Bones = {"Torso", "Head", "ArmL", "ForeL", "ArmR", "ForeR", "ThighL", "ShinL", "ThighR", "ShinR"}
 local PIECE = {"Torso", "Head", "Arm", "Fore", "Arm", "Fore", "Thigh", "Shin", "Thigh", "Shin"}
 Figure.Types = 10
-local HIP = .74
+-- Measures of the skeleton of the kit people (tools/world-art/kitpeople.py), for a person of 1.7 studs.
+local HIP = .79
 
 -- Numbers of a pose. Angles in radians: a leg or arm swings forward with a negative number, a knee bends with a
 -- positive one and an elbow with a negative one.
@@ -141,23 +142,23 @@ function Figure.bones(bones: {CFrame}, root: CFrame, p: {number}, scale: number)
     local hip = root * new(0, (HIP + p[BOB]) * s, 0)
     local torso = hip * angles(p[LEAN], p[TWIST], p[ROLL])
     bones[1] = torso
-    bones[2] = torso * new(0, .53 * s, .02 * s) * angles(p[NOD], p[LOOK], p[TILT])
-    local arm = torso * new(-.31 * s, .46 * s, 0) * angles(p[AL], 0, p[OL])
+    bones[2] = torso * new(0, .586 * s, 0) * angles(p[NOD], p[LOOK], p[TILT])
+    local arm = torso * new(-.181 * s, .53 * s, 0) * angles(p[AL], 0, p[OL])
     bones[3] = arm
-    bones[4] = arm * new(0, -.3 * s, 0) * angles(p[EL], 0, 0)
-    arm = torso * new(.31 * s, .46 * s, 0) * angles(p[AR], 0, p[OR])
+    bones[4] = arm * new(0, -.321 * s, 0) * angles(p[EL], 0, 0)
+    arm = torso * new(.181 * s, .53 * s, 0) * angles(p[AR], 0, p[OR])
     bones[5] = arm
-    bones[6] = arm * new(0, -.3 * s, 0) * angles(p[ER], 0, 0)
+    bones[6] = arm * new(0, -.321 * s, 0) * angles(p[ER], 0, 0)
     local lean = p[LEAN] * .25
-    local leg = hip * new(-.12 * s, 0, 0) * angles(p[TL] + lean, 0, 0)
+    local leg = hip * new(-.1 * s, 0, 0) * angles(p[TL] + lean, 0, 0)
     bones[7] = leg
     bones[8] = leg * new(0, -.38 * s, 0) * angles(p[KL], 0, 0)
-    leg = hip * new(.12 * s, 0, 0) * angles(p[TR] + lean, 0, 0)
+    leg = hip * new(.1 * s, 0, 0) * angles(p[TR] + lean, 0, 0)
     bones[9] = leg
     bones[10] = leg * new(0, -.38 * s, 0) * angles(p[KR], 0, 0)
 end
 
-local MOUTH, SHUT = new(0, .09, .19), new(0, .15, .02)
+local MOUTH, SHUT = new(0, .125, .13), new(0, .15, .02)
 
 -- Eleven parts of one type of person, and where each hangs on its bone. glow: colour of a band of light round the chest,
 -- for a city where it is always night.
@@ -175,7 +176,7 @@ function Figure.new(people: Instance, kind: number, scale: number, parent: Insta
     for _, piece in PIECE do add(("P%d_%s"):format(kind, piece), CFrame.identity) end
     add("Mouth", CFrame.identity)
     if glow then
-        for _, b in {{Vector3.new(.58, .13, .46), Vector3.new(0, .36, 0)}, {Vector3.new(.44, .09, .44), Vector3.new(0, .99, .02)}} do
+        for _, b in {{Vector3.new(.44, .1, .34), Vector3.new(0, .4, 0)}, {Vector3.new(.26, .07, .3), Vector3.new(0, .79, .03)}} do
             local band = Instance.new("Part")
             band.Name = "Band"
             band.Anchored, band.CanCollide, band.CanQuery, band.CanTouch, band.CastShadow = true, false, false, false, false

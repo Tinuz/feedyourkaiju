@@ -228,10 +228,26 @@ local function edge(b, x: number, z: number): (number, number, number)
     return px, pz, sqrt((px - x) ^ 2 + (pz - z) ^ 2)
 end
 
-function Wreck:Hurt(b, damage: number, x: number, z: number, px: number, pz: number, high: number)
+-- The game keeps the score: these buildings only change when it says so, and every one of them can come down.
+-- full: health by the name of the building.
+function Wreck:Judge(full: {[string]: number})
+    local found = {}
+    for _, b in self.Buildings do
+        local hp = full[b.Object.Name]
+        b.Falls = hp ~= nil
+        if hp then
+            b.HP, b.Full = hp, hp
+            found[b.Object.Name] = b
+        end
+    end
+    return found
+end
+
+-- left: the health it has after this blow, for a building that is judged.
+function Wreck:Hurt(b, damage: number, x: number, z: number, px: number, pz: number, high: number, left: number?)
     if b.Down then return end
     local stage = self.Stage
-    b.HP -= damage
+    b.HP = left or b.HP - damage
     b.Hits += 1
     b.Shake = min(1, .35 + damage / 90)
     b.Moves = true

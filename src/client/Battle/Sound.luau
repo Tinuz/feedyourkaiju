@@ -22,11 +22,10 @@ local bank = {
     Collapse = {{9114224721, .8, .85, .02}, {9114224354, .8, .95, .01}},
     Hurt = {{9116302323, 1.6, .55, .04}, {9116302511, 1.2, .52, .11}, {9116302309, 1.9, .5, .07}},
     Roar = {{9113987603, 1.3, .8, .6}, {9113980319, 2.6, .72, .22}},
-    Siren = {{9113073796, .8, 1, 1.4}, {9113073742, .75, .96, 1.2}},
     Distant = {{9113169429, .5, .9, .65}},
 }
 -- What gives way while the player is being warned: the rest carries the fight itself.
-local background = {Siren = true, Distant = true, Scrap = true, Rocks = true}
+local background = {Distant = true, Scrap = true, Rocks = true}
 local VOICES, SAME, GAP = 18, 3, .045
 local FALLOFF = {[0] = 1, [80] = .9, [160] = .55, [300] = .16, [460] = 0}
 local Sound = {}

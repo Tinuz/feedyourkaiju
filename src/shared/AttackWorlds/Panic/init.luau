@@ -1,7 +1,7 @@
 -- A street that reacts. One stage per world: on a normal day it moves the people, the pigeons and the wind; in an attack
 -- it directs the panic. Everything is drawn on the client of the player and nothing here decides about damage or loot, so
 -- the game can drive it with what it already knows:
---   local stage = Panic.new(world, data, life, tokens)
+--   local stage = Panic.new(world, data, life, tokens, judged)     judged: the buildings wait for the server, see Wreck:Judge
 --   stage:Begin(now)                               the attack starts, the alarm follows a moment later
 --   stage:SetKaiju(x, y, z, yaw, radius, speed)    every frame
 --   stage:Impact(1..3, from, dir, reach, damage)   when a blow lands: Claw Rift, Quake Slam, Stormbreuk
@@ -37,9 +37,9 @@ local WORLD = {
     NovaPrime = {People = 60, Bodies = 144, Cars = {"NovaPod"}, Extra = 13, Dust = "Lilac", Flags = {"Charge", "Bloom", "Paper"}, Bands = {"Paper", "Rail", "Bloom"}, Pennants = 0, Flocks = 2, Wind = .35, Banners = 24, Ribbons = 14, Kites = {On = {"^NovaMast"}, Colors = {"Charge", "Bloom", "Paper"}, Count = 5, Apart = 55, Long = 34, Size = 1.9, Light = true}, Steam = true, Drift = {{"light", "Ice"}, {"light", "Bloom"}, {"leaf", "Bloom", .8}}},
 }
 
-function Panic.new(world: Model, data, life, tokens)
+function Panic.new(world: Model, data, life, tokens, judged: boolean?)
     local W = WORLD[data.Id]
-    local self = setmetatable({World = world, Data = table.clone(data), Life = life, Tokens = tokens, Cast = script.Parent:WaitForChild("Cast"),
+    local self = setmetatable({World = world, Data = table.clone(data), Life = life, Tokens = tokens, Cast = game:GetService("ReplicatedStorage"):WaitForChild("WorldCast"), Judged = judged,
         Origin = CFrame.new(data.Origin[1], data.Origin[2], data.Origin[3]), Attack = false, Alarm = false, Reach = 0, Time = 0, Quake = 0,
         Eye = Vector3.new(data.Origin[1], 20, data.Origin[3]), Ahead = -Vector3.zAxis, People = W.People, Set = W, CarNames = W.Cars, Pennants = W.Pennants, Calls = 0, Beat = 0, Next = 0, Tally = {Thrown = 0, Crashes = 0}}, Panic)
     self.Data.Wind = W.Wind
@@ -249,7 +249,7 @@ function Panic:Impact(kind: number, from: Vector3, dir: Vector3, reach: number, 
         -- The right claw sweeps to the left: everything goes that way.
         local at = from + dir * 11 * reach
         local r = 9.5 * reach
-        self.Noise:Play("Claw", at + Vector3.yAxis * 4, 1)
+        if not self.Judged then self.Noise:Play("Claw", at + Vector3.yAxis * 4, 1) end -- the game has a swing of its own
         self.Crowd:Blast(at, r, function(dx, dz, d)
             return Vector3.new(-side.X * 32 + dir.X * 16 + dx * 8, rng:NextNumber(24, 42), -side.Z * 32 + dir.Z * 16 + dz * 8)
         end)
@@ -257,7 +257,7 @@ function Panic:Impact(kind: number, from: Vector3, dir: Vector3, reach: number, 
             return Vector3.new(-side.X * 26 + dir.X * 15, rng:NextNumber(13, 24), -side.Z * 26 + dir.Z * 15) * min(1.35, reach), Vector3.new(dir.X * 4, rng:NextNumber(-5, 5), dir.Z * 4)
         end)
         self.Wreck:Blast(at, r, .9, -side.X * .8 + dir.X * .5, -side.Z * .8 + dir.Z * .5)
-        hits = self.Wreck:Hit(at, 7 * reach, damage, 15 * reach)
+        if not self.Judged then hits = self.Wreck:Hit(at, 7 * reach, damage, 15 * reach) end
         self.Fx:Dust(at, 3, 4)
         self:Shake(.22, at)
     elseif kind == 2 then
@@ -282,7 +282,7 @@ function Panic:Impact(kind: number, from: Vector3, dir: Vector3, reach: number, 
             return Vector3.new(dx * 27 * k, rng:NextNumber(24, 36) * k, dz * 27 * k), Vector3.new(dz * 5 * k, rng:NextNumber(-3, 3), -dx * 5 * k)
         end)
         self.Wreck:Blast(at, r, 1.1, 0, 0)
-        hits = self.Wreck:Hit(at, r * .8, damage, 12 * reach)
+        if not self.Judged then hits = self.Wreck:Hit(at, r * .8, damage, 12 * reach) end
         self.Wind:Gust(at, 1.9)
         self:Shake(.95, at)
     else
@@ -299,9 +299,8 @@ function Panic:Impact(kind: number, from: Vector3, dir: Vector3, reach: number, 
             if step % 2 < 1 or step == 6 then self.Fx:Sparks(at + Vector3.yAxis * 1.5, 10) end
             self.Fx:Dust(at, 2.4, 2)
         end
-        for step = long * .2, long, 14 * reach do
-            local n = self.Wreck:Hit(from + dir * step, 8 * reach, damage, 20 * reach)
-            hits += n
+        if not self.Judged then
+            for step = long * .2, long, 14 * reach do hits += self.Wreck:Hit(from + dir * step, 8 * reach, damage, 20 * reach) end
         end
         self.Wind:Gust(from + dir * 14, 1.6)
         self:Shake(.7, from + dir * 20)

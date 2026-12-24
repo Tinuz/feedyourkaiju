@@ -11,26 +11,20 @@ local flat = v(1, 0, 1)
 local rng = Random.new()
 local Troops = {}
 Troops.__index = Troops
-local EDGE = 92
+-- Who jumps out: in the metropolis the army wears another uniform.
+local ELITE = {NovaPrime = "Elite"}
 
 function Troops.new(s, folder)
     local few = Input.TouchEnabled and not Input.MouseEnabled
     return setmetatable({s = s, folder = folder, list = {}, most = if few then 5 else 12, squad = if few then 2 else 4, thrown = 0}, Troops)
 end
--- Is there room at this place? Buildings that have fallen are no obstacle.
-function Troops:free(p, pad)
-    if math.max(math.abs(p.X), math.abs(p.Z)) > EDGE then return false end
-    for i, site in self.s.zone.Sites do
-        local class = C.Classes[site[1]]
-        if class[4] < 1.5 or self.s.buildings[i]:GetAttribute("Health") <= 0 then continue end
-        if math.abs(p.X - site[2]) < class[2] / 2 + pad and math.abs(p.Z - site[3]) < class[3] / 2 + pad then return false end
-    end
-    return true
-end
+function Troops:free(p, pad) return self.s.stage:Free(p, pad) end
 function Troops:path(a, b)
     for i = 1, 6 do if not self:free(a:Lerp(b, i / 6), .8) then return false end end
     return true
 end
+-- The height of the ground under a place in the round.
+function Troops:ground(p) return self.s.stage:Floor(C.Origin + p) end
 -- A squad gets out beside its vehicle.
 function Troops:land(u)
     local s = self.s
@@ -47,11 +41,11 @@ function Troops:land(u)
             end
         end
         if not from then continue end
-        local man = Army.make(if i == 4 then "Rocketeer" else "Soldier")
+        local man = Army.make(ELITE[s.key] or i == 4 and "Rocketeer" or "Soldier")
         if not man then return end
         man.pos, man.goal, man.state, man.clock, man.wait = from, goal, "Run", 0, rng:NextNumber(.2, 1.6)
         man.yaw = 0
-        man.m:PivotTo(CFrame.new(C.Origin + from))
+        man.m:PivotTo(CFrame.new(C.Origin + s.arena:Lift(from)))
         man.m.Parent = self.folder
         man.player:play("Run")
         man.player.Time = rng:NextNumber()
@@ -111,18 +105,19 @@ function Troops:step(dt)
         if man.state == "Down" then
             local hips = man.m.Rig.Hips.Position
             man.pos = (hips - C.Origin) * flat
-            local lost = hips.Y < C.Origin.Y - 12
+            local floor = self:ground(man.pos)
+            local lost = hips.Y < floor - 12
             if lost then
                 man.m:Destroy()
                 table.remove(self.list, i)
-            elseif man.clock > 2.6 and hips.Y < C.Origin.Y + 3 and near > s.form.Radius + 4 then
+            elseif man.clock > 2.6 and hips.Y < floor + 3 and near > s.form.Radius + 4 then
                 man.state, man.clock = "Up", 0
                 Ragdoll.rise(man.m, man.data, .7)
             elseif man.clock > 8 then man.state, man.clock = "Gone", 0 end
             continue
         elseif man.state == "Up" then
             if man.clock > .8 then
-                man.state, man.clock = "Flee", 0
+                man.state, man.clock, man.turn = "Flee", 0, 0
                 man.pos = (man.m:GetPivot().Position - C.Origin) * flat
                 man.player:play("Run", .2)
                 man.player.Rate = 1.5
@@ -158,11 +153,23 @@ function Troops:step(dt)
                 man.player:play("Idle", .2)
             end
         elseif man.state == "Flee" then
-            local way = (man.pos - s.pos) * flat
-            walk(man, man.pos + (if way.Magnitude > .1 then way.Unit else Vector3.xAxis) * 5, man.clips.Run.Speed * 1.5, dt)
+            -- Away from it, and round what stands in the way.
+            if man.clock > (man.turn or 0) then
+                man.turn = man.clock + .35
+                local way = (man.pos - s.pos) * flat
+                local away = math.atan2(way.X, -way.Z)
+                man.way = C.forward(away)
+                for _, by in {0, .7, -.7, 1.4, -1.4, 2.2, -2.2} do
+                    if self:path(man.pos, man.pos + C.forward(away + by) * 7) then
+                        man.way = C.forward(away + by)
+                        break
+                    end
+                end
+            end
+            walk(man, man.pos + man.way * 5, man.clips.Run.Speed * 1.5, dt)
             if man.clock > 3.4 then man.state, man.clock = "Gone", 0 end
         end
-        man.m:PivotTo(CFrame.new(C.Origin + man.pos) * CFrame.Angles(0, man.yaw, 0))
+        man.m:PivotTo(CFrame.new(C.Origin + s.arena:Lift(man.pos)) * CFrame.Angles(0, man.yaw, 0))
         man.player:step(dt)
     end
 end

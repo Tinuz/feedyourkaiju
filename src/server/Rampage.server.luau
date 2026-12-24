@@ -15,9 +15,9 @@ local Z=require(storage.FeedYourKaijuShared.Zones)
 local Facility=require(script.Parent.Facility)
 local Milestones=require(script.Parent.Milestones)
 local Arena=require(storage.FeedYourKaijuShared.AttackWorlds.Arena)
-local Field=require(script.Parent.Field)
+local Battlefield=require(script.Parent.Battlefield)
 local zero=Vector3.zero
-local WAIT=16 -- a round starts when the client has its world on screen, and at the latest after this many seconds
+local WAIT=20 -- a round starts when the client has its world on screen, and at the latest after this many seconds
 -- One independent round per player.
 local rounds,serial,lastStart={},0,{}
 local function finish(s,reason)
@@ -41,7 +41,7 @@ local function finish(s,reason)
     if s.player.Parent then
         remote:FireClient(s.player,"End",s.id,result)
     end
-    Field.leave(s)
+    Battlefield.leave(s)
 end
 
 -- fighter: "Current" or the id of a Titan. threat: a level this player has opened.
@@ -72,7 +72,7 @@ local function begin(player,index,stats,zone,key,profile,look,fighter,threat,spe
     D.populate(s)
     rounds[player]=s
     root.Anchored=true
-    Field.enter(s)
+    Battlefield.enter(s)
     Milestones.mark(profile,"FirstDeployment")
     -- Everybody sees whether the Kaiju at home or the guard is away; which Titan went is for its owner.
     player:SetAttribute("Fighter",if fighter=="Current" then fighter elseif fighter==profile.guard then "Guard" else "Titan")
@@ -172,7 +172,7 @@ remote.OnServerEvent:Connect(function(player,op,id,arg,aim)
         if type(threat)~="number" or threat%1~=0 or threat<1 or threat>profile.threat[arg] then return end
         -- The strongest Kaiju opens a zone; which one goes is up to the player.
         if not Z.open(arg,profile.town,function(key) return profile.threat[key] end) then return end
-        if not Field.has(arg) then warn("The world of "..arg.." is not in this place") return end
+        if not Battlefield.has(arg) then warn("The world of "..arg.." is not in this place") return end
         local stats,look,index,fighter,species=Dynasty.fighter(profile,pick.fighter)
         if not stats then return end
         begin(player,index,stats,zone,arg,profile,look,fighter,threat,species)
@@ -182,6 +182,8 @@ remote.OnServerEvent:Connect(function(player,op,id,arg,aim)
     if op=="Ready" and s.hold then
         s.hold=nil
         s.started=t
+        -- The army is on its way: first the street is yours for a moment.
+        s.nextSpawn=t+4.5
     elseif s.hold then
         return
     elseif op=="Return" and not s.attack and not s.extract then
@@ -217,7 +219,7 @@ local function step(s,dt)
         A.escalate(s,t)
         A.step(s,t,s.notify)
         Loot.pickup(s,t)
-        Field.follow(s)
+        Battlefield.follow(s)
         local data={}
         for _,e in s.units do
             table.insert(data,{id=e.id,kind=e.kind,hp=e.hp,max=e.max,pos=e.pos,state=e.state,target=e.target,

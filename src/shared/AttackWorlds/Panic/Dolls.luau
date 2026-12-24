@@ -10,16 +10,16 @@ local PARK = new(0, -420, 0)
 
 -- Block, its middle on the bone, the bone it hangs on, where, and the kind of joint.
 local LIMBS = {
-    {Size = Vector3.new(.5, .6, .32), Mid = Vector3.new(0, .24, 0)},
-    {Size = Vector3.new(.4, .42, .4), Mid = Vector3.new(0, .21, 0), On = 1, At = Vector3.new(0, .53, .02), Axis = Vector3.new(0, 1, 0), Cone = 42},
-    {Size = Vector3.new(.17, .34, .18), Mid = Vector3.new(0, -.13, 0), On = 1, At = Vector3.new(-.31, .46, 0), Axis = Vector3.new(-.75, -.25, .55), Cone = 100},
-    {Size = Vector3.new(.15, .34, .16), Mid = Vector3.new(0, -.16, 0), On = 3, At = Vector3.new(0, -.3, 0), Bend = -1},
-    {Size = Vector3.new(.17, .34, .18), Mid = Vector3.new(0, -.13, 0), On = 1, At = Vector3.new(.31, .46, 0), Axis = Vector3.new(.75, -.25, .55), Cone = 100},
-    {Size = Vector3.new(.15, .34, .16), Mid = Vector3.new(0, -.16, 0), On = 5, At = Vector3.new(0, -.3, 0), Bend = -1},
-    {Size = Vector3.new(.2, .4, .22), Mid = Vector3.new(0, -.17, 0), On = 1, At = Vector3.new(-.12, 0, 0), Axis = Vector3.new(-.25, -.8, .5), Cone = 62},
-    {Size = Vector3.new(.19, .4, .26), Mid = Vector3.new(0, -.17, .03), On = 7, At = Vector3.new(0, -.38, 0), Bend = 1},
-    {Size = Vector3.new(.2, .4, .22), Mid = Vector3.new(0, -.17, 0), On = 1, At = Vector3.new(.12, 0, 0), Axis = Vector3.new(.25, -.8, .5), Cone = 62},
-    {Size = Vector3.new(.19, .4, .26), Mid = Vector3.new(0, -.17, .03), On = 9, At = Vector3.new(0, -.38, 0), Bend = 1},
+    {Size = Vector3.new(.4, .62, .28), Mid = Vector3.new(0, .28, 0)},
+    {Size = Vector3.new(.25, .33, .25), Mid = Vector3.new(0, .16, .02), On = 1, At = Vector3.new(0, .586, 0), Axis = Vector3.new(0, 1, 0), Cone = 42},
+    {Size = Vector3.new(.14, .36, .16), Mid = Vector3.new(0, -.13, 0), On = 1, At = Vector3.new(-.181, .53, 0), Axis = Vector3.new(-.75, -.25, .55), Cone = 100},
+    {Size = Vector3.new(.11, .42, .14), Mid = Vector3.new(0, -.21, 0), On = 3, At = Vector3.new(0, -.321, 0), Bend = -1},
+    {Size = Vector3.new(.14, .36, .16), Mid = Vector3.new(0, -.13, 0), On = 1, At = Vector3.new(.181, .53, 0), Axis = Vector3.new(.75, -.25, .55), Cone = 100},
+    {Size = Vector3.new(.11, .42, .14), Mid = Vector3.new(0, -.21, 0), On = 5, At = Vector3.new(0, -.321, 0), Bend = -1},
+    {Size = Vector3.new(.17, .4, .2), Mid = Vector3.new(0, -.17, 0), On = 1, At = Vector3.new(-.1, 0, 0), Axis = Vector3.new(-.25, -.8, .5), Cone = 62},
+    {Size = Vector3.new(.13, .42, .23), Mid = Vector3.new(0, -.2, .03), On = 7, At = Vector3.new(0, -.38, 0), Bend = 1},
+    {Size = Vector3.new(.17, .4, .2), Mid = Vector3.new(0, -.17, 0), On = 1, At = Vector3.new(.1, 0, 0), Axis = Vector3.new(.25, -.8, .5), Cone = 62},
+    {Size = Vector3.new(.13, .42, .23), Mid = Vector3.new(0, -.2, .03), On = 9, At = Vector3.new(0, -.38, 0), Bend = 1},
 }
 
 -- An attachment whose first axis points along dir.

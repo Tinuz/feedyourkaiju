@@ -1,14 +1,16 @@
--- Builds the attack worlds from the uploaded model sets. Runs in Studio (Edit), not in the game:
---   local Build = require(game.ServerStorage.WorldBuild)
---   Build.prepare()          once, after inserting the sets in ServerStorage under their file names
---   Build.cast()             the loose pieces of an attack: people, cars, rubble and Voltide, for the client
+-- Builds the attack worlds from the uploaded model sets. Runs in Studio (Edit), not in the game. The tool
+-- tools/world-art/install.py puts this module in the place, calls these steps and takes it out again:
+--   Build.fetch(name)        brings one uploaded set of Assets into ServerStorage
+--   Build.prepare()          sorts the sets into one kit of clean templates
+--   Build.cast()             the loose pieces of an attack: people, cars and rubble, for the client
+--   Build.lab()              the people of the research island, for the client
 --   Build.world("Village")   makes workspace.AttackWorlds.Village again from its plan
---   Build.all()              all of it in one go: brings the sets of Assets in, builds and cleans up
+--   Build.finish()           the settings of the place that the worlds need, and cleans up
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local ServerStorage = game:GetService("ServerStorage")
-local Shared = ReplicatedStorage:WaitForChild("AttackWorlds")
+local Shared = ReplicatedStorage.FeedYourKaijuShared
 local Tokens = require(Shared.ArtTokens)
-local Worlds = require(Shared.Worlds)
+local Worlds = require(Shared.AttackWorlds.Worlds)
 local Manifest = require(script.Manifest)
 local Assets = require(script.Assets)
 
@@ -35,8 +37,8 @@ function Build.prepare()
     local found = {}
     for _, name in SETS do
         local set = ServerStorage:FindFirstChild(name)
-        assert(set or name == "panic", "Missing set " .. name)
-        for _, part in set and set:GetDescendants() or {} do
+        assert(set, "Missing set " .. name)
+        for _, part in set:GetDescendants() do
             if part:IsA("MeshPart") then found[part.Name] = part end
         end
     end
@@ -48,12 +50,7 @@ function Build.prepare()
     for name, info in Manifest do
         for _, row in info.Parts do
             local source = found[row[1]]
-            if not source and info.File == "panic" then
-                -- Not uploaded yet: a plain block of the same size, turned like an import.
-                source = Instance.new("Part")
-                source.Name, source.Size = row[1], Vector3.new(row[3], row[4], row[5])
-                source:SetAttribute("StandIn", true)
-            elseif not source then
+            if not source then
                 table.insert(wrong, "missing " .. row[1])
                 continue
             end
@@ -129,36 +126,11 @@ end
 
 local CARS = {"CarRed", "CarBlue", "CarWhite", "CarGreen", "Taxi", "Van", "Pickup", "Bus", "Truck", "NovaPod"}
 
-local function numbers(list: {number}): CFrame
-    return CFrame.new(table.unpack(list))
-end
-
--- Voltide from the numbers of the game place: one part per mesh, the joints as attributes on folders.
-local function voltide(stage: string, data): Model
-    local InsertService = game:GetService("InsertService")
-    local model = Instance.new("Model")
-    model.Name = stage
-    for _, j in data.Joints do
-        local joint = Instance.new("Configuration")
-        joint.Name = j[1]
-        joint:SetAttribute("Parent", j[2])
-        joint:SetAttribute("Frame", numbers(j[3]))
-        if type(j[4]) == "table" then
-            joint:SetAttribute("C0", numbers(j[4]))
-            joint:SetAttribute("C1", numbers(j[5]))
-        end
-        joint.Parent = model
-    end
-    for _, p in data.Parts do
-        local part = InsertService:CreateMeshPartAsync("rbxassetid://" .. p[2], Enum.CollisionFidelity.Box, Enum.RenderFidelity.Automatic)
-        part.Name = p[1]
-        part.Size, part.CFrame = Vector3.new(table.unpack(p[5])), numbers(p[6])
-        part.Color = Color3.fromHex(p[3])
-        part.Material = if p[4] == 1 then Enum.Material.Neon else Enum.Material.SmoothPlastic
-        part.Anchored, part.CanCollide, part.CanTouch, part.CanQuery = true, false, false, false
-        part.Parent = model
-    end
-    return model
+function Build.fetch(name: string)
+    if ServerStorage:FindFirstChild(name) then return end
+    local set = game:GetObjects("rbxassetid://" .. Assets[name])[1]
+    set.Name = name
+    set.Parent = ServerStorage
 end
 
 function Build.cast()
@@ -169,14 +141,12 @@ function Build.cast()
     end
     PhysicsService:CollisionGroupSetCollidable("Limb", "Limb", false)
     PhysicsService:CollisionGroupSetCollidable("Limb", "Body", false)
-    local old = Shared:FindFirstChild("Cast")
-    local titans = old and old:FindFirstChild("Titans")
-    if titans then titans.Parent = nil end
+    local old = ReplicatedStorage:FindFirstChild("WorldCast")
     if old then old:Destroy() end
-    local cast = folder("Cast", nil)
+    local cast = folder("WorldCast", nil)
     local people, pieces, cars = folder("People", cast), folder("Pieces", cast), folder("Cars", cast)
     for name, info in Manifest do
-        if info.File ~= "panic" or name:find("_Trunk") or name:find("_Crown") then continue end
+        if info.File ~= "panic" or name:find("_Trunk") or name:find("_Crown") or name:find("^Lab") then continue end
         local _, parts = Build.place(name, CFrame.identity, 1)
         local part = parts[1] -- a loose piece is one mesh; a lit strip on it stays behind
         part:SetAttribute("Offset", part.CFrame)
@@ -188,13 +158,25 @@ function Build.cast()
         local model = Build.place(name, CFrame.identity, 1, true)
         model.Parent = cars
     end
-    if not titans then
-        titans = folder("Titans", nil)
-        for stage, data in require(script.Voltide) do voltide(stage, data).Parent = titans end
-    end
-    titans.Parent = cast
-    cast.Parent = Shared
+    cast.Parent = ReplicatedStorage
     return #cast:GetDescendants()
+end
+
+-- The scientist and the keeper of the island stand with the other loose pieces of the facility. Offset: from the joint a
+-- piece turns around to its middle.
+function Build.lab()
+    local art, made = ReplicatedStorage:WaitForChild("FacilityArt"), 0
+    for name, info in Manifest do
+        if not name:find("^Lab%u") then continue end
+        local old = art:FindFirstChild(name)
+        if old then old:Destroy() end
+        local part = Build.place(name, CFrame.identity, 1) :: BasePart
+        part.Name = name
+        part:SetAttribute("Offset", part.CFrame)
+        part.Parent = art
+        made += 1
+    end
+    return made
 end
 
 function Build.world(id: string)
@@ -205,6 +187,8 @@ function Build.world(id: string)
     local origin = CFrame.new(data.Origin[1], data.Origin[2], data.Origin[3])
     local world = Instance.new("Model")
     world.Name = id
+    -- Nobody has it until a raid begins, see Field on the server.
+    world.ModelStreamingMode = Enum.ModelStreamingMode.PersistentPerPlayer
     world:SetAttribute("DisplayName", data.Name)
     world.Parent = all
     local ground, buildings, props, far, life, solid = folder("Ground", world), folder("Buildings", world), folder("Props", world), folder("Far", world), folder("Life", world), folder("Collision", world)
@@ -274,40 +258,31 @@ function Build.world(id: string)
     spawnAt.CFrame = CFrame.lookAt(origin * Vector3.new(data.Spawn[1], 4, data.Spawn[2]), origin * Vector3.new(data.Square[1], 4, data.Square[2]))
     spawnAt.Parent = world
     world.PrimaryPart = spawnAt
-    if id == Worlds.Order[1] and workspace:FindFirstChild("Start") then
-        workspace.Start.CFrame = spawnAt.CFrame - Vector3.yAxis * 3.4
-        workspace.Start.Transparency, workspace.Start.CanCollide = 1, false
-    end
     -- Only holds once the parts hang in the place. The meshes never collide: the boxes in Collision carry the player.
     for i, part in world:GetDescendants() do
         if part:IsA("MeshPart") then part.CollisionFidelity = Enum.CollisionFidelity.Box end
         if i % 800 == 0 then task.wait() end
     end
-    return #world:GetDescendants()
+    -- The client counts along: only a world that is there as a whole can be shown.
+    local count = #world:GetDescendants()
+    world:SetAttribute("Count", count)
+    return count
 end
 
-function Build.all(): string
-    local start, told = os.clock(), {}
-    local raw = {}
-    for name, id in Assets do
-        if ServerStorage:FindFirstChild(name) then continue end
-        local set = game:GetObjects("rbxassetid://" .. id)[1]
-        set.Name = name
-        set.Parent = ServerStorage
-        table.insert(raw, set)
-        task.wait()
+function Build.finish()
+    local MaterialService = game:GetService("MaterialService")
+    if not MaterialService:FindFirstChild("Matte") then
+        local matte = Instance.new("MaterialVariant")
+        matte.Name, matte.BaseMaterial = "Matte", Enum.Material.SmoothPlastic
+        matte.Parent = MaterialService
     end
-    local count, wrong = Build.prepare()
-    table.insert(told, ("%d models, %d wrong %s"):format(count, #wrong, table.concat(wrong, "; "):sub(1, 400)))
-    table.insert(told, "cast " .. Build.cast())
-    for _, id in Worlds.Order do
-        table.insert(told, id .. " " .. Build.world(id))
-        task.wait()
+    -- Bodies and cars that are not in use wait at 420 to 600 studs under their world.
+    workspace.FallenPartsDestroyHeight = -900
+    for _, name in SETS do
+        local set = ServerStorage:FindFirstChild(name)
+        if set then set:Destroy() end
     end
-    for _, set in raw do set:Destroy() end
-    require(Shared.Look).apply(Worlds.Order[1])
-    table.insert(told, ("%.0f s"):format(os.clock() - start))
-    return table.concat(told, "\n")
+    kit():Destroy()
 end
 
 return Build

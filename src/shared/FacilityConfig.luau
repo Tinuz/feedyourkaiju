@@ -58,7 +58,7 @@ Config.Modules = {
         Site = {When = {Stage = 2, XP = Config.HabitatXP}, Text = "Opens when Voltide is an Adult"},
         Tiers = {
             {Name = "Deployment Gate", Text = "Send Voltide to an attack zone", When = {Stage = 3}},
-            {Name = "Breakwater Gate", Text = "The town of Breakwater is in reach", When = {Stage = 3, Access = 2}},
+            {Name = "Willow Creek Gate", Text = "The town of Willow Creek is in reach", When = {Stage = 3, Access = 2}},
         }},
     {Id = "Intake", Name = "Loot Intake", Tiers = {
         {Name = "Loot Intake", Text = "Loot from attacks arrives here", When = {Stage = 3}},

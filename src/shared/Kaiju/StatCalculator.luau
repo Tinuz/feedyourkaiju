@@ -8,7 +8,7 @@ local Species = require(folder.SpeciesRegistry)
 local Stats = {}
 
 -- How much of its genetics a Kaiju of this growth has reached, 0 to 1. Slow at first: most of it comes after
--- it has evolved, so the town of Breakwater stays a moment of its own.
+-- it has evolved, so the town of Willow Creek stays a moment of its own.
 function Stats.reached(xp)
     local from, full = F.Forms[3].From, F.Forms[4].Goal
     return math.clamp((xp - from) / (full - from), 0, 1) ^ 2

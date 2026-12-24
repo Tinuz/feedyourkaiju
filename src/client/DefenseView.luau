@@ -91,6 +91,7 @@ end
 local function unit(s,e)
     local army=Army.new(s.key,e.kind)
     if not army then return blocks(s,e) end
+    local hover=Army.Hover[army.Name]
     army.m.Name=e.kind
     -- Real vehicles are small beside a Kaiju: a thin line keeps them apart from the streets.
     local edge=Instance.new("Highlight")
@@ -98,7 +99,9 @@ local function unit(s,e)
     edge.OutlineColor=hex(D.Kinds[e.kind].Color)
     edge.DepthMode=Enum.HighlightDepthMode.Occluded
     edge.Parent=army.m
-    return marks(s,army.m,e,army.m.PrimaryPart,army.tall,army.label+(army.mech and 1 or 3),nil,army)
+    local u=marks(s,army.m,e,army.m.PrimaryPart,army.tall,army.label+(army.mech and 1 or 3),nil,army)
+    u.hover=hover
+    return u
 end
 function V.start(s,hp)
     s.foes,s.items,s.bag,s.notices={},{},{},{}
@@ -110,26 +113,31 @@ function V.start(s,hp)
     s.labels.ResetOnSpawn=false
     s.labels.Parent=game.Players.LocalPlayer.PlayerGui
     s.hp,s.maxHP,s.level=hp,hp,1
-    if s.key=="Town" then
-        table.insert(s.notices,{"Breakwater • break the cyan grids\nto expose labs and the Spire",4})
-    end
-    for i,b in s.zone.Sites do
-        local rule=s.zone.Loot[b[1]]
-        if rule and rule[2]==1 then
-            local r=F.Resources[rule[1]]
-            local p=part(s,s.buildings[i],v(.1,.1,.1),C.Origin+v(b[2],C.Classes[b[1]][4]+5,b[3]),r.Color,true)
-            p.Name="ResourceTag"
-            p.Transparency=1
-            local l=tag(s,p,Vector3.zero,r.Color)
-            l.Text=b[1]=="Grid" and "⚡ GRID "..i or "◇ "..r.Short
-            if b[4] then
-                local shield=part(s,s.buildings[i],v(C.Classes[b[1]][2]+2,C.Classes[b[1]][4]+5,C.Classes[b[1]][3]+2),C.Origin+v(b[2],C.Classes[b[1]][4]/2,b[3]),"19E8FE",true)
-                shield.Transparency=.74
-                s.shields[i]={shield,l,b[4],r.Short}
-                l.Text="SHIELD • Grid "..b[4]
-            end
+    local guarded=false
+    -- Signs over what is worth the way: the buildings that (almost) always hold more than scrap. In the village also the
+    -- scrap itself, because there it is all there is.
+    for i,site in s.sites do
+        local rule=s.zone.Loot[site.class]
+        if not rule or rule[2]<.7 or rule[1]=="Scrap" and s.key~="Village" then continue end
+        local r=F.Resources[rule[1]]
+        local p=part(s,s.world,v(.1,.1,.1),site.foot+v(0,math.min(site.height,s.form.Height*1.6)+5,0),r.Color,true)
+        p.Name="ResourceTag"
+        p.Transparency=1
+        local l=tag(s,p,Vector3.zero,r.Color)
+        l.Text=site.class=="Grid" and "⚡ GRID "..site.number or "◇ "..r.Short
+        local shield
+        if site.guard then
+            guarded=true
+            shield=part(s,s.world,v(site.w+2,site.height+5,site.d+2),Vector3.zero,"19E8FE",true)
+            shield.Name="Shield"
+            shield.CFrame=cf(site.foot+v(0,site.height/2,0))*CFrame.Angles(0,math.atan2(site.s,site.c),0)
+            shield.Transparency=.74
+            shield.CastShadow=false
+            l.Text="SHIELD • Grid "..s.sites[site.guard].number
         end
+        s.shields[i]={site=site,sign=p,part=shield,label=l,short=r.Short}
     end
+    if guarded then table.insert(s.notices,{s.zone.Name.." • break the cyan grids\nto open the shielded buildings",4}) end
 end
 function V.event(s,op,a,b,c,d)
     if op=="Defense" then
@@ -139,7 +147,7 @@ function V.event(s,op,a,b,c,d)
                 s.relaySeen=true
                 table.insert(s.notices,1,{"Relay protects nearby enemies\nDestroy the purple antenna first",3})
             end
-            if not s.foes[e.id] and e.kind=="Guardian" then table.insert(s.notices,1,{Army.title(s.key,"Guardian").." deployed!\nStrike when EXPOSED",2}) end
+            if not s.foes[e.id] and e.kind=="Guardian" and not e.back then table.insert(s.notices,1,{Army.title(s.key,"Guardian").." deployed!\nStrike when EXPOSED",2}) end
             local u=s.foes[e.id]
             if not u then
                 u=unit(s,e)
@@ -186,14 +194,24 @@ function V.event(s,op,a,b,c,d)
     return true
 end
 function V.step(s,dt)
+    local t=time()
     for i,q in s.shields do
-        if s.buildings[q[3]]:GetAttribute("Health")<=0 then
-            q[1]:Destroy()
-            q[2].Text="◇ "..q[4]
+        if q.site.hp<=0 then
+            q.sign:Destroy()
+            if q.part then q.part:Destroy() end
             s.shields[i]=nil
+        elseif q.part then
+            -- A blow on a shield makes it light up.
+            if s.stage.Shields[i] then s.stage.Shields[i],q.lit=nil,t+.3 end
+            q.part.Transparency=.74-.44*math.clamp(((q.lit or 0)-t)/.3,0,1)
+            if s.sites[q.site.guard].hp<=0 then
+                q.part:Destroy()
+                q.part=nil
+                q.label.Text="◇ "..q.short
+            end
         end
     end
-    local t=time()
+    s.labels.Enabled=not s.film
     if t>(s.noticeUntil or 0) then
         local n=table.remove(s.notices,1)
         s.notice=n and n[1]
@@ -242,7 +260,7 @@ function V.step(s,dt)
             local from=u.army and u.army.muzzles[1].WorldPosition or origin+v(0,e.kind=="Guardian" and 11 or 3,0)
             u.line.Size=v(.23,.23,(dest-from).Magnitude)
             u.line.CFrame=CFrame.lookAt((from+dest)/2,dest)
-            if aim and e.remaining<first and (s.pos-e.target).Magnitude<=e.radius then
+            if aim and e.remaining<first and ((s.pos-e.target)*v(1,0,1)).Magnitude<=e.radius then
                 first=e.remaining
                 local name=e.kind=="Guardian" and e.radius==D.Kinds.Guardian.Punch.Radius and "Punch" or e.kind
                 local rel=cam.CFrame:VectorToObjectSpace(u.pos-s.pos)
