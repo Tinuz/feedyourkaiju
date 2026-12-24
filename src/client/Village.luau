@@ -11,6 +11,8 @@ local function part(s,m,side,size,pos,color,angles)
     p.CFrame=cf(C.Origin+pos)*(angles or CFrame.identity)
     p.Color=Color3.fromHex(color)
     p:SetAttribute("Side",side)
+    -- Only thrown soldiers feel it: nothing else here is moved by the physics.
+    p.CanCollide=side~=nil
     p.Parent=m
     return p
 end

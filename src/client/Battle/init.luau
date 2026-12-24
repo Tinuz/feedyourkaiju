@@ -16,6 +16,7 @@ local D = require(shared.DefenseConfig)
 local Art = require(shared.ArtTokens).Color
 local debris = require(script.Parent.Breakage)
 local Pool, Sound, Arms = require(script.Pool), require(script.Sound), require(script.Arms)
+local Army, Troops, Sky = require(script.Parent.Army), require(script.Troops), require(script.Sky)
 local v, cf, rot = Vector3.new, CFrame.new, CFrame.Angles
 local up = Vector3.yAxis
 -- Speed: of the clock of all this. A test sets it to 0 to look at one moment. Current: the round that is drawn.
@@ -47,6 +48,7 @@ function Battle.start(s)
     b.flash.DepthMode, b.flash.Enabled = Enum.HighlightDepthMode.Occluded, false
     b.flash.Adornee, b.flash.Parent = s.actor, folder
     s.battle, Battle.Current = b, s
+    b.troops, b.sky = Troops.new(s, folder), Sky.new(s, folder)
 end
 local function after(b, wait, act) table.insert(b.queue, {at = b.now + wait, act = act}) end
 local function shake(s, amount, at)
@@ -241,9 +243,31 @@ local function tracer(b, from, to, width, color, life)
 end
 local function muzzles(u)
     local list, place = {}, u.m:GetPivot()
+    if u.army then
+        for i, at in u.army.muzzles do list[i] = if at.Parent then at.WorldPosition else place.Position + up * u.tall * .7 end
+        return list
+    end
     for i, at in u.arms.Muzzles do list[i] = place * at end
     return list
 end
+-- Fire of those who are only there to be seen: it sparkles on the hide of the Kaiju and does not hurt or shake it.
+local function pepper(s, from, rocket, loud)
+    local b = s.battle
+    local to = center(s) + around(s.form.Height * .13)
+    local way = (to - from).Unit
+    to -= way * s.form.Radius * .8
+    muzzle(s, from, way, rocket and .3 or .06, amber)
+    tracer(b, from, to, rocket and .34 or .16, amber, rocket and .16 or .08)
+    after(b, rocket and .15 or .07, function()
+        sparks(b, to, -way, rocket and 5 or 2, rocket and .7 or .4, amber, 22)
+        if rocket then
+            fireball(b, to, 2, 2.4, .3)
+            b.sound.play("Pop", to, .3, 1.2)
+        end
+    end)
+    if rocket then b.sound.play("Launch", from, .3, 1.4) elseif loud ~= false then b.sound.play("Burst", from, .22, 1.5, .2) end
+end
+Troops.fire, Sky.fire, Sky.after = pepper, pepper, after
 -- target: where it lands on the ground. hit: true when the server says it did damage.
 local styles = {}
 function styles.Burst(s, u, target, hit)
@@ -372,14 +396,21 @@ local function wreck(s, u)
     u.label:Destroy()
     u.disk:Destroy()
     u.line:Destroy()
+    local edge = u.m:FindFirstChildOfClass("Highlight")
+    if edge then edge:Destroy() end
     u.salvo = nil
     local place = m:GetPivot()
     local at = place.Position
     local away = (u.pos - s.pos) * v(1, 0, 1)
     away = away.Magnitude > .1 and away.Unit or C.forward(s.yaw)
     local parts = {}
+    local function fallen()
+        if u.army then Army.loosen(m) end
+        b.troops:blow(at, 6 + weight * 12, 24 + weight * 22)
+    end
     for _, p in m:GetDescendants() do if p:IsA("BasePart") and p.Transparency < 1 then table.insert(parts, p) end end
     local function burst()
+        fallen()
         -- The upper half flies off, the rest stays behind as a burning wreck.
         table.sort(parts, function(x, y) return x.Position.Y > y.Position.Y end)
         local loose = math.min(weight >= 1 and 14 or 5, math.ceil(#parts * .55))
@@ -393,7 +424,7 @@ local function wreck(s, u)
         table.insert(b.wrecks, {m = m, at = at, till = b.now + 2 + weight, next = 0, size = 2 + weight * 3})
     end
     if weight < 1 then
-        blast(s, at + up * 2.4, 5 + weight * 7, 1)
+        blast(s, at + up * math.min(2.4, u.tall * .5), 5 + weight * 7, 1)
         if u.arms.Style == "Beam" then
             for _ = 1, 5 do zigzag(b, at + up * 6, at + around(15) * v(1, .4, 1) + up * 6, Art.Lab, .5, .3, 3) end
             b.sound.play("Zap", at, 1)
@@ -407,21 +438,29 @@ local function wreck(s, u)
         return
     end
     -- A Guardian does not just fall over: it shorts out, sinks to its knees and then goes up.
-    b.falling = {m = m, place = place, from = b.now, long = 1.15, away = away}
+    -- A modelled mech has a fall of its own; blocks only sag.
+    local long = 1.15
+    if u.army then
+        long = u.army.clips.Defeat.Length - .1
+        u.army.player:play("Defeat", .12)
+        u.army.player.Rate = 1
+        Army.tint(u.army, soot)
+    end
+    b.falling = {m = m, place = place, from = b.now, long = long, away = away, army = u.army}
     b.hold = .09
     shake(s, .35, at)
     b.sound.play("Clang", at, 1.2, .7)
     b.sound.play("Servo", at, 1.2, .6)
     for i = 0, 5 do
-        after(b, i * .19, function()
-            local spot = at + around(6) * v(1, .8, 1) + up * rng:NextNumber(5, 14)
+        after(b, i * long / 6, function()
+            local spot = at + around(6) * v(1, .8, 1) + up * u.tall * rng:NextNumber(.3, .8) * (1 - i * .08)
             blast(s, spot, rng:NextNumber(3, 5.2), .8)
             zigzag(b, spot, at + up * 10 + around(7), Art.Build, .4, .22, 2)
             shake(s, .1, at)
         end)
     end
-    after(b, .9, function() b.sound.play("Charge", at, 1.1, .9, .5) end)
-    after(b, 1.15, function()
+    after(b, long - .25, function() b.sound.play("Charge", at, 1.1, .9, .5) end)
+    after(b, long, function()
         local heart = at + up * 7
         blast(s, heart, 19, 1.2)
         fireball(b, heart + up * 5, 9, 12, .95)
@@ -493,14 +532,14 @@ function Battle.event(s, op, a, d, c, name)
             plume(b, target, 6, 5, dust, 4, .9)
             b.sound.play("Clang", at, 1.3, .6)
             b.sound.play("Rocks", target, .8)
-            if damage > 0 then struck(s, C.Origin + u.pos + up * 13, .95, true, .6) else missed(s, target, .9, true) end
+            if damage > 0 then struck(s, C.Origin + u.pos + up * u.tall * .75, .95, true, .6) else missed(s, target, .9, true) end
             return
         end
         styles[u.arms.Style](s, u, target, damage > 0)
     elseif op == "Strike" then
         local u = s.foes[a]
         if not u or d == 0 then return end
-        local at = u.m:GetPivot().Position + up * (2.5 + u.arms.Weight * 8)
+        local at = u.m:GetPivot().Position + up * u.tall * .6
         local back = (at - center(s)) * v(1, 0, 1)
         back = back.Magnitude > .1 and back.Unit or up
         u.hurt = 1
@@ -517,6 +556,7 @@ function Battle.event(s, op, a, d, c, name)
         b.sound.play("Clang", at, .9)
         shake(s, .1, at)
     elseif op == "Impact" then
+        b.troops:strike(a, C.Origin + (name or s.pos))
         -- a: which attack, d: what it did to buildings, name: where the Kaiju stood.
         local at = C.Origin + (name or s.pos)
         if a == 2 then
@@ -552,14 +592,16 @@ function Battle.event(s, op, a, d, c, name)
     elseif op == "Level" and a >= 2 then
         local far = C.Origin + s.pos + C.forward(rng:NextNumber(0, 6)) * 120 + up * 20
         b.sound.play("Siren", far, .9, 1, 6.5)
+        b.sky:alarm(a)
         if a >= 3 then after(b, 1.6, function() b.sound.play("Distant", far, 1) end) end
     end
 end
 -- DefenseView tells when an enemy is new and when it is gone.
 function Battle.arrive(s, u, kind)
-    u.arms = u.arms or Arms[kind]
+    u.arms = if u.army then Arms.Army[u.army.Name] else Arms[kind]
     u.walked, u.last = 0, u.pos
     arrive(s, u)
+    if kind == "Light" or kind == "Heavy" then after(s.battle, .7, function() if u.m.Parent and s.foes[u.data.id] == u then s.battle.troops:land(u) end end) end
 end
 Battle.wreck = wreck
 
@@ -602,6 +644,9 @@ local function foes(s, dt)
             end
         end
         local moved = (u.pos - u.last).Magnitude
+        if u.army then
+            Army.step(u.army, dt, e.state, math.max(0, e.remaining - (b.now - (u.seen or b.now))), u.punching, if moved > 20 then 0 else moved)
+        end
         u.last = u.pos
         if u.drop or moved > 20 then continue end
         u.walked += moved
@@ -620,7 +665,7 @@ local function foes(s, dt)
             u.fume = (u.fume or 0) + dt
             if u.fume > .16 / b.density then
                 u.fume = 0
-                b.pool.add("Puff", {at = u.m:GetPivot().Position + up * (3 + weight * 9), size = 1.5 + weight * 1.8, grow = 2, life = .9, speed = up * 8 + around(1.5), color = soot, cool = ash, clear = .2, stay = .1})
+                b.pool.add("Puff", {at = u.m:GetPivot().Position + up * u.tall * .75, size = 1.5 + weight * 1.8, grow = 2, life = .9, speed = up * 8 + around(1.5), color = soot, cool = ash, clear = .2, stay = .1})
             end
         end
     end
@@ -645,6 +690,8 @@ function Battle.step(s, dt)
     b.flash.FillTransparency, b.flash.OutlineTransparency = 1 - b.heat * .2, 1 - b.heat * .75
     foes(s, dt)
     fly(s, dt)
+    b.troops:step(dt)
+    b.sky:step(dt)
     for i = #b.marks, 1, -1 do
         local mark = b.marks[i]
         if b.now > mark.till or not mark.part.Parent then
@@ -659,7 +706,10 @@ function Battle.step(s, dt)
     if b.falling then
         local f = b.falling
         local k = math.clamp((b.now - f.from) / f.long, 0, 1)
-        f.m:PivotTo(f.place * cf(math.sin(b.now * 60) * .35 * k, -3.4 * k * k, 0) * rot(-.3 * k * k, 0, math.sin(b.now * 47) * .05))
+        if f.army then
+            f.army.player:step(dt)
+            f.m:PivotTo(f.place * cf(math.sin(b.now * 60) * .2 * k, 0, 0))
+        else f.m:PivotTo(f.place * cf(math.sin(b.now * 60) * .35 * k, -3.4 * k * k, 0) * rot(-.3 * k * k, 0, math.sin(b.now * 47) * .05)) end
     end
     for i = #b.wrecks, 1, -1 do
         local w = b.wrecks[i]

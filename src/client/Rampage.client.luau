@@ -9,6 +9,7 @@ local village=require(script.Parent.Village)
 local debris=require(script.Parent.Breakage)
 local fx=require(script.Parent.RampageFX)
 local battle=require(script.Parent.Battle)
+require(script.Parent.Army).preload()
 local Bodies=require(script.Parent.Bodies)
 local idle=Bodies.of().Motion
 local Looks=require(script.Parent.Looks)
@@ -70,6 +71,7 @@ local function start(id,index,scale,hp,key,look,threat,species)
     tile.Color=Art.Leaf
     tile.Size=v(196,1,196)
     tile.Position=C.Origin-v(0,.5,0)
+    tile.CanCollide=true
     tile.Parent=world
     local body=Bodies.of(species)
     idle=body.Motion

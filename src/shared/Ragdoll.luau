@@ -1,7 +1,7 @@
 -- Soldiers that the physics can take over. A standing soldier is a rig of Motor6Ds, played by Clips like every Kaiju.
 -- Ragdoll.fall lets go of the motors and puts ball sockets and hinges in their place, so a stomp, a blast or a tail throws
 -- him around. Ragdoll.rise picks him up again from wherever he lies. Nobody is hurt in sight: no wounds, no blood.
---   local soldier = Ragdoll.build(data, workspace, CFrame.new(...))     data: design/Leger/rig/<Unit>.json
+--   local soldier = Ragdoll.build(data, workspace, CFrame.new(...))     data: the module Army.<Unit>
 --   Ragdoll.fall(soldier, data, Vector3.new(0, 40, 60))                 push: studs a second
 --   Ragdoll.rise(soldier, data, .6)
 -- model.Rig holds one part per joint, named after it, with its Motor6D called Motor: what Clips.player expects.

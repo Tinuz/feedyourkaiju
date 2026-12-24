@@ -1,8 +1,8 @@
 -- Throws the soldiers around during a playtest, high above the world on a floor of their own:
---   studio.py checks design/Leger/tests/Ragdoll.luau --json design/Leger/rig --module tools/army/Ragdoll.luau
+--   studio.py checks design/Leger/tests/Ragdoll.luau
 return function()
-    local server = game.ServerScriptService.FeedYourKaijuServer
-    local Ragdoll = require(server.Ragdoll)
+    local shared = game.ReplicatedStorage.FeedYourKaijuShared
+    local Ragdoll = require(shared.Ragdoll)
     local Clips = require(game.ReplicatedStorage.FeedYourKaijuShared.Kaiju.Clips)
     local RunService = game:GetService("RunService")
     local out, v = {}, Vector3.new
@@ -15,7 +15,7 @@ return function()
         return p
     end
     block(v(300, 4, 300), v(0, -2, 0))
-    local function data(name) return require(server[name]) end
+    local function data(name) return require(shared.Army[name]) end
     local function lowest(model)
         local low = math.huge
         for _, p in model.Rig:GetChildren() do

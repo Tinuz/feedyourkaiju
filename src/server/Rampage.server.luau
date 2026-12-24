@@ -15,6 +15,15 @@ local Z=require(storage.FeedYourKaijuShared.Zones)
 local Facility=require(script.Parent.Facility)
 local Milestones=require(script.Parent.Milestones)
 local zero=Vector3.zero
+-- The battlefield lies far from the island. A client only runs physics where the world has been streamed in, so without this
+-- second focus the thrown soldiers of client/Battle/Troops hang still in the air.
+local ground=Instance.new("Part")
+ground.Name="RaidGround"
+ground.Anchored,ground.CanCollide,ground.CanQuery,ground.CanTouch=true,false,false,false
+ground.Transparency=1
+ground.Size=Vector3.one
+ground.Position=C.Origin-Vector3.new(0,4,0)
+ground.Parent=workspace
 -- One independent round per player.
 local rounds,serial,lastStart={},0,{}
 local function finish(s,reason)
@@ -35,7 +44,10 @@ local function finish(s,reason)
         end
         Facility.sync(home)
     end
-    if s.player.Parent then remote:FireClient(s.player,"End",s.id,result) end
+    if s.player.Parent then
+        remote:FireClient(s.player,"End",s.id,result)
+        s.player:RemoveReplicationFocus(ground)
+    end
 end
 
 -- fighter: "Current" or the id of a Titan. threat: a level this player has opened.
@@ -65,6 +77,7 @@ local function begin(player,index,stats,zone,key,profile,look,fighter,threat,spe
     D.populate(s)
     rounds[player]=s
     root.Anchored=true
+    player:AddReplicationFocus(ground)
     Milestones.mark(profile,"FirstDeployment")
     -- Everybody sees whether the Kaiju at home or the guard is away; which Titan went is for its owner.
     player:SetAttribute("Fighter",if fighter=="Current" then fighter elseif fighter==profile.guard then "Guard" else "Titan")

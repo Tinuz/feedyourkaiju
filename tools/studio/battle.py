@@ -14,13 +14,19 @@ import studio
 # name: body (species, form, scale), zone, enemies (kind, x, z, hp share), what happens, after how many seconds the clock stops
 V, E, M = '"Voltide",1,.8', '"Voltide",2,1.16', '"Mantyx",2,1'
 SCENES = {
+    # Nothing explodes yet: the army as it stands there.
+    "leger-dorp": (E, "Village", [("Light", 20, 72, 1), ("Heavy", 30, 58, 1)], 'aim(2,1.5)', .5),
+    "leger-klein": ('"Voltide",1,.59', "Village", [("Light", 14, 72, 1), ("Heavy", 20, 60, 1)], 'aim(2,1.5)', .5),
+    "leger-stad": (E, "Town", [("Relay", 20, 66, 1), ("Heavy", 28, 52, 1), ("Light", -20, 64, 1)], 'aim(2,1.5)', 1.2),
+    "leger-mk1": (E, "Village", [("Guardian", 28, 58, 1)], 'aim(1,1.8)', 1.2),
+    "leger-mk2": (E, "Town", [("Guardian", 30, 58, 1)], 'aim(1,1.8)', 1.2),
     "tank-raak": (E, "Village", [("Heavy", 26, 26, 1)], 'shot(1,26)', .09),
     "tank-gloei": (E, "Village", [("Heavy", 26, 26, 1)], 'shot(1,26)', .5),
     "tank-mis": (E, "Village", [("Heavy", 26, 26, 1)], 'shot(1,0,26,60)', .3),
     "licht-raak": (V, "Village", [("Light", 14, 34, 1)], 'shot(1,11)', .16),
     "relay-raak": (E, "Town", [("Relay", 22, 28, 1)], 'shot(1,18)', .1),
-    "raketten": (E, "Village", [("Guardian", 24, 14, 1)], 'aim(1,.55)', .42),
-    "guardian-raak": (E, "Village", [("Guardian", 24, 14, 1)], 'aim(1,.5) task.wait(.5) shot(1,30)', .2),
+    "raketten": (E, "Town", [("Heavy", 24, 22, 1)], 'aim(1,.55)', .42),
+    "raketten-raak": (E, "Town", [("Heavy", 24, 22, 1)], 'aim(1,.5) task.wait(.5) shot(1,26)', .2),
     "guardian-landt": (E, "Village", [], 'spawn("Guardian",24,14)', .62),
     "guardian-kapot": (E, "Village", [("Guardian", 24, 14, .1)], 'kill(1)', 1.32),
     "guardian-rook": (E, "Village", [("Guardian", 24, 14, .1)], 'kill(1)', 1.75),
@@ -29,6 +35,7 @@ SCENES = {
     "wrak": (E, "Village", [("Heavy", 24, 34, .3)], 'kill(1)', .16),
     "wrak-brandt": (E, "Village", [("Heavy", 24, 34, .3)], 'kill(1)', 1.2),
     "schild": (E, "Town", [("Relay", 34, 22, 1), ("Heavy", 24, 34, 1)], 'strike(2,.8,true)', .07),
+    "instort": (E, "Village", [], 'fall()', .5),
     "slam": (E, "Village", [], 'slam()', .14),
     "mantyx-raak": (M, "Village", [("Heavy", 24, 30, 1)], 'shot(1,26)', .1),
     # The smallest and the largest body of both species that can fight (lowest and highest growth times the genetic size).
@@ -37,6 +44,14 @@ SCENES = {
     "klein-mantyx": ('"Mantyx",1,.63', "Village", [("Heavy", 18, 34, 1)], 'shot(1,26)', .12),
     "groot-mantyx": ('"Mantyx",2,1.185', "Village", [("Guardian", 24, 14, 1)], 'aim(1,.5) task.wait(.5) shot(1,30)', .12),
     "gewond": (E, "Village", [("Heavy", 26, 26, 1)], 'remote:FireClient(p,"Defense",id,units,90,1)', 1.6),
+    "stad": (E, "Town", [("Light", 20, 40, 1), ("Heavy", 30, 22, 1), ("Relay", 8, 24, 1)], 'remote:FireClient(p,"Level",id,3) task.wait(1.9) shot(2,26)', .1),
+    "mk2-raak": (E, "Town", [("Guardian", 22, 28, 1)], 'aim(1,1.8) task.wait(1.8) shot(1,30)', .1),
+    "mk1-raak": (E, "Village", [("Guardian", 22, 28, 1)], 'aim(1,1.8) task.wait(1.8) shot(1,30)', .1),
+    "soldaten": (V, "Village", [("Light", 16, 74, 1), ("Heavy", 24, 62, 1)], 'task.wait(1.5) remote:FireClient(p,"Impact",id,2,{},0,home+Vector3.new(8,0,14))', .45),
+    "mk1-slaat": (E, "Village", [("Guardian", 11, 64, 1)], 'fist(1) task.wait(.98) shot(1,22)', .06),
+    "mk2-slaat": (E, "Town", [("Guardian", 13, 62, 1)], 'fist(1) task.wait(.98) shot(1,22)', .06),
+    "mk1-valt": (E, "Village", [("Guardian", 26, 58, .1)], 'kill(1)', 1.9),
+    "mk2-ontploft": (E, "Town", [("Guardian", 26, 58, .1)], 'kill(1)', 2.55),
     "chaos": (E, "Village", [("Guardian", 26, 8, 1), ("Heavy", -22, 22, .4), ("Light", 22, 36, .4), ("Heavy", 34, 28, .3)],
               'drop() shot(1,30) kill(2) shot(3,11) kill(4)', .2),
 }
@@ -55,8 +70,13 @@ local function kill(i) local e=units[i] remote:FireClient(p,"Strike",id,i,0,60,e
 local function strike(i,part,guarded) units[i]=table.clone(units[i]) units[i].guarded=guarded send() task.wait(.1) remote:FireClient(p,"Strike",id,i,20,30,units[i].pos) end
 local function spawn(kind,x,z) unit(kind,x,z) send() end
 local function drop() remote:FireClient(p,"Drop",id,1,"Cell",Vector3.new(14,0,44)) end
+local function fall() -- the nearest real building in front of the Kaiju comes down
+ local Z,C=require(game.ReplicatedStorage.FeedYourKaijuShared.Zones),require(game.ReplicatedStorage.FeedYourKaijuShared.RampageConfig)
+ local best,near=nil,1e9 for i,b in Z.Village.Sites do local d=(Vector3.new(b[2],0,b[3])-home).Magnitude if C.Classes[b[1]][4]>7 and b[2]>8 and d<near then best,near=i,d end end
+ remote:FireClient(p,"Impact",id,1,{{id=best,hp=0,sections={}}},1,home) end
 local function slam() remote:FireClient(p,"Impact",id,2,{},0,home) end
 p:SetAttribute("Deployed",true)
+p:AddReplicationFocus(workspace.RaidGround)
 remote:FireClient(p,"Begin",id,%s,%d,"%s","Tide/Wild",1,"%s")
 task.wait(.4)
 remote:FireClient(p,"Pose",id,home,.42)
@@ -145,6 +165,25 @@ check(voices<=18,"never more than 18 voices: %d",voices)
 check(ba<qa*1.6+3,"frame time quiet %.1f ms (slowest 1%% %.1f), storm %.1f ms (slowest 1%% %.1f)",qa,qw,ba,bw)
 rest(9)
 check(b.pool.live==0 and #b.rockets==0 and #b.queue==0,"all is quiet again: %d parts, %d rockets, %d plans",b.pool.live,#b.rockets,#b.queue)
+-- soldiers: thrown by the physics of the client, and on their feet again
+ask("begin") rest(2.2) s=B.Current b=s.battle
+local men=table.clone(b.troops.list)
+b.troops:blow(C.Origin+s.foes[1].pos,30,30)
+local top,low,apart,ran=0,99,0,0 local t=os.clock()
+while os.clock()-t<3 do Run.PreSimulation:Wait() for _,m in men do if m.state=="Down" and m.m.Parent then
+ top=math.max(top,m.m.Rig.Hips.Position.Y-C.Origin.Y) low=math.min(low,m.m.Rig.Head.Position.Y-C.Origin.Y,m.m.Rig.Hips.Position.Y-C.Origin.Y)
+ for _,x in m.m.Rig:GetChildren() do local f=x:FindFirstChild("Fold") if f then apart=math.max(apart,(f.Attachment0.WorldPosition-f.Attachment1.WorldPosition).Magnitude) end end end end end
+rest(1.4) for _,m in men do if m.state=="Flee" then ran+=1 end end
+check(#men>0 and top>3,"%d thrown soldiers fly: highest %.1f studs",#men,top)
+check(low>-.3 and apart<.6,"they stay above the ground (%.2f) and in one piece (%.2f)",low,apart)
+check(ran>0,"they get up and run: %d of %d",ran,#men)
+rest(4.5) check(#b.troops.list==0,"and are gone after that: %d left",#b.troops.list)
+-- aircraft: a town calls them in, and they leave with the raid
+ask("sky") rest(2.2) b=B.Current.battle
+local heli,jets=b.sky.heli,#b.sky.jets
+check(heli~=nil and heli.m.Parent~=nil and jets==2,"a helicopter and %d jets fly over the town",jets)
+rest(3) check(#b.sky.jets==0,"the jets have passed: %d left",#b.sky.jets)
+ask("end") rest(.4) check(heli~=nil and heli.m.Parent==nil,"the helicopter goes with the raid")
 -- leaving in the middle of a blast
 ask("leave") rest(1)
 check(not workspace:FindFirstChild("VillageRampage"),"leaving in the middle of a blast clears everything")
@@ -162,7 +201,8 @@ local units={}
 local function send(p) remote:FireClient(p,"Defense",id,units,400,1) end
 local function unit(kind,x,z) table.insert(units,{id=#units+1,kind=kind,hp=kinds[kind].HP,max=kinds[kind].HP,pos=Vector3.new(x,0,z),state="Approach",remaining=0,radius=kinds[kind].Radius}) end
 local acts={}
-function acts.begin(p) id+=1 units={} p:SetAttribute("Deployed",true) remote:FireClient(p,"Begin",id,2,1.16,400,"Village","Tide/Wild",1,"Voltide") remote:FireClient(p,"Pose",id,home,0) unit("Heavy",26,26) send(p) end
+function acts.begin(p) p:AddReplicationFocus(workspace.RaidGround) id+=1 units={} p:SetAttribute("Deployed",true) remote:FireClient(p,"Begin",id,2,1.16,400,"Village","Tide/Wild",1,"Voltide") remote:FireClient(p,"Pose",id,home,0) unit("Heavy",26,26) send(p) end
+function acts.sky(p) id+=1 units={} p:SetAttribute("Deployed",true) remote:FireClient(p,"Begin",id,2,1.16,400,"Town","Tide/Wild",1,"Voltide") remote:FireClient(p,"Pose",id,home,0) send(p) task.wait(.3) remote:FireClient(p,"Level",id,3) end
 function acts.hit(p) remote:FireClient(p,"Shot",id,1,home,26,"Heavy") end
 function acts.miss(p) remote:FireClient(p,"Shot",id,1,Vector3.new(-20,0,40),0,"Heavy") end
 function acts.kill(p) remote:FireClient(p,"Strike",id,1,0,60,units[1].pos) units={} send(p) unit("Heavy",26,26) units[1].id=77 send(p) remote:FireClient(p,"Shot",id,77,home,20,"Heavy") end
@@ -197,7 +237,7 @@ def main(a):
         for i, n in enumerate(names):
             body, zone, foes, act, still = SCENES[n]
             species, form, scale = body.split(",")
-            event = "Shot" if "shot(" in act else "Strike" if "kill(" in act or "strike(" in act else "Impact" if "slam" in act else "Defense"
+            event = "Shot" if "shot(" in act else "Strike" if "kill(" in act or "strike(" in act else "Impact" if "slam" in act or "fall(" in act or '"Impact"' in act else "Defense"
             # Its own script and not s.game: it has to live on after this call.
             s.lua('local x=Instance.new("LocalScript") x.Source=%s x.Parent=game.Players.LocalPlayer.PlayerScripts task.wait(.2)'
                   % studio.quote(CLIENT % ('"%s"' % event, still)), "Client")

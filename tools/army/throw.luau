@@ -1,12 +1,12 @@
 -- Records real throws in the physics of Roblox, for shots.py mode "throw". During a playtest:
---   studio.py checks tools/army/throw.luau --json design/Leger/rig --module tools/army/Ragdoll.luau | tail -1 > throw.json
+--   studio.py checks tools/army/throw.luau  | tail -1 > throw.json
 return function()
-    local server = game.ServerScriptService.FeedYourKaijuServer
-    local Ragdoll, out, v = require(server.Ragdoll), {}, Vector3.new
+    local shared = game.ReplicatedStorage.FeedYourKaijuShared
+    local Ragdoll, out, v = require(shared.Ragdoll), {}, Vector3.new
     local floor = Instance.new("Part")
     floor.Size, floor.Position, floor.Anchored, floor.Parent = v(200, 4, 200), v(0, 1498, 0), true, workspace
     for i, job in {{"Soldier", v(0, 26, -20)}, {"Rocketeer", v(6, 14, -16)}, {"Elite", v(-10, 32, -14)}} do
-        local d = require(server[job[1]])
+        local d = require(shared.Army[job[1]])
         local home = CFrame.new(i * 30 - 60, 1500, 0)
         local doll = Ragdoll.build(d, workspace, home)
         task.wait(.1)

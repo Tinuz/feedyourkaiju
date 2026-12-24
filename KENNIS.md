@@ -144,8 +144,8 @@ KITS=<map met de POLYGON-kits> tools/army/all.sh             # of alleen: build,
 
 **Waar pas je wat aan?** Vorm en kleur in `army.py`, animaties in `moves.py`, gewicht en grenzen van de ragdoll in `ragdoll.py`.
 
-- **Richting:** de modellen kijken naar +Z, zoals de Kaiju's. De vijanden in het spel kijken naar −Z. Draai ze dus 180 graden bij het plaatsen.
-- **Animaties** hebben hetzelfde formaat als die van de Kaiju's en spelen met dezelfde `Clips.luau`. Bij de mechs en voertuigen is het raakmoment (`Hit`) gelijk aan de waarschuwingstijd in `DefenseConfig.luau`. Soldaten hebben daar nog geen eigen soort. Verander je daar een tijd, verander hem dan ook in `moves.py`.
+- **Richting:** de modellen kijken naar +Z, zoals de Kaiju's. De vijanden in het spel kijken naar −Z. `install.py` lost dat op met `PivotOffset`, dus `PivotTo` klopt gewoon.
+- **Animaties** hebben hetzelfde formaat als die van de Kaiju's en spelen met dezelfde `Clips.luau`. Bij de mechs en voertuigen is het raakmoment (`Hit`) gelijk aan de waarschuwingstijd in `DefenseConfig.luau`. Soldaten kent de server niet. Verander je daar een tijd, verander hem dan ook in `moves.py`.
 - **Meet draairuimte met `reach.py`, niet op breedte.** Mk2 leek op zijn maten van 28 bij 30 te groot, maar past net. Een zwaard of slag telt mee.
 - **`Core` is een losse mesh,** omdat het spel hem van kleur verandert.
 - **De kleuren van een kit zitten in één plaatje** met vlakjes. `armykit.py` leest de kleur per driehoek en vertaalt die naar onze rollen. Zo wordt elk onderdeel van een kit meteen van ons leger.
@@ -158,18 +158,31 @@ KITS=<map met de POLYGON-kits> tools/army/all.sh             # of alleen: build,
 - Alleen een server mag een botsingsgroep maken. Roep `Ragdoll.prepare()` daar één keer aan, ook als de clients de soldaten tekenen.
 - Een mens van 2 studs valt in Roblox te snel om te zien. Met 40% zwaartekracht (`Ragdoll.Weight`) vliegt hij zichtbaar.
 - Een gewricht schiet bij een harde klap één beeld lang voorbij zijn grens. Beoordeel in een test dus hoe lang hij erbuiten is en hoe hij eindigt, niet de hoogste piek.
-- Testen kan zonder upload, met blokken uit de getallen: `studio.py checks design/Leger/tests/Ragdoll.luau --json design/Leger/rig --module tools/army/Ragdoll.luau`.
+- Testen gebeurt met blokken uit de getallen: `studio.py checks design/Leger/tests/Ragdoll.luau`.
+- **Physics draait bij een speler alleen waar de wereld geladen is.** Het slagveld ligt 3000 studs van het eiland, dus soldaten bleven daar in de lucht hangen. Zelfs een losse steen viel niet. `RequestStreamAroundAsync` vanaf de speler helpt niet. `player:AddReplicationFocus(deel)` op de server wel, zie `RaidGround` in `Rampage.server.luau`. Een ragdolltest op de server ziet deze fout niet: meet hoogte bij de speler.
 - `throw.luau` neemt echte worpen op. `shots.py throw` tekent ze met het echte model. Zo zie je of knieën en ellebogen goed buigen.
+
+**Modellen uploaden en in het spel zetten**
+
+```sh
+python3 tools/army/upload.py          # privé, op het account van de eigenaar. Vraag eerst toestemming.
+python3 tools/army/install.py         # in Edit: zet ze in de open place en vergelijkt elke mesh met de getallen
+```
+
+- De nummers van de uploads staan in `assets/upload/army/assets.json` (niet in Git). Wat al geüpload is, gaat niet nog een keer.
+- De modellen staan in de place, in `ReplicatedStorage.ArmyModels`. Eenheden die nog nergens voorkomen, staan in `ServerStorage.ArmyModels`, zodat spelers ze niet laden. Bewaar de place daarna, anders zijn ze weg. Zonder model tekent het spel de oude blokken. Dat is getest in twee aanvallen; `raid.py` keurt dan wel de soldaten en animaties af, want die zijn er niet.
+- **Een geïmporteerde mesh met een kleurplaatje negeert `Color`.** Wil je hem zwart blakeren, maak dan `TextureID` leeg. Lampen krijgen een `SurfaceAppearance`, die alles overschildert. `install.py` haalt die weg en maakt er Neon van.
+- **Zoveel ruimte een mech nodig heeft, zoveel kan hij ook vastlopen.** Simuleer een nieuwe `Size` voor de `Guardian` eerst: met 6 kwam hij in een ongeschonden stad in 75% van de gevallen binnen 14 seconden tot een aanval, met 4,5 in 90%.
 
 ## Effecten en geluid
 
-Alles staat in [src/client/Battle](src/client/Battle/): `init.luau` (wat er gebeurt), `Arms.luau` (recept per vijand), `Pool.luau` (vaste voorraad onderdelen), `Sound.luau` (geluiden). Het tekent alleen wat de server al besloten heeft.
+Alles staat in [src/client/Battle](src/client/Battle/): `init.luau` (wat er gebeurt), `Arms.luau` (recept per vijand), `Pool.luau` (vaste voorraad onderdelen), `Sound.luau` (geluiden), `Troops.luau` (soldaten) en `Sky.luau` (vliegtuigen). `src/client/Army.luau` laat de modellen lopen, richten en vuren. Het tekent alleen wat de server al besloten heeft.
 
 ```sh
 python3 tools/studio/studio.py play start
-python3 tools/studio/battle.py test                          # 19 controles, ongeveer 35 seconden
+python3 tools/studio/battle.py test                          # 26 controles, ongeveer een minuut
 python3 tools/studio/battle.py MAP [scene ...]               # stilgezette momenten uit de spelcamera
-python3 tools/studio/raid.py                                 # echte aanvallen met zendwagen en mech, zet eerst ProgressTest
+python3 tools/studio/raid.py                                 # echte aanvallen in dorp en stad, zet eerst ProgressTest
 python3 tools/studio/sounds.py find "tank cannon"            # opnamen zoeken bij de uitgever die we gebruiken
 python3 tools/studio/sounds.py measure [NUMMER ...]          # sterkte en het moment van de klap
 ```
@@ -264,8 +277,7 @@ Voor Voltide past `install.luau` nog niet: dat verwacht vier fasen met de namen 
 - Het geluid van de gevechten is gemeten, maar nog door niemand beluisterd.
 - Als de Kaiju verliest, stopt de server de aanval meteen. Een val in beeld kan dus nog niet.
 - Wie de rij `Tide` in `Looks.luau` aanpast, verandert ook Mantyx.
-- Het leger staat nog niet in het spel: `DefenseView.luau` tekent blokken. De echte modellen zijn ook nog niet in Studio bekeken.
+- Het leger van de metropool is geüpload, maar het spel heeft nog geen metropool. Vliegtuigen zijn alleen voor het beeld en kunnen niet geraakt worden.
 - Soldaten zijn naast een Evolved ongeveer 12 van de 650 beeldpunten hoog. Of dat op een telefoon werkt, is niet getest.
 - Mk3 past niet in een straat van 45 (36,9 studs nodig vanaf het draaipunt), Mk2 net wel (21,6 van 22,5). In Blender gemeten met `tools/army/reach.py`.
-- Het spel houdt 4,5 studs vrij rond de `Guardian`. Dat is te weinig voor de mechs.
-- De meshes van de soldaten moeten nog aan de blokken van `Ragdoll.build` worden gekoppeld.
+- Het spel houdt 6 studs vrij rond de `Guardian`. Mk2 (13,5 tot zijn poten) schampt daardoor langs gevels en staat bij een vuistslag deels in de Kaiju.

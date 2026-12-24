@@ -2,7 +2,11 @@
 
 Wat er op de Kaiju afkomt als hij een dorp, stad of metropool aanvalt: soldaten, voertuigen, vliegtuigen en als laatste een mech.
 
-**Status:** gemodelleerd, gerigd en geanimeerd in Blender. De modellen zijn nog niet in het spel: daar zijn de vijanden nog blokken. De effecten en geluiden zitten wel in het spel, ook met die blokken. De ragdolls zijn wel getest met de physics van Roblox, met blokken op de maat van de soldaten.
+**Status:** het leger van het dorp en de stad zit in het spel, met modellen, animaties, ragdolls, effecten en geluid. Het leger van de metropool is geüpload, maar wacht tot dat gebied bestaat. Niets is gepubliceerd en er is niet op een telefoon getest.
+
+![Het leger in het spel](in-het-spel.jpg)
+
+Hierboven staan stilgezette momenten uit de echte spelcamera. Hieronder de drie gevechten in Blender.
 
 ![De drie gevechten](strijd.jpg)
 
@@ -20,7 +24,7 @@ De oranje auto en het gele poppetje geven de maat van een gewone auto en een men
 ![Stad](stad.jpg)
 ![Metropool](metropool.jpg)
 
-**Rol in het spel.** Het spel kent nu vier soorten vijanden. Dit is mijn voorstel voor wie welke rol krijgt:
+**Rol in het spel.** Het spel kent vier soorten vijanden. Zo zijn ze verdeeld, in de tabel `Zones` van [Army.luau](../../src/client/Army.luau):
 
 | Rol in het spel | Dorp | Stad | Metropool |
 | --- | --- | --- | --- |
@@ -29,7 +33,11 @@ De oranje auto en het gele poppetje geven de maat van een gewone auto en een men
 | `Relay` (schild voor de rest) | – | Zendwagen | – |
 | `Guardian` (eindbaas) | Mk1 | Mk2 | Mk3 |
 
-Soldaten, helikopter, straaljager en gunship hebben nog geen rol. Het spel heeft nu ook alleen een dorp en een stad (`Village` en `Town` in `Zones.luau`). Een metropool bestaat daar nog niet.
+De metropool bestaat nog niet in het spel, dus die kolom is nog een voorstel.
+
+**Alleen voor het beeld.** Soldaten, helikopter en straaljagers doen geen schade, hebben geen leven en tellen niet mee voor buit of alarm. De server kent ze niet.
+- **Soldaten** stappen uit naast een terreinwagen, tank of raketwagen: vier per voertuig en hoogstens twaalf tegelijk (op een aanraakscherm twee en vijf). Ze rennen naar hun plek, vuren, en vliegen weg als de Kaiju ze raakt. Daarna staan ze op en vluchten.
+- **De helikopter** komt in de stad vanaf het tweede alarmniveau, twee straaljagers vanaf het derde.
 
 **Kleur.** Alle lampen van het leger zijn amber. Cyaan blijft van Voltide en rood blijft van het gevaarvlak. Alleen de zendwagen heeft paars licht, want die is een apart doelwit. Elke mech heeft één gloeiende kern op de borst. Dat is een los onderdeel, zodat het spel hem van kleur kan laten veranderen.
 
@@ -43,7 +51,7 @@ Soldaten, helikopter, straaljager en gunship hebben nog geen rol. Het spel heeft
 | Mk2 | 26,0 | 28,3 | 30,2 | 5,7 | 16,7 | 1,8 s | 0,98 s |
 | Mk3 | 37,0 | 33,4 | 37,5 met zwaard | 11,4 | 22,5 | 1,8 s | 0,98 s |
 
-Maten in studs, snelheden in studs per seconde. Bij die snelheid schuiven de voeten niet. Speelt het spel een andere snelheid, versnel of vertraag dan de animatie mee. De eindbaas loopt in het spel nu 11 studs per seconde. Daar past `Run` van Mk1 en `Walk` van Mk3 bij. Mk2 zit ertussenin: `Run` op twee derde van de snelheid.
+Maten in studs, snelheden in studs per seconde. Bij die snelheid schuiven de voeten niet. Speelt het spel een andere snelheid, versnel of vertraag dan de animatie mee. De eindbaas loopt in het spel 11 studs per seconde. Het spel kiest daar zelf `Walk` of `Run` bij en past het tempo aan.
 
 Elke mech heeft zeven animaties: `Idle`, `Walk`, `Run`, `Shot`, `Punch`, `Stagger` (open voor een aanval) en `Defeat`. De momenten van raken zijn gelijk aan de waarschuwingstijden die nu al in `DefenseConfig.luau` staan.
 
@@ -63,7 +71,7 @@ Elke soldaat is ongeveer 2 studs hoog en heeft `Idle`, `Walk`, `Run` en `Attack`
 | Raketsoldaat | 1,2 | 3,6 | 1,45 s |
 | Elitesoldaat | 1,3 | 3,9 | 1,05 s |
 
-Dat is natuurlijk voor iemand van 2 studs, maar traag naast de rest: de lichte vijand van nu rijdt 17 studs per seconde. Soldaten kunnen een Kaiju dus niet achtervolgen. Laat ze uit een voertuig stappen of ergens klaarstaan. Laat je ze sneller lopen, dan schuiven de voeten of trappelen ze.
+Dat is natuurlijk voor iemand van 2 studs, maar traag naast de rest: de terreinwagen rijdt 17 studs per seconde. Soldaten kunnen een Kaiju dus niet achtervolgen. Daarom stappen ze uit bij een voertuig.
 
 Per rij één animatie: [soldaat](beweging-soldaat.jpg), [raketsoldaat](beweging-raketsoldaat.jpg), [elitesoldaat](beweging-elite.jpg).
 
@@ -79,14 +87,14 @@ Deze worpen zijn opgenomen in Roblox en hier met de echte soldaten getekend.
 
 ```lua
 Ragdoll.prepare()                                      -- één keer, op de server
-local soldier = Ragdoll.build(data, workspace, plek)   -- data: rig/Soldier.json
+local soldier = Ragdoll.build(data, workspace, plek)   -- data: shared/Army/Soldier.json
 Ragdoll.fall(soldier, data, Vector3.new(0, 40, 60))    -- duw in studs per seconde
 Ragdoll.rise(soldier, data, 0.6)                       -- weer overeind
 ```
 
-`Ragdoll.build` maakt nu alleen onzichtbare blokken, één per gewricht. Na het uploaden moet elke mesh nog aan het blok met dezelfde naam worden vastgemaakt. Die koppeling is nog niet geschreven.
+`Ragdoll.build` maakt onzichtbare blokken, één per gewricht. [Army.luau](../../src/client/Army.luau) maakt de meshes van het model daaraan vast.
 
-- **Je kunt hiermee:** soldaten wegvegen met de staart, omver blazen met een stamp, van een dak laten vallen of tegen een gevel gooien.
+- **In het spel:** soldaten vliegen weg door een klauw, een stamp, een ontploffend wrak of de voeten van de Kaiju. In een echte aanval kwamen ze tot 13,6 studs hoog. Ze botsen tegen gebouwen.
 - **Zweven:** een weggeslagen soldaat voelt 40% van de zwaartekracht. Met de volle zwaartekracht lag hij al op de grond voordat je hem zag vliegen. Dit is één getal, `Ragdoll.Weight`.
 - **Geen gewonden:** er is geen bloed of letsel te zien.
 
@@ -113,7 +121,7 @@ Rijden en vliegen zelf komt uit de code van het spel.
 
 ## Effecten en geluid
 
-Deze werken in het echte spel, voor de vier soorten vijanden die er nu zijn. Alle beelden zijn stilgezette momenten uit de spelcamera.
+Deze werken in het echte spel. Alle beelden zijn stilgezette momenten uit de spelcamera.
 
 **Een treffer op de Kaiju**
 
@@ -135,7 +143,7 @@ Hetzelfde bij de kleinste en de grootste Voltide en Mantyx die kunnen vechten, e
 
 ![Mech](effecten-mech.jpg)
 
-Hij valt uit de lucht en landt met een schokgolf. Zijn raketten vertrekken vóór het schot en komen precies op tijd aan. Zijn vuist slaat van dichtbij. Verslagen gaat hij in stappen kapot: zes kleine ontploffingen, één grote en dan de brul van de Kaiju.
+Hij valt uit de lucht en landt met een schokgolf. Zijn raketten vertrekken vóór het schot en komen precies op tijd aan. Zijn vuist slaat van dichtbij. Verslagen speelt hij zijn val, met zes kleine ontploffingen, één grote en dan de brul van de Kaiju.
 
 **De Kaiju en het slagveld**
 
@@ -147,7 +155,7 @@ Zijn stappen dreunen en een stamp gooit stof en stenen op. Gebouwen storten hoor
 
 **Rustige beelden.** Heeft een speler *Reduce Motion* aan, dan zijn er geen schokken, geen terugduwen, geen stilstand en geen flits.
 
-**Met de echte server getest:** de mech en de zendwagen in twee aanvallen, met de grootste Voltide en een kleine Mantyx. Elke keer richten gaf één salvo, dat binnen 0,08 seconde van het schot insloeg. Geen kapotte vijand kwam terug.
+**Met de echte server getest:** Mk1, Mk2, terreinwagen, raketwagen en zendwagen in twee aanvallen, met de grootste Voltide en een kleine Mantyx. Raketten sloegen binnen 0,12 seconde van het schot in en de klap van een animatie viel er hoogstens 0,13 seconde naast. Geen kapotte vijand kwam terug.
 
 **Gemeten op deze computer:** 60 beelden per seconde, ook in een storm van 14 salvo's van vijf vijanden. Nooit meer dan 240 effectonderdelen en 18 geluiden tegelijk. Op een aanraakscherm maakt het spel ongeveer de helft van de deeltjes.
 
@@ -155,7 +163,6 @@ Zijn stappen dreunen en een stamp gooit stof en stenen op. Gebouwen storten hoor
 - **Luister zelf.** Moment en sterkte van elk geluid zijn gemeten, maar niemand heeft ze nog gehoord. Aanpassen kan per geluid in één regel van [Sound.luau](../../src/client/Battle/Sound.luau).
 - **Geen telefoon getest.** Vooral de zwaarste momenten moeten daar bekeken worden.
 - **Geen einde in beeld als de Kaiju verliest.** De server stopt de aanval dan meteen. Een val met slow motion vraagt een wijziging daar.
-- **De vijftien nieuwe eenheden** hebben elk al een eigen recept in [Arms.luau](../../src/client/Battle/Arms.luau). Het spel gebruikt dat pas als de modellen erin zitten.
 
 ## Wat opvalt en wat nog moet
 
@@ -163,30 +170,39 @@ Zijn stappen dreunen en een stamp gooit stof en stenen op. Gebouwen storten hoor
 
 ![Nagebouwde spelcamera](spelcamera.jpg)
 
-Naast een Evolved is een soldaat ongeveer 12 van de 650 beeldpunten hoog. Op een telefoon zie je hem dan nauwelijks. Mogelijke oplossingen zijn groepjes van zes tot acht, zoeklichten en lichtspoorkogels. Groter maken kan ook, maar dan klopt de maat met auto's en deuren niet meer.
+Naast een Evolved is een soldaat ongeveer 12 van de 650 beeldpunten hoog. Op een telefoon zie je hem dan nauwelijks. In het spel komen ze daarom in groepjes, met lichtsporen. Zoeklichten kunnen nog helpen. Groter maken kan ook, maar dan klopt de maat met auto's en deuren niet meer.
 
 **Mk3 is te groot om te draaien in een straat van 45 breed.** Hij heeft in rust 26,7 studs nodig vanaf zijn draaipunt en tijdens de zwaardslag 36,9. De straat biedt 22,5. Laat hem op een plein verschijnen. Mk1 (17,7) en Mk2 (21,6) passen wel, maar Mk2 met minder dan een stud over. Dit is in Blender gemeten, niet in het spel getest.
 
-**Het spel houdt te weinig ruimte vrij rond de eindbaas.** Het rekent nu met 4,5 studs (`Size` in `DefenseConfig.luau`). De mechs zijn veel breder en lopen dan door gevels heen. Dat getal moet omhoog als ze in het spel komen.
+**De eindbaas heeft meer ruimte gekregen, en dat verandert het gevecht iets.** `Size` van de `Guardian` in `DefenseConfig.luau` ging van 4,5 naar 6. Daardoor raak je hem ook 1,5 studs eerder. In een simulatie met 160 beginplekken kon hij binnen 14 seconden aanvallen:
+
+| | Met 4,5 | Met 6 |
+| --- | --- | --- |
+| Dorp, alles staat nog | 94% | 91% |
+| Stad, alles staat nog | 90% | 75% |
+| Stad, een derde ligt plat | 93% | 91% |
+
+**Mk2 schampt nog langs gevels.** Zijn poten staan 13,5 studs uit het midden. Geef je hem die ruimte, dan loopt hij te vaak vast. Bij een vuistslag van dichtbij staat hij ook deels in de Kaiju (`mk2-slaat` in het eerste beeld).
 
 **Afwijkingen van de stijlgids en de maatgids**
 - De stijlgids vraagt voor de eindbaas een hoog, centraal silhouet. Alleen Mk3 heeft dat. Mk1 en Mk2 zijn breder dan hoog, zodat de drie in zwart duidelijk verschillen.
 - De terreinwagen is 5,8 lang. De maatgids noemt 4 tot 5 voor een gewone auto. Dit is een gepantserd voertuig.
 
-**De modellen zijn zwaar.** De mechs hebben 11.000 tot 18.000 driehoeken in 27 of 28 onderdelen. Een soldaat heeft er ongeveer 1.600 in 14 of 15 onderdelen. Dat is niet gemeten op een telefoon. 24 ragdolls tegelijk haalden op deze computer 60 beelden per seconde, maar dat waren blokken.
+**De modellen zijn zwaar.** De mechs hebben 11.000 tot 18.000 driehoeken in 27 of 28 onderdelen. Een soldaat heeft er ongeveer 1.600 in 14 of 15 onderdelen. Op deze computer blijft het spel 60 beelden per seconde halen. Op een telefoon is dat niet gemeten.
 
 **De stijl loopt op van nu naar sciencefiction.** Het dorp krijgt gewoon legermaterieel, de metropool futuristische toestellen. De straaljager in de stad is ook al futuristisch.
 
 **Nog niet gedaan**
-- De echte modellen in Studio bekijken. Daarvoor moeten ze eerst worden geüpload.
-- Het spel aanpassen, zodat het deze modellen toont in plaats van blokken.
-- Testen met het licht van het spel, de schaalproeven en een telefoon.
+- Testen op een telefoon.
+- De schaalproeven S1 tot en met S7 met dit leger. Wel bekeken: de kleinste en grootste Voltide en Mantyx, en een aanval met terugkeer naar huis. Aan de Kaiju, zijn botsingen en de camera is niets veranderd.
+- Een metropool in het spel, met Mk3, de zware tank, elitesoldaten, drones en de gunship.
+- Een rol voor vliegtuigen: ze kunnen nu niet geraakt worden.
 
 ## Bestanden en licentie
 
 De soldaten, bijna alle voertuigen en de mechs zijn opgebouwd uit onderdelen van de Synty-kits BattleRoyale, SciFi Space en Mech, met nieuwe verdeling, kleuren, wapens, gewrichten en animaties. De helikopter is helemaal zelf gemaakt.
 
-**Deze repository is openbaar en die kits zijn gekocht.** De modellen (`.blend` en `.glb`) staan daarom niet in Git, maar alleen op de Mac van de eigenaar in `assets/upload/army`. In Git staan de scripts, de getallen en de beelden. Met de kits erbij bouwt één opdracht alles opnieuw:
+**Deze repository is openbaar en die kits zijn gekocht.** De modellen (`.blend` en `.glb`) staan daarom niet in Git, maar alleen op de Mac van de eigenaar in `assets/upload/army`. In het spel zitten ze als privé-asset, geüpload op 24 december 2026 en goedgekeurd door Roblox. Ze staan in de place, niet in Git. Ontbreekt een model, dan tekent het spel de oude blokken. In Git staan de scripts, de getallen en de beelden. Met de kits erbij bouwt één opdracht alles opnieuw:
 
 ```sh
 KITS=<map met de POLYGON-kits> tools/army/all.sh
@@ -195,10 +211,13 @@ KITS=<map met de POLYGON-kits> tools/army/all.sh
 | Wat | Waar |
 | --- | --- |
 | Modellen met rig en animaties | `assets/upload/army/<Naam>.blend` en `.glb` (niet in Git) |
-| Gewrichten, maten, animaties en ragdoll | [rig](rig/) |
-| Ragdoll-code | [Ragdoll.luau](../../tools/army/Ragdoll.luau) |
+| Gewrichten, maten, animaties en ragdoll | [src/shared/Army](../../src/shared/Army/) |
+| Ragdoll-code | [Ragdoll.luau](../../src/shared/Ragdoll.luau) |
 | Ragdoll-test: 40 controles, allemaal geslaagd | [tests/Ragdoll.luau](tests/Ragdoll.luau) |
+| Modellen, animaties en richting in het spel | [Army.luau](../../src/client/Army.luau) |
+| Soldaten en vliegtuigen in het spel | [Troops.luau](../../src/client/Battle/Troops.luau), [Sky.luau](../../src/client/Battle/Sky.luau) |
+| Uploaden en in de place zetten | [upload.py](../../tools/army/upload.py), [install.py](../../tools/army/install.py) |
 | Effecten en geluid in het spel | [src/client/Battle](../../src/client/Battle/) |
-| Effecten fotograferen en testen: 19 controles, allemaal geslaagd | [battle.py](../../tools/studio/battle.py) |
-| Echte aanvallen meten: 4 controles, allemaal geslaagd | [raid.py](../../tools/studio/raid.py) |
+| Effecten fotograferen en testen: 26 controles, allemaal geslaagd | [battle.py](../../tools/studio/battle.py) |
+| Echte aanvallen meten: 7 controles, allemaal geslaagd | [raid.py](../../tools/studio/raid.py) |
 | Bouwen, controleren en fotograferen | [tools/army](../../tools/army/) |

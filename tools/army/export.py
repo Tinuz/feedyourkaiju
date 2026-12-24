@@ -1,7 +1,7 @@
 # Writes the army from the cache of build.py:
 #   assets/upload/army/<Unit>.blend   rig, clips and shapes to go on with in Blender   \  made from licensed kits:
 #   assets/upload/army/<Unit>.glb     one mesh per joint, one more for its lights      /  never in git
-#   design/Leger/rig/<Unit>.json      joints, boxes, muzzles, ragdoll and clips: numbers only, no shapes
+#   src/shared/Army/<Unit>.json      joints, boxes, muzzles, ragdoll and clips: numbers only, no shapes
 #   blender --background --factory-startup --python-exit-code 1 --python tools/army/export.py -- [unit ...]
 import os, sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -10,7 +10,7 @@ from armykit import *
 from ragdoll import RAGDOLL
 sys.path.insert(0, os.path.join(ROOT, "tools", "kaiju-species"))
 from sculpt import no_home
-RIG = os.path.join(ROOT, "design", "Leger", "rig")
+RIG = os.path.join(ROOT, "src", "shared", "Army")
 LIGHT = ("Energy", "Spark", "Lab")
 SWATCH = 8
 
