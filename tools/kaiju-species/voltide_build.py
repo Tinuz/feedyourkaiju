@@ -5,11 +5,14 @@
 #   Voltide-Kaiju.glb     all stages at the origin, one mesh per joint and colour role: the file for Roblox
 #   Voltide-Kaiju.json    rig, roles, colours and places, for the installer
 import json, os, sys
+if "--" in sys.argv:        # it would build Voltide anyway and write over the files in design/Voltide
+    raise SystemExit("Error: this builds Voltide only and takes no arguments. Base models: tools/kaiju-base/build.py")
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(os.path.dirname(HERE))
 sys.path[:0] = [HERE, os.path.join(HERE, "..", "kaiju-base")]
 from kaijukit import *
 import voltide as mod
+from sculpt import no_home
 
 T = tokens(os.path.join(ROOT, "src", "shared", "ArtTokens.luau"))
 OUT = os.path.join(ROOT, "design", "Voltide")
@@ -131,6 +134,8 @@ for screen in bpy.data.screens:
             s.clip_end = 2000
             s.overlay.show_bones = False
 scene.render.resolution_x, scene.render.resolution_y = 1920, 1000
+bpy.context.preferences.filepaths.save_version = 0      # no .blend1 next to it
+no_home()
 bpy.ops.wm.save_as_mainfile(filepath=os.path.join(OUT, "Voltide-Kaiju.blend"), compress=True)
 
 # --- read back what was written ---

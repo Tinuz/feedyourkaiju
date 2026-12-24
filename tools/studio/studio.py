@@ -8,7 +8,10 @@
   studio.py shot OUT.jpg [Client|Edit] [x,y,z x,y,z]   picture, optionally from a camera place and a point to look at
   studio.py play start|stop
   studio.py console [LINES]
-  studio.py checks [FILE [NUMBER]]      during a playtest: runs the automatic checks of the project, or one file, and prints the results
+  studio.py checks [FILE [NUMBER]] [--json FOLDER]   during a playtest: runs the automatic checks of the project, or one file, and
+                                        prints the results. A file returns a list, a text, a function or a table with run().
+                                        --json: puts the .json files of a folder in the running game first, next to the server scripts.
+                                        Ends with exit code 1 when a check fails or gives no answer.
   studio.py compare                     scripts in the place against src/: missing, extra, different. Changes nothing.
   studio.py sync [--json PART]          writes the scripts that differ into the place (Edit), plus .json modules whose path holds PART
   studio.py save                        saves the place as a version. It is never published.
@@ -197,18 +200,35 @@ def main(a):
         elif a[0] == "console":
             print("\n".join(s.text(s.call("get_console_output")).splitlines()[-int(a[1] if len(a) > 1 else 30):]))
         elif a[0] == "checks":
+            extra, bad = None, False
+            if "--json" in a:
+                n = a.index("--json")
+                if n + 1 == len(a) or not os.path.isdir(a[n + 1]):
+                    raise SystemExit("--json needs an existing folder")
+                extra, a = a[n + 1], a[:n] + a[n + 2:]
+                for f in sorted(os.listdir(extra)):
+                    if f.endswith(".json"):
+                        s.lua("""local at=%s local m=at:FindFirstChild("%s") if m then m:Destroy() end m=Instance.new("ModuleScript") m.Name="%s"
+m.Source=%s m.Parent=at""" % (PLACES["server"], f[:-5], f[:-5], quote('return game:GetService("HttpService"):JSONDecode(' + quote(open(os.path.join(extra, f), encoding="utf-8").read()) + ")")), "Server")
             todo = [(a[1], a[2] if len(a) > 2 else "")] if len(a) > 1 else CHECKS
             # They take longer than one command may, so each runs on its own and leaves its answer in a StringValue.
+            # The number of this run is in the names: a second run in one playtest would find the answers of the first.
+            run = "%d" % (time.time() * 10)
             for i, (path, number) in enumerate(todo):
-                s.lua("""local m=Instance.new("ModuleScript") m.Name="_T%d" m.Source=%s m.Parent=game.ServerStorage
-local v=Instance.new("StringValue") v.Name="_R%d" v.Value="running" v.Parent=game.ServerStorage
-task.spawn(function() local ok,r=pcall(function() local f=require(m) return if type(f)=="function" then f(%s) else f end)
-v.Value=(ok and "" or "ERROR ")..(if type(r)=="table" then table.concat(r,"\\n") else tostring(r)) end)""" % (i, quote(open(os.path.join(ROOT, path)).read()), i, number), "Server")
+                s.lua("""local m=Instance.new("ModuleScript") m.Name="_T%s" m.Source=%s m.Parent=game.ServerStorage
+local v=Instance.new("StringValue") v.Name="_R%s" v.Value="running" v.Parent=game.ServerStorage
+task.spawn(function() local ok,r=pcall(function() local f=require(m)
+ return if type(f)=="function" then f(%s) elseif type(f)=="table" and type(f.run)=="function" then f.run(%s) else f end)
+r=if type(r)=="table" then table.concat(r,"\\n") else tostring(r)
+v.Value=(if not ok or r=="" or r=="nil" then "ERROR " else "")..(if r=="" or r=="nil" then "the file gave no results" else r) end)""" % (run + "_%d" % i, quote(open(os.path.join(ROOT, path), encoding="utf-8").read()), run + "_%d" % i, number, number), "Server")
             for i, (path, _) in enumerate(todo):
                 end, out = time.time() + 300, "running"
                 while out == "running" and time.time() < end:
-                    out = s.lua("local v=game.ServerStorage._R%d for _=1,40 do if v.Value~='running' then break end task.wait(.25) end return v.Value" % i, "Server")
+                    out = s.lua("local v=game.ServerStorage['_R%s_%d'] for _=1,40 do if v.Value~='running' then break end task.wait(.25) end return v.Value" % (run, i), "Server")
                 print("== %s\n%s" % (path, out))
+                bad = bad or out == "running" or out.startswith("ERROR") or "FAIL" in out
+            if bad:
+                raise SystemExit("CHECKS FAILED")
         elif a[0] == "compare":
             _, *rest = difference(s)
             for title, names in zip(("missing", "extra (modules from .json also show here)", "different"), rest):

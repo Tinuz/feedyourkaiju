@@ -15,6 +15,7 @@ class Sculpt(Body):
     def __init__(self, id, colors, seed=1):
         super().__init__(id, colors, seed)
         self.tree = {}
+        self.lit = None         # a part that is built on its side: how it will be turned, so that light falls right
 
     # --- the one way in: a closed shape with a role per face -----------------
     def solid(self, joint, verts, faces, roles):
@@ -44,7 +45,7 @@ class Sculpt(Body):
             if f.calc_area() < 1e-6:
                 continue
             f.normal_update()
-            key = (joint, pick(table[f.material_index], f.normal), self.extra)
+            key = (joint, pick(table[f.material_index], self.lit @ f.normal if self.lit else f.normal), self.extra)
             assert key[1] in self.colors, key
             self.tris.setdefault(key, []).append([v.co.copy() for v in f.verts])
             self.roots.setdefault(key, []).append(V())
@@ -279,3 +280,12 @@ class Sculpt(Body):
             i["at"] = D[j] @ i["at"]
         self.points, self.tree = None, {}
         return self
+
+
+def no_home():
+    """Call before saving a .blend: Blender keeps the home folder of whoever saves it in its file window."""
+    for screen in bpy.data.screens:
+        for area in screen.areas:
+            for space in area.spaces:
+                if space.type == "FILE_BROWSER" and space.params:
+                    space.params.directory = b"//"

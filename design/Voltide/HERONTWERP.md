@@ -79,4 +79,4 @@ Gecontroleerd in Blender: het bestand opent opnieuw, de rig volgt elke spelhoudi
 3. Schaalproeven S1 tot en met S7 uit KAIJU_SCALE.md opnieuw doen, ook met de aanvallen.
 4. Reveals, voeren en prestaties op een goedkope telefoon testen.
 
-De modellen worden gemaakt door `tools/kaiju-species/voltide.py`. `voltide_build.py` bewaart de bestanden, `voltide_shots.py` maakt de beelden.
+De modellen worden gemaakt door `tools/kaiju-species/voltide.py`. `voltide_build.py` bewaart de bestanden, `render_all.sh Voltide design/Voltide/herontwerp` maakt de beelden.
