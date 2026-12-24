@@ -3,6 +3,7 @@ local D=require(shared.DefenseConfig)
 local C=require(shared.RampageConfig)
 local F=require(shared.FeedingConfig)
 local build=require(shared.Biomass)
+local battle=require(script.Parent.Battle)
 local v,cf,hex=Vector3.new,CFrame.new,Color3.fromHex
 local V={}
 local function tag(s,parent,pos,color)
@@ -122,8 +123,13 @@ function V.event(s,op,a,b,c,d)
                 table.insert(s.notices,1,{"Relay protects nearby enemies\nDestroy the purple antenna first",3})
             end
             if not s.foes[e.id] and e.kind=="Guardian" then table.insert(s.notices,1,{"Guardian MK-I deployed!\nStrike when EXPOSED",2}) end
-            local u=s.foes[e.id] or unit(s,e)
+            local u=s.foes[e.id]
+            if not u then
+                u=unit(s,e)
+                battle.arrive(s,u,e.kind)
+            end
             u.data=e
+            u.seen=s.battle.now
             present[e.id]=u
         end
         for id,u in s.foes do if not present[id] then u.m:Destroy() end end
@@ -134,7 +140,8 @@ function V.event(s,op,a,b,c,d)
         if u then
             u.flash=time()+.17
             if b==0 then
-                s.play("Crack")
+                battle.wreck(s,u)
+                s.foes[a]=nil
                 table.insert(s.notices,{(u.m.Name=="Guardian" and "Guardian MK-I defeated!  Find the Core" or u.m.Name.." destroyed"),1.2})
             end
         end
@@ -143,7 +150,6 @@ function V.event(s,op,a,b,c,d)
         if u then u.fire=time()+.16 end
         s.alert=c>0 and d.."   −"..c.." HP" or "Evaded "..d
         s.alertUntil=time()+.8
-        if c>0 then s.play("Crack") end
     elseif op=="Drop" then
         local m=build(b)
         m:ScaleTo(b=="Core" and 3 or 2)
@@ -200,18 +206,17 @@ function V.step(s,dt)
         local origin=C.Origin+u.pos
         local dest=C.Origin+((aim or fire) and e.target or s.pos)
         local dir=dest-origin
-        u.m:PivotTo(CFrame.lookAt(origin,origin+(dir.Magnitude>.01 and dir.Unit or Vector3.zAxis)))
+        u.m:PivotTo(CFrame.lookAt(origin,origin+(dir.Magnitude>.01 and dir.Unit or Vector3.zAxis))*battle.unit(s,u))
         u.core.Color=hex(t<(u.flash or 0) and "FFFFFF" or aim and "FF1818" or e.state=="Recover" and "6AFF63" or D.Kinds[e.kind].Color)
         u.label.Text=(e.kind=="Guardian" and "Guardian MK-I" or e.kind).." • "..e.hp.." HP"..(e.guarded and " SHIELD" or "")..(aim and ("\n! %.1fs"):format(e.remaining) or e.state=="Recover" and "\nEXPOSED" or "")
         if e.guarded then u.label.TextColor3=hex("ABF6FF") else u.label.TextColor3=hex(D.Kinds[e.kind].Color) end
         u.disk.Transparency=fire and .15 or aim and .58 or 1
-        u.line.Transparency=fire and 0 or aim and .3 or 1
+        u.line.Transparency=aim and .3 or 1
         if aim or fire then
             u.disk.Size=v(.22,e.radius*2,e.radius*2)
             u.disk.CFrame=cf(dest+v(0,.35,0))*CFrame.Angles(0,0,math.pi/2)
             local from=origin+v(0,e.kind=="Guardian" and 11 or 3,0)
-            local width=fire and 1.25 or .23
-            u.line.Size=v(width,width,(dest-from).Magnitude)
+            u.line.Size=v(.23,.23,(dest-from).Magnitude)
             u.line.CFrame=CFrame.lookAt((from+dest)/2,dest)
             if aim and e.remaining<first and (s.pos-e.target).Magnitude<=e.radius then
                 first=e.remaining

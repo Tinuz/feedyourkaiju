@@ -8,6 +8,7 @@ local view=require(script.Parent.DefenseView)
 local village=require(script.Parent.Village)
 local debris=require(script.Parent.Breakage)
 local fx=require(script.Parent.RampageFX)
+local battle=require(script.Parent.Battle)
 local Bodies=require(script.Parent.Bodies)
 local idle=Bodies.of().Motion
 local Looks=require(script.Parent.Looks)
@@ -83,6 +84,7 @@ local function start(id,index,scale,hp,key,look,threat,species)
         threat=threat or 1,rules=Threat.rules(threat or 1),energy=Looks.energy(look),
         angle=0,orbit=0,pitch=C.Pitch,zoom=C.Zoom,stride=0,walk=0,metres=0,last=0,dir=Vector3.zero,cool={}}
     village(s)
+    battle.start(s)
     view.start(s,hp)
     local twist=s.rules.Twist
     if twist then table.insert(s.notices,{"Threat "..s.threat.."  •  "..twist.Name.."\n"..twist.Text,4}) end
@@ -109,6 +111,7 @@ end
 remote.OnClientEvent:Connect(function(op,id,a,b,c,d,...)
     if op=="Begin" then start(id,a,b,c,d,...) return end
     if not s or id~=s.id then return end
+    battle.event(s,op,a,b,c,d)
     if view.event(s,op,a,b,c,d) then return end
     if op=="End" then draw(nil,a) close()
     elseif op=="Attack" then
@@ -212,10 +215,13 @@ Run.PreSimulation:Connect(function(dt)
             end
         end
     end
-    Bodies.apply(s.joints,pose,s.form.Scale)
-    if strike then moves.apply(moves.moves[C.Attacks[s.attack.index].Move],s.joints,strike) end
+    local held=battle.step(s,dt)
+    battle.flinch(s,pose)
+    -- A heavy blow stops the body for an instant. The round itself goes on.
+    if not held then Bodies.apply(s.joints,pose,s.form.Scale) end
+    if strike and not held then moves.apply(moves.moves[C.Attacks[s.attack.index].Move],s.joints,strike) end
     debris.step(s,dt)
-    s.actor:PivotTo(CFrame.new(C.Origin+s.pos+v(0,h*.014*math.abs(shift),0))*rot(0,math.pi-s.yaw,.047*shift))
+    s.actor:PivotTo(CFrame.new(C.Origin+s.pos+battle.place(s)+v(0,h*.014*math.abs(shift),0))*rot(0,math.pi-s.yaw,.047*shift))
 end)
 Run:BindToRenderStep("PilotCamera",Enum.RenderPriority.Camera.Value+5,function(dt)
     if s then view.step(s,dt) end
@@ -251,6 +257,7 @@ Run:BindToRenderStep("PilotCamera",Enum.RenderPriority.Camera.Value+5,function(d
     local focus=C.Origin+s.pos+v(0,h*.42,0)+forward*h*.33
     local eye=focus+(Vector3.yAxis*math.sin(s.pitch)-forward*math.cos(s.pitch))*h*s.zoom
     cam.CFrame=CFrame.lookAt(eye+right*h*.66,focus+right*h*.29)
+    battle.camera(s,cam,dt)
     s.marker.CFrame=CFrame.new(C.Origin+s.pos+C.forward(s.yaw)*12*s.form.Reach+v(0,.35,0))*rot(0,-s.yaw,0)
     -- Only fade a structure when it lies between the lens and Voltide.
     local axis=eye-(C.Origin+s.pos)
