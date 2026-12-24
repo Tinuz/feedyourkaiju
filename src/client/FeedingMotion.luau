@@ -147,7 +147,7 @@ return function(plot,C)
         elseif nested then hatchedAt=time-HATCH_WAIT+.2 end
         nested = nest
         local root = owner.Character and owner.Character:FindFirstChild("HumanoidRootPart")
-        local base = if stage>1 and not nest then v(C.centerX(height),.22,-3.15-height*body.Stand) else egg
+        local base = if stage>1 and not nest then v(C.centerX(height),.22,-3.15-height*Bodies.room(body,"Stand",stage)) else egg
         local mood=plot:GetAttribute("Mood")
         local p=C.Behaviour[math.max(2,stage)]
         local eating=t<C.FeedInterval or plot:GetAttribute("Busy")
@@ -156,8 +156,8 @@ return function(plot,C)
             -- Stay between the north and south walls of the habitat that stands today.
             local tier=math.clamp(plot:GetAttribute("ModuleHabitat") or 1,1,#Layout.HabitatNorth)
             local shift=Layout.Pads.Feed.Z-5
-            local minX=Layout.HabitatNorth[tier]-shift+height*body.Side
-            local maxX=Layout.HabitatSouth-shift-height*body.Side
+            local minX=Layout.HabitatNorth[tier]-shift+height*(Bodies.room(body,"Side",stage)::any)
+            local maxX=Layout.HabitatSouth-shift-height*(Bodies.room(body,"Side",stage)::any)
             if minX>maxX then minX=(minX+maxX)/2 maxX=minX end
             goal=v(math.clamp(base.X+goal.X,minX,maxX)-base.X,0,goal.Z)
         end

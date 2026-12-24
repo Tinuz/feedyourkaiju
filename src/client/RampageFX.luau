@@ -22,13 +22,14 @@ function fx.hit(s,i,pos)
     local reach=C.Attacks[i].Range*s.form.Reach
     local source=C.Origin+pos
     if i==3 then
-        local mouth=Bodies.mouth(s.actor.Rig,s.form.Height,v(0,-.05,.15))
+        for _,mouth in Bodies.beams(s.actor.Rig,s.form.Height,v(0,-.05,.15)) do
         local a=mouth
         for n=1,14 do
             local b=source+dir*(reach*n/14)+v(0,math.max(2,mouth.Y-source.Y-n*1.65),0)+right*math.random(-2,2)
             spark(s,a,b,1.55,s.energy,.32)
             spark(s,a+Vector3.yAxis,b+Vector3.yAxis,.5,Color3.new(1,1,1),.23)
             a=b
+        end
         end
     elseif i==2 then
         local center=source+dir*reach+v(0,.68,0)

@@ -17,6 +17,39 @@ local C={
             {Name="Adult",Model="Adult",Height=20,Damage=1,Reach=1,Speed=26,Radius=8.6,Trunk=5.2,Power=1},
             {Name="Evolved",Model="Evolved",Height=28.9,Damage=1.65,Reach=1.24,Speed=27.5,Radius=11,Trunk=7,Power=1.85},
         },
+        -- The redesign. View: how tall the camera takes it to be, for a body that is much longer than it is high.
+        Basalgor={
+            {Name="Adult",Model="Adult",Height=18.5,Damage=1,Reach=1,Speed=26,Radius=8.2,Trunk=5.1,Power=1},
+            {Name="Evolved",Model="Evolved",Height=31.5,Damage=1.65,Reach=1.38,Speed=29,Radius=10,Trunk=6.2,Power=1.85},
+        },
+        Scarabrax={
+            {Name="Adult",Model="Adult",Height=18.6,View=18.7,Damage=1,Reach=1,Speed=26,Radius=9.2,Trunk=5.7,Power=1},
+            {Name="Evolved",Model="Evolved",Height=32.5,Damage=1.65,Reach=1.38,Speed=29,Radius=9.5,Trunk=5.9,Power=1.85},
+        },
+        Lanthorn={
+            {Name="Adult",Model="Adult",Height=14.4,View=23.4,Damage=1,Reach=1,Speed=26,Radius=9.2,Trunk=5.7,Power=1},
+            {Name="Evolved",Model="Evolved",Height=27,Damage=1.65,Reach=1.38,Speed=29,Radius=10.6,Trunk=6.6,Power=1.85},
+        },
+        Razorok={
+            {Name="Adult",Model="Adult",Height=22,Damage=1,Reach=1,Speed=26,Radius=6.6,Trunk=5.6,Power=1},
+            {Name="Evolved",Model="Evolved",Height=35.4,Damage=1.65,Reach=1.38,Speed=29,Radius=8.8,Trunk=7.5,Power=1.85},
+        },
+        Krakshell={
+            {Name="Adult",Model="Adult",Height=15.6,View=20.1,Damage=1,Reach=1,Speed=26,Radius=9.2,Trunk=5.7,Power=1},
+            {Name="Evolved",Model="Evolved",Height=28,Damage=1.65,Reach=1.38,Speed=29,Radius=10.6,Trunk=6.6,Power=1.85},
+        },
+        Eldroot={
+            {Name="Adult",Model="Adult",Height=20.6,Damage=1,Reach=1,Speed=26,Radius=8.3,Trunk=5.1,Power=1},
+            {Name="Evolved",Model="Evolved",Height=35.6,Damage=1.65,Reach=1.38,Speed=29,Radius=10.6,Trunk=6.6,Power=1.85},
+        },
+        Oculon={
+            {Name="Adult",Model="Adult",Height=21.4,Damage=1,Reach=1,Speed=26,Radius=9.1,Trunk=5.6,Power=1},
+            {Name="Evolved",Model="Evolved",Height=34.4,Damage=1.65,Reach=1.38,Speed=29,Radius=10.6,Trunk=6.6,Power=1.85},
+        },
+        Cyberox={
+            {Name="Adult",Model="Adult",Height=20.6,Damage=1,Reach=1,Speed=26,Radius=5.9,Trunk=5,Power=1},
+            {Name="Evolved",Model="Evolved",Height=35,Damage=1.65,Reach=1.38,Speed=29,Radius=8.2,Trunk=7,Power=1.85},
+        },
     },
     DebrisLimit=64, DebrisTime=1.55,
     Classes={
@@ -49,6 +82,7 @@ function C.profile(index,scale,species)
     f.Scale=scale
     f.Height*=scale
     f.Radius*=scale
+    f.View=(f.View or f.Height/scale)*scale
     f.Trunk=if f.Trunk then f.Trunk*scale else f.Radius
     f.Damage*=scale
     f.Power*=scale
