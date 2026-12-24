@@ -10,10 +10,10 @@ local P, T, Z, F = require(shared.Progression), require(shared.Threat), require(
 local RC = require(shared.RampageConfig)
 local Generator, Stats = require(shared.Kaiju.Generator), require(shared.Kaiju.StatCalculator)
 local Raids = {}
--- An ordinary Kaiju, and one of a given category with ordinary traits: who.dna.
-function Raids.dna(category)
+-- An ordinary Kaiju, and one of a given category with ordinary traits: who.dna. species: Voltide without one.
+function Raids.dna(category, species)
     local dna = Generator.roll(Generator.compile(require(shared.Kaiju.GenerationProfiles).ById.Starter), 1, 1, 1)
-    dna.category = category
+    dna.category, dna.species = category, species or dna.species
     for id in dna.potential do dna.potential[id] = 1000 end
     return dna
 end
@@ -96,9 +96,9 @@ function Raids.open(Fight)
         local home = session(who, player)
         Profile.active[player] = home
         local view, result
-        Stub.inbox = function(_, op, id, a, b, c, d, e)
+        Stub.inbox = function(_, op, id, a, b, c, d, e, _, species)
             if op == "Begin" then
-                view = {id = id, pos = RC.Start, yaw = 0, hp = c, max = c, reach = RC.profile(a, b).Reach, zone = Z[d], down = {}, drops = {}, units = {}, started = Stub.t, trait = home.strain}
+                view = {id = id, pos = RC.Start, yaw = 0, hp = c, max = c, reach = RC.profile(a, b, species).Reach, zone = Z[d], down = {}, drops = {}, units = {}, started = Stub.t, trait = home.strain}
             elseif op == "Pose" then view.pos, view.yaw = a, b
             elseif op == "Defense" then view.units, view.hp, view.level = a, b, c
             elseif op == "Heal" then view.hp += a
@@ -131,7 +131,7 @@ function Raids.open(Fight)
             Stub.beat(1 / 30)
         end
         Profile.active[player] = nil
-        return result, Stub.t - begin, P.stats(who.xp, home.stage, P.boost(Stats.traits(home.kaiju.dna, who.xp), 1, who.might or 0, who.armor or 0)).Score, view
+        return result, Stub.t - begin, P.stats(who.xp, home.stage, P.boost(Stats.traits(home.kaiju.dna, who.xp), 1, who.might or 0, who.armor or 0), home.kaiju.dna.species).Score, view
     end
     return fight, function() box:Destroy() end
 end

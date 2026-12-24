@@ -3,9 +3,20 @@ local C={
     Origin=Vector3.new(0,65,-3000), Start=Vector3.new(0,0,66), Limit=94,
     Acceleration=112, Brake=151, Turn=6.4, SendRate=.045,
     Fov=62, Zoom=2.42, Pitch=.76,
+    -- Per species the forms that fight: Adult and Evolved. Height and Radius are measured on the model at scale 1.
+    -- Damage and Power are the same for every species, so the power that opens a zone means the same for all.
     Forms={
-        {Name="Adult",Model="Adult",Height=21,Damage=1,Reach=1,Speed=26,Radius=4.8,Power=1},
-        {Name="Evolved",Model="Riftbreaker",Height=36,Damage=1.65,Reach=1.38,Speed=29,Radius=7.1,Power=1.85},
+        Voltide={
+            {Name="Adult",Model="Adult",Height=21,Damage=1,Reach=1,Speed=26,Radius=4.8,Power=1},
+            {Name="Evolved",Model="Riftbreaker",Height=36,Damage=1.65,Reach=1.38,Speed=29,Radius=7.1,Power=1.85},
+        },
+        -- Its legs stand wide on the ground, so Radius follows them and not the trunk: it never steps through a wall
+        -- beside an opening that is too narrow (scale test S6). Trunk is what a car, a lamp or a fence stops: those pass
+        -- between its legs. Without a Trunk everything stops the whole Radius.
+        Mantyx={
+            {Name="Adult",Model="Adult",Height=20,Damage=1,Reach=1,Speed=26,Radius=8.6,Trunk=5.2,Power=1},
+            {Name="Evolved",Model="Evolved",Height=28.9,Damage=1.65,Reach=1.24,Speed=27.5,Radius=11,Trunk=7,Power=1.85},
+        },
     },
     DebrisLimit=64, DebrisTime=1.55,
     Classes={
@@ -31,11 +42,14 @@ local C={
     },
 }
 
-function C.profile(index,scale)
-    local f=table.clone(C.Forms[index])
+-- species: without one it is Voltide, as in every save from before there were more.
+function C.form(index,species) return (C.Forms[species] or C.Forms.Voltide)[index] end
+function C.profile(index,scale,species)
+    local f=table.clone(C.form(index,species))
     f.Scale=scale
     f.Height*=scale
     f.Radius*=scale
+    f.Trunk=if f.Trunk then f.Trunk*scale else f.Radius
     f.Damage*=scale
     f.Power*=scale
     f.Reach*=scale

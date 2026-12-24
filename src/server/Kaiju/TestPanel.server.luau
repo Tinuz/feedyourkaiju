@@ -45,7 +45,7 @@ function actions.Generate(ask)
     end
     table.sort(forced)
     local full = F.Forms[4].Goal
-    local stats = P.stats(full, 4, Stats.traits(dna, full))
+    local stats = P.stats(full, 4, Stats.traits(dna, full), dna.species)
     local size, species = Stats.size(dna), Species.ById[dna.species]
     local height = species.SizeProfile.Height * species.Stages[4].Max * size
     return {

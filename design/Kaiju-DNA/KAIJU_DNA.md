@@ -84,7 +84,7 @@ Een event meldt iets dat al is gebeurd. Een luisteraar kan de uitkomst niet vera
 
 ## Inhoud toevoegen
 
-**Soort.** Eén rij in `SpeciesRegistry`, plus vier modellen in `ReplicatedStorage` en animaties. Zolang een model ontbreekt, doet de soort niet mee en meldt de server dat. Begin bij het [basismodel](../Kaiju-Base/BASE_MODELS.md) van het archetype. Zie ook de eerste beperking hieronder.
+**Soort.** Eén rij in `SpeciesRegistry` en in `RampageConfig.Forms`, plus vier modellen in `ReplicatedStorage` en een bewegingsmodule zoals `client/MantyxMotion.luau`. Zolang een model ontbreekt, doet de soort niet mee en meldt de server dat. Begin bij het [basismodel](../Kaiju-Base/BASE_MODELS.md) van het archetype.
 
 **Mutatie.** Maak een afwerking in `client/Looks.luau`, noem die in `Lineage.Finishes`, vul `VisualProfile` in en zet `Enabled` op `true`.
 
@@ -129,10 +129,10 @@ Een onmogelijke combinatie krijgt een rode melding met de reden. Niets uit het p
 
 - **Strain hoort bij voortgang, niet bij DNA.** Voeding bepaalt nog steeds of een Voltide Tide, Rift, Magma of Aurora wordt. Zo houdt de speler invloed.
 - **Het Titan Log** telt strain maal zeldzaamheid: 28 vakjes in plaats van 20.
-- **Alleen Voltide komt uit een ei.** De andere acht archetypes hebben een basismodel, maar nog geen soort met vier groeifasen.
+- **Voltide en Mantyx komen uit een ei**, met 62,5 en 37,5%. Het eerste ei is altijd Voltide. De andere zeven archetypes hebben een basismodel, maar nog geen soort. Zie [Mantyx](../Kaiju-Species/MANTYX.md).
+- **Het Titan Log telt geen soorten apart.** Een Magma Mantyx en een Magma Voltide van dezelfde zeldzaamheid delen een vakje.
 
 ## Beperkingen
 
-- Een tweede soort zou nog de gevechtsvormen van Voltide in `RampageConfig.Forms` gebruiken. Dat bestand moet per soort worden gesplitst voordat zo'n soort uit een ei mag komen.
 - De prismatische presentatie voor Titan-zeldzaamheid bestaat nog niet. Zo'n Kaiju krijgt nu de reveal van Cosmic. Het veld `Prismatic` in `RarityConfig` staat klaar en doet nog niets.
 - De filmische reveals starten nog op groeifase en niet op de acht nieuwe events.

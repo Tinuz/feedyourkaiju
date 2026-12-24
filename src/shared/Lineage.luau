@@ -7,6 +7,7 @@ local F = require(script.Parent.FeedingConfig)
 local Rarity = require(script.Parent.Kaiju.RarityConfig)
 local Mutation = require(script.Parent.Kaiju.MutationRegistry)
 local Profiles = require(script.Parent.Kaiju.GenerationProfiles)
+local Species = require(script.Parent.Kaiju.SpeciesRegistry)
 local Lineage = {}
 
 -- Food: the meal that leads to this strain. How and Trait are shown to the player as they stand here.
@@ -63,6 +64,12 @@ function Lineage.name(look)
     local strain, finish = Lineage.read(look)
     if not strain then return "Voltide" end
     return if finish == "Wild" then strain else finish .. " " .. strain
+end
+-- The same with the species, where a player owns more than one kind. Voltide keeps the short name it always had.
+function Lineage.title(look, species)
+    local kind = Species.ById[species] or Species.List[1]
+    if not Lineage.read(look) then return kind.Name end
+    return if kind == Species.List[1] then Lineage.name(look) else Lineage.name(look) .. " " .. kind.Name
 end
 -- The finish of a Kaiju. A mutation without a look of its own is drawn plain.
 function Lineage.finish(kaiju)

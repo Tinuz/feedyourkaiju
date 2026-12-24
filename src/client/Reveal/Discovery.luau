@@ -75,7 +75,7 @@ return function(s)
         if marks > 0 and marks < 1 then
             local y = mix(.3, 6.2, marks)
             -- Close around the shell: straight in the middle, narrower at the foot and towards the tip.
-            local r = if y < 1.4 then 1.45 + .6 * y / 1.4 elseif y < 2.65 then 2.05 elseif y < 3.9 then 2.05 - .3 * (y - 2.65) else math.max(.2, 1.67 - .575 * (y - 3.9))
+            local r = math.max(.2, egg.kind.Shell.Radius(y))
             draw.ring(F * cf(0, y, 0), r + .2, .05, .06, glow:Lerp(Color3.new(1, 1, 1), .45), .1, 20)
         end
         draw.light(F * v(-2.4, 3, 2.4), glow, 20, 2.6 * beat * (1 - still) + 1.2 * marks * (1 - still) * (1 - ramp(age, 0, .4)) + (age > 0 and .6 * hit(t, T.E, .9) + .2 or 0))

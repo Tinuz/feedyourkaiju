@@ -39,7 +39,8 @@ return function(s)
     local old = s.actor(3, s.before, s.oldLook)
     local new = s.actor(4, H, s.look)
     -- Both forms have the same joints. Until the blow the new parts sit on the old skeleton.
-    local fit = s.before / 20.96 / 1.469 * 35.9
+    local kind = new.kind
+    local fit = s.before / kind.Stages[3].Height / kind.Fit * kind.Stages[4].Height
     new.scale(fit)
     new.show(false)
     s.old, s.new, s.a = old, new, H / 29.1
@@ -84,7 +85,7 @@ return function(s)
     local A = s.avatar
     table.insert(seq.shots, {from = T.F, to = T.End, player = true, still = .5, clear = s.body, view = function(_, u)
         local side = mix(-9.5, -5.6, out(u * .9))
-        return v(A.X + side, 1 + u * .5, A.Z + 14.5 - u * 2), v(H * .01, H * .49, 0), 55 - 3 * u, (style.tilt or 0) * (1 - u * .6), .05
+        return v(A.X + side, 1 + u * .5, A.Z + 14.5 - u * 2), v(H * .01, H * kind.Aim, 0), 55 - 3 * u, (style.tilt or 0) * (1 - u * .6), .05
     end})
 
     seq.cues = Genes.cues(gene, {night = T.S + .05, blow = T.E, thaw = T.E + 2.1, hero = T.F}, style.cues)

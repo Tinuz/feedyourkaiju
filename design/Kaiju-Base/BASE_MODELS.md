@@ -1,6 +1,6 @@
 # Basismodellen
 
-Negen lichamen, één per archetype, met een skelet en drie animaties: Idle, Walk en Attack. Een nieuwe soort begint bij een van deze modellen. Het zijn bouwstenen en nog geen soorten: gewone eieren geven alleen Voltide.
+Negen lichamen, één per archetype, met een skelet en drie animaties: Idle, Walk en Attack. Een nieuwe soort begint bij een van deze modellen. Het zijn bouwstenen en nog geen soorten: uit gewone eieren komen alleen soorten met vier groeifasen, nu Voltide en Mantyx.
 
 ![De negen basismodellen](shots/nine.jpg)
 
@@ -96,11 +96,13 @@ De opbouw is gelijk aan die van de Voltide-modellen: neus naar +Z, `Rig` met é�
 
 ## Van basismodel naar soort
 
+Eén basis is al een soort: de Insectoid werd [Mantyx](../Kaiju-Species/MANTYX.md). Dat ontwerp in `tools/kaiju-species/mantyx.py` is het voorbeeld voor de volgende.
+
 1. Kies een basis en ontwerp vier fasen met `grow` en eigen onderdelen.
 2. Exporteer en installeer de vier modellen in `ReplicatedStorage`.
 3. Voeg een rij toe aan `SpeciesRegistry`, met alleen elementen waarvoor aanvallen bestaan.
-4. Splits `RampageConfig.Forms` per soort. Nu gebruikt elk gevecht de maten van Voltide.
-5. Laad de meshes vooraf. De eerste keer dat een model in beeld kwam, ontbraken er even onderdelen.
+4. Zet de gemeten Adult en Evolved in `RampageConfig.Forms`. Meet `Radius` aan wat op de grond staat, en `Trunk` aan de romp als er straatmeubilair onderdoor past.
+5. Maak een bewegingsmodule zoals `client/MantyxMotion.luau`. `client/Bodies.luau` legt uit wat daarin kan, en laadt de meshes vooraf.
 6. Doe de schaalproeven S1 tot en met S7 uit `KAIJU_SCALE.md` in elk gebied.
 
 ## Bouwen en controleren
@@ -118,7 +120,7 @@ Dat duurt ongeveer 15 seconden en bouwt alles in Blender op de achtergrond. De b
 | `.glb` en `.blend` opnieuw ingelezen en vergeleken | 9 van 9, geen verschil |
 | Gewrichten in Roblox tegenover Blender | 1.212 standen, grootste verschil 0,017 stud |
 | Geïnstalleerde modellen compleet: meshes, gewrichten en rollen | 9 van 9 |
-| Gewone eieren geven nog alleen Voltide | geslaagd |
+| Een basismodel alleen maakt nog geen soort: het komt niet uit een ei | geslaagd |
 
 ### In de Studio-place
 

@@ -15,32 +15,32 @@ Elke Kaiju heeft een eigen genetisch profiel, zie [Kaiju DNA](design/Kaiju-DNA/K
 | --- | --- | --- |
 | Genetica | Eén keer loten per ei, zeven zeldzaamheden, vijf categorieën, drie mutaties | Begrijpen spelers het verschil tussen zeldzaamheid en categorie? |
 | Kaiju-profiel | Toets K, toont per groeifase meer | Lezen spelers het, en op een echte telefoon? |
+| Soorten | Voltide en Mantyx, 62,5 en 37,5% van de gewone eieren | Vinden spelers een tweede soort een reden voor nog een ei? |
 | Basismodellen | Negen lichamen, 18 schetsen voor jong en Evolved | Schaalproeven S1 tot en met S7 per lichaam |
 | Reveals | Vier films per levensfase, zie [reveals](design/Reveals/REVEALS.md) | Geluid op gehoor en reactie van echte spelers |
 
 Daarna, in deze volgorde:
 
-1. `RampageConfig.Forms` per soort splitsen. Zonder dat vecht elke soort met de maten van Voltide.
-2. **FYK-17 · De eerste extra soort met vier groeifasen.** Zie de uitwerking hieronder.
-3. Een prismatische presentatie voor Titan-zeldzaamheid. Die Kaiju krijgt nu de reveal van Cosmic.
-4. Een uiterlijk voor Shadow, Radioactive, Magma, Frost en Prismatic. Zonder uiterlijk blijven die mutaties uit.
-5. De reveals aan de acht nieuwe events koppelen.
+1. **FYK-17 · De eerste extra soort met vier groeifasen.** Gebouwd en getest in Studio, zie [Mantyx](design/Kaiju-Species/MANTYX.md). Nog publiceren en op een echte telefoon bekijken.
+2. Een prismatische presentatie voor Titan-zeldzaamheid. Die Kaiju krijgt nu de reveal van Cosmic.
+3. Een uiterlijk voor Shadow, Radioactive, Magma, Frost en Prismatic. Zonder uiterlijk blijven die mutaties uit.
+4. De reveals aan de acht nieuwe events koppelen.
 
 ### FYK-17 · De eerste extra soort met vier groeifasen
 
-Status: gepland, nog niet begonnen. Eerst de [Jimmy-test](design/Jimmy-Test/JIMMY-TEST.md) van de eerste drie minuten. Daarvan zijn 1 tot en met 9 hersteld, plus de Skip-knop. Alleen punt 10 staat nog open.
+Status: gebouwd op 23 december 2026 als **Mantyx**, een Insectoid. Getest in Studio op een desktop, nog niet gepubliceerd. Maten, schaalproeven en afwijkingen staan in [Mantyx](design/Kaiju-Species/MANTYX.md). Van de [Jimmy-test](design/Jimmy-Test/JIMMY-TEST.md) staat punt 10 nog open.
 
 | Onderdeel | Inhoud |
 | --- | --- |
 | Taak | Eén van de negen [basismodellen](design/Kaiju-Base/BASE_MODELS.md) uitwerken tot een soort die spelers echt kunnen krijgen: ei, jong, Adult en Evolved |
-| Eerst kiezen | Welk archetype. Mammalian, Aquatic en Botanical worden in beweging breder of hoger dan de schaalgrens en kosten dus meer werk |
-| Afhankelijk van | Punt 1: `RampageConfig.Forms` per soort. Toestemming voor de upload van de nieuwe modellen |
+| Gekozen | Insectoid. Voor een volgende soort: Mammalian, Aquatic en Botanical worden in beweging breder of hoger dan de schaalgrens en kosten dus meer werk |
+| Nog te toetsen | Beeldsnelheid en HUD op een echte telefoon. Herkennen spelers Mantyx als een andere soort? |
 
 Klaar wanneer:
 
 - Elke fase heeft een eigen silhouet en een eigen model, gemaakt met `STAGES` en `grow` uit `tools/kaiju-base`.
 - Idle, Walk en Attack werken in de drie fasen na het ei, met echte modellen in Studio.
-- Schaalproeven S1 tot en met S7 zijn uitgevoerd voor het kleinste en het grootste lichaam.
+- Schaalproeven S1 tot en met S7 zijn uitgevoerd voor het kleinste en het grootste lichaam. Uitslag: S1, S5, S6 en S7 geslaagd, S2 alleen de poort, S3 en S4 afgekeurd op een straat van 45 breed.
 - De soort staat in het soortenregister met archetype, origins, elementen en kans. Bestaande Kaiju veranderen niet.
 - Voeren, groeien, de vier reveals en alle aanvalszones werken met de maten van deze soort zelf.
 - De modellen zijn geladen voordat ze in beeld komen. Bij de eerste keer ontbraken er kort onderdelen.

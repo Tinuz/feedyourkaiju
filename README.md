@@ -46,10 +46,10 @@ Open de place **Feed Your Kaiju** (ID `87330118156307`) en klik in de Rojo-plugi
 | `src/client` | `ReplicatedStorage.FeedYourKaijuClient` |
 | `src/shared` | `ReplicatedStorage.FeedYourKaijuShared` |
 
-In de place zelf staan ook de 3D-modellen (`ServerStorage.FacilityLowPoly`, `ServerStorage.FacilityArchipelago`, `ServerStorage.FacilityKit`, `ServerStorage.KaijuBases` en `ReplicatedStorage.FacilityArt`), de belichting en drie instellingen: `Players.CharacterAutoLoads` uit, `Workspace.StreamingTargetRadius` 384 en telefoons alleen liggend. De servergrootte staat op 4. Dat is een instelling van de place op Roblox, niet van het bestand. Zie [FACILITY.md](design/P-D04/FACILITY.md#in-de-studio-place).
+In de place zelf staan ook de 3D-modellen (`ServerStorage.FacilityLowPoly`, `ServerStorage.FacilityArchipelago`, `ServerStorage.FacilityKit`, `ServerStorage.KaijuBases`, `ReplicatedStorage.FacilityArt`, `ReplicatedStorage.VoltideForms` en `ReplicatedStorage.MantyxForms`), de belichting en drie instellingen: `Players.CharacterAutoLoads` uit, `Workspace.StreamingTargetRadius` 384 en telefoons alleen liggend. De servergrootte staat op 4. Dat is een instelling van de place op Roblox, niet van het bestand. Zie [FACILITY.md](design/P-D04/FACILITY.md#in-de-studio-place).
 
 Wijzig de scripts in deze projectmap. Bewerk de wereld en de assets in Roblox Studio. Controleer met **Play** of Output zowel `[Feed Your Kaiju] Server gestart` als `[Feed Your Kaiju] Client gestart` toont.
 
-De negen basismodellen bouw je met `sh tools/kaiju-base/run.sh`. In een Studio-playtest opent **]** het testpaneel voor DNA en basismodellen. Spelers krijgen dat paneel nooit.
+De negen basismodellen bouw je met `sh tools/kaiju-base/run.sh`. Hoe je de soort Mantyx bouwt, staat in [Mantyx](design/Kaiju-Species/MANTYX.md). In een Studio-playtest opent **]** het testpaneel voor DNA en basismodellen. Spelers krijgen dat paneel nooit.
 
 Een lokale build van de Rojo-structuur maak je met `rojo build -o /tmp/feed-your-kaiju.rbxl`. Die bevat de hierboven beschreven mappen en scripts. De wereld en assets komen uit de Studio-place.

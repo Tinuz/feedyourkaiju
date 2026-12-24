@@ -6,7 +6,7 @@ local Genes = require(script.Parent.Genes)
 local Poses = require(script.Parent.Actor).Poses
 local Camera = require(script.Parent.Camera)
 local shared = game.ReplicatedStorage:WaitForChild("FeedYourKaijuShared")
-local C = require(shared:WaitForChild("FeedingConfig"))
+local Bodies = require(script.Parent.Parent.Bodies)
 local Art = require(shared:WaitForChild("ArtTokens")).Color
 local v, cf, angles = Vector3.new, CFrame.new, CFrame.Angles
 local ramp, hit, out, mix, window, spread, rand = Ease.ramp, Ease.hit, Ease.out, Ease.mix, Ease.window, Ease.spread, Ease.rand
@@ -31,7 +31,7 @@ return function(s)
     local F, draw, light, A = s.frame, s.draw, s.light, s.avatar
     local old, new = s.actor(2, h, s.oldLook), s.actor(3, H, s.look)
     -- How large it was on the day it hatched, for one look back.
-    local birth = C.Forms[2].Height * C.Forms[2].Min
+    local birth = Bodies.height(old.kind, 2, 0)
     local baby = s.actor(2, birth, s.oldLook)
     baby.ghost(.72)
     baby.show(false)

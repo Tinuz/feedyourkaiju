@@ -24,8 +24,21 @@ folder.Parent = workspace
 -- Like the Kaiju at home: nothing is drawn or animated further off, and far away it moves less often.
 local VIEW, SMALL = 700, 260
 local SPOT, DEEP, RISE = Layout.Guard, 38, 2.6
--- Where the two legs break the surface, seen from the Titan. Two thin rings of foam widen around each of them.
+-- Where the two legs of Voltide break the surface, seen from the Titan. Two thin rings of foam widen around each of them.
 local LEGS, THIN, WIDE, SPREAD = {v(5.6, 0, .8), v(-5.6, 0, .8)}, 4.3, 7.6, 4.4
+-- Thin legs, such as the six of an insect, make small rings: one each.
+local NARROW = {Thin = .9, Wide = 3.4}
+-- The places on the legs of this body where the water stands, at size 1.
+local function legs(body)
+    if not body.Legs then return LEGS, 2, THIN, WIDE end
+    local spec, list = body.Stages[4], {}
+    for _, leg in body.Legs[spec.Model].Legs do
+        local knee, foot = v(table.unpack(leg[1])) * spec.Max, v(table.unpack(leg[2])) * spec.Max
+        local at = foot:Lerp(knee, math.clamp((Layout.Water.Lagoon - SPOT.Position.Y) / knee.Y, 0, 1))
+        table.insert(list, v(at.X, 0, at.Z))
+    end
+    return list, 1, NARROW.Thin, NARROW.Wide
+end
 
 -- text: the public Guard value of the plot, see Lineage.guard.
 local function guard(plot, text, arriving)
@@ -44,7 +57,7 @@ local function guard(plot, text, arriving)
     for _, p in actor.Rig:GetChildren() do motors[p.Name] = p:FindFirstChild("Motor") end
     local board = Instance.new("BillboardGui")
     board.Size = UDim2.fromOffset(240, 44)
-    board.StudsOffsetWorldSpace = v(0, 33 * size, 0)
+    board.StudsOffsetWorldSpace = v(0, spec.Height * body.Label * size, 0)
     board.MaxDistance = 230
     board.Adornee = actor.Rig:FindFirstChild("Chest")
     board.Parent = actor
@@ -61,12 +74,13 @@ local function guard(plot, text, arriving)
     corner.Parent = label
     pad.PaddingLeft, pad.PaddingRight = UDim.new(0, 11), UDim.new(0, 11)
     pad.Parent = label
-    label.Text = Rarity.marks(info.Rarity) .. " " .. L.name(look) .. " Titan"
+    label.Text = Rarity.marks(info.Rarity) .. " " .. L.title(look, info.Species) .. " Titan"
     label.TextColor3 = Rarity.ink(info.Rarity)
     label.Parent = board
     local rings = {}
-    for i, leg in LEGS do
-        for n = 1, 2 do
+    local feet, count, thin, wide = legs(body)
+    for i, leg in feet do
+        for n = 1, count do
             local part, foot = World.mesh(actor, "Ripple", 1)
             local at = (SPOT * cf(leg * size)).Position * v(1, 0, 1) + v(0, Layout.Water.Lagoon + .08, 0)
             table.insert(rings, {part = part, size = part.Size, at = origin * cf(at) * CFrame.Angles(0, i * 2 + n, 0) * foot, phase = n / 2 + i * .2})
@@ -88,12 +102,10 @@ local function guard(plot, text, arriving)
         local t = os.clock() - begun
         local up = arriving and smooth(t / RISE) or 1
         actor:PivotTo(origin * SPOT * cf(0, lift - DEEP * (1 - up) + .25 * math.sin(t * .8), 0))
-        for key, value in motion.pose(4, t + offset, 0, arriving and t < RISE + 1.4 and smooth((t - RISE + .9) / .6) * (1 - smooth((t - RISE - .7) / .7)) or 0) do
-            motors[key].Transform = value
-        end
+        Bodies.apply(motors, motion.pose(4, t + offset, 0, arriving and t < RISE + 1.4 and smooth((t - RISE + .9) / .6) * (1 - smooth((t - RISE - .7) / .7)) or 0), spec.Max * size)
         for _, ring in rings do
             local u = (t / SPREAD + ring.phase) % 1
-            local r = (THIN + (WIDE - THIN) * u) * size
+            local r = (thin + (wide - thin) * u) * size
             ring.part.Size = v(ring.size.X * r, ring.size.Y, ring.size.Z * r)
             ring.part.CFrame = ring.at
             ring.part.Transparency = if far > SMALL then 1 else 1 - .9 * (1 - u) * up

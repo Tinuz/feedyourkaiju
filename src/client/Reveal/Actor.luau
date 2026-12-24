@@ -36,12 +36,14 @@ function Actor.new(parent, stage, height, look, species)
     for _, part in model:GetDescendants() do
         if not part:IsA("MeshPart") then continue end
         part.CanCollide, part.CanTouch, part.CanQuery = false, false, false
-        local joint = part.Name:match("_(%a+)$")
+        local joint = part.Name:match("_(%w+)$")
         local root = rig:FindFirstChild(joint)
+        -- The films name the joints of Voltide. A joint that only another body has goes along with one of those.
+        joint = body.Regions[joint] or joint
         table.insert(items, {part = part, joint = joint, role = part:GetAttribute("Role"), color = part.Color, material = part.Material,
             root = root, size = part.Size, rest = root and root.CFrame:ToObjectSpace(part.CFrame), grown = 1, shine = part.Reflectance})
     end
-    local actor = {model = model, stage = stage, height = height, look = look, rig = rig, items = items}
+    local actor = {kind = body, model = model, stage = stage, height = height, look = look, rig = rig, items = items}
     local energy, dark, tone = {}, {}, nil
     local dirty = true
 
@@ -55,8 +57,9 @@ function Actor.new(parent, stage, height, look, species)
                 local a = p[1][key]
                 if a and p[2] ~= 0 then value *= angles((a[1] or 0) * p[2], (a[2] or 0) * p[2], (a[3] or 0) * p[2]) end
             end
-            motors[key].Transform = value
+            pose[key] = value
         end
+        Bodies.apply(motors, pose, model:GetScale())
     end
     -- Energy of one joint, or of the whole body: 0 is out, 1 is normal, 2 is white-hot.
     function actor.energy(level, joint)

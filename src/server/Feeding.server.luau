@@ -246,7 +246,7 @@ local function release(s)
     Milestones.mark(s, "FirstTitan")
     Milestones.count(s, "Titan", s.gen - 1, titan.strain .. "/" .. titan.dna.rarity)
     Facility.sync(s)
-    place.tell("Titan", {look = Lineage.look(titan.strain, Lineage.finish(titan)), rarity = titan.dna.rarity, new = new, next = s.kaiju.dna.rarity})
+    place.tell("Titan", {look = Lineage.look(titan.strain, Lineage.finish(titan)), rarity = titan.dna.rarity, new = new, next = s.kaiju.dna.rarity, species = titan.dna.species})
     Kaiju.entered(s)
 end
 
