@@ -1,6 +1,6 @@
--- Automatic checks for the base models. Copy to src/server as _Bases.luau, together with the answers Blender gives:
---   ANSWERS=src/server blender --background --factory-startup --python tools/kaiju-base/verify.py -- Reptilian ...
--- Then in Studio, Edit is enough:  print(require(game.ServerScriptService.FeedYourKaijuServer._Bases).run())
+-- Automatic checks for the base models. Nothing has to be copied into src. Blender writes the answers for all nine to a folder:
+--   ANSWERS=<folder> blender --background --factory-startup --python tools/kaiju-base/verify.py
+-- Then during a playtest:  tools/studio/studio.py checks design/Kaiju-Base/tests/Bases.luau --json <folder>
 -- place(model, clip, time) puts an anchored model in a pose without a playtest, for pictures.
 local src, shared = game.ServerScriptService.FeedYourKaijuServer, game.ReplicatedStorage.FeedYourKaijuShared
 local Bases, Clips = require(src.Kaiju.Bases), require(shared.Kaiju.Clips)
@@ -104,9 +104,14 @@ function Test.run()
     local seen = {}
     local pool = require(src.Kaiju.GenerationService).pool("Standard")
     for i = 1, 5000 do seen[Generator.roll(pool, i, 1, 1).species] = true end
-    local kinds = {}
-    for kind in seen do table.insert(kinds, kind) end
-    check("eggs still give existing species only", #kinds == 1 and kinds[1] == "Voltide", table.concat(kinds, ", "))
+    local kinds, strange = {}, 0
+    for kind in seen do
+        local species = require(shared.Kaiju.SpeciesRegistry).ById[kind]
+        if not (species and species.Enabled) then strange += 1 end
+        table.insert(kinds, kind)
+    end
+    table.sort(kinds)
+    check("eggs give enabled species only, never a base model", #kinds > 0 and strange == 0, table.concat(kinds, ", "))
 
     local folder = game.ServerStorage:FindFirstChild("KaijuBases")
     if folder then

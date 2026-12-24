@@ -1,0 +1,204 @@
+# Kennisbank
+
+Wat we al hebben uitgezocht over het maken, beoordelen en testen van Kaiju's. Lees dit vóór je begint en vul het aan als je klaar bent.
+
+**Zo houd je het bij:** schrijf alleen op wat je zelf hebt gecontroleerd en wat een volgende keer tijd scheelt. Zet het onder het onderwerp, niet als logboek. Klopt iets niet meer, verbeter dan de regel. De regels voor stijl en maat staan in [ART_DIRECTION.md](design/ART_DIRECTION.md) en [KAIJU_SCALE.md](design/KAIJU_SCALE.md). Dit bestand herhaalt ze niet.
+
+Laatst bijgewerkt: 24 december 2026.
+
+| Ik wil… | Ga naar |
+| --- | --- |
+| een Kaiju dreigend en massief maken | [Ontwerpen](#ontwerpen) |
+| een model bouwen, meten of renderen | [Blender](#blender) |
+| een nieuwe soort of vorm in het spel krijgen | [Van model naar spel](#van-model-naar-spel) |
+| Studio aansturen, uploaden of bewaren | [Studio](#studio) |
+| testen of iets past en werkt | [Testen](#testen) |
+| weten wat nog niet bewezen is | [Open punten](#open-punten) |
+
+## Ontwerpen
+
+Uit de art direction review (4,5/10), het [herontwerp van Voltide](design/Voltide/HERONTWERP.md) en dat van de [acht andere archetypen](design/Kaiju-Redesign/HERONTWERP.md). De eigenaar vindt de nieuwe Voltide veel beter: van kinderlijk monster naar woeste, gevaarlijke Kaiju. De artist heeft nog geen nieuw cijfer gegeven. Dit is dus wat de review vroeg en wat in onze beelden zichtbaar hielp, nog geen goedgekeurde standaard.
+
+**Wat een lichaam van speelgoed naar roofdier brengt**
+
+- Maak eerst de houding goed. Romp naar voren, kop laag, handen vooruit met gebogen ellebogen. Rechtop met hangende armen leest van voren als een bodybuilder, hoe goed de details ook zijn.
+- Kleine kop, brede schouders, onderarmen dikker dan bovenarmen. Bij Evolved staan de schouders boven de kop.
+- Klein oog, diep onder een pantserwenkbrauw. Tanden ongelijk van lengte, want een gelijke rij wordt een glimlach.
+- Geen los donker vlak op de neuspunt: dat wordt een hondenneus. Een snavelplaat met smalle neusgaten ernaast leest als reptiel.
+- Laat details uit het lichaam groeien: hoorn uit een kom in de schedel, klauw in het laatste kootje, plaat over een gewricht, lichtsnede langs een rib.
+
+**Evolutie is een ander lichaam, geen andere maat.** Hatchling: verzorgen. Adult: besturen. Evolved: ontzag. Geef elke fase eigen verhoudingen, houding en silhouet, op dezelfde gewrichten. Controleer dat met zwarte silhouetten op gelijke hoogte.
+
+**Geef elke soort één kenmerk dat je in zwart herkent,** en bouw de drie fases eromheen: Alien een ring met een zwevend oog, Botanical een scheve boom op één schouder, Biomechanical een half gezicht van bot en half van staal, Avian vleugels van messen. Het jong heeft er al een onhandige eerste versie van.
+
+**Wat per lichaam steeds misging**
+
+- Evolved werd een grotere Adult. Wat hielp: een andere romphouding (steigeren, rechtop, gehurkt) en iets dat opengaat, zoals dekschilden, borstdeuren of een gespleten stam.
+- Zet Adult en Evolved in zwart onder elkaar (`silhouetten.jpg`) voordat je klaar bent. In kleur leek Biomechanical in orde, in zwart was het twee keer hetzelfde lichaam. Een geheven staart, opgerichte kanonnen en een waaier van pijpen losten dat op.
+- Een vogel die rechtop gaat staan wordt weer een haan. Avian werd pas een luchtrover met de romp laag en de vleugels omhoog.
+- De energiekern zat achter de kop. Zet de kop hoger of de kern lager en kijk recht van voren.
+- Kaken of een gebit worden van voren een snor of een glimlach. Laat de punten omlaag lopen en maak ze ongelijk.
+- Dunne poten blijven het eerste dat opvalt. Bij Insectoid moesten de pols en de klauw anderhalf keer dikker.
+- Een rode kam maakt van een roofvogel weer een haan.
+- Kinderen: felgele iris oogt streng. Amber of de energiekleur werkt zachter. Een los ooglid wordt een snor of wenkbrauw.
+
+**Kleur en licht**
+
+- Donkere huid in twee tinten, pantser donkerder, klauwen grijs. Fel licht alleen in dunne aders, sneden en één kern.
+- Een heel kristalvlak in de energiekleur wordt een felle plaat, zeker van achteren, en dat is de kant die de speler ziet. Maak er een ader van die naar de punt verdwijnt.
+- Geef vlakken een rol naar richting (boven licht, onder donker). Dat geeft diepte zonder texturen.
+
+**Beoordelen**
+
+- Bekijk altijd: vier kanten, gezicht, silhouet, oud naast nieuw, alle aanvallen, de camera van de aanval en de stad op ware schaal. Fouten zaten steeds in een beeld dat nog niet bekeken was.
+- Een eigen cijfer is een schatting. Alleen de artist geeft het cijfer. Lever een blad met een lege kolom, zoals in HERONTWERP.md.
+- Leg een zwakke plek die je zelf al ziet niet als vraag bij de artist. Los hem op.
+
+## Blender
+
+Blender 5.3.1 draait zonder venster. Het staat niet in het pad:
+
+```sh
+/Applications/Blender.app/Contents/MacOS/Blender --background --factory-startup --python SCRIPT -- ARGUMENTEN
+```
+
+| Bestand | Waarvoor |
+| --- | --- |
+| [kaijukit.py](tools/kaiju-base/kaijukit.py) | Basis: gewrichten, vormen, houdingen, animaties, export |
+| [sculpt.py](tools/kaiju-species/sculpt.py) | Anatomie daarbovenop: `trunk`, `muscle`, `plate`, `channel`, `crystal`, `horn`, `claw` |
+| [anatomy.py](tools/kaiju-species/anatomy.py) | Bovenop `sculpt.py`, voor elk skelet: `limb`, `guard`, `shingles`, `carapace`, `spear`, `sail`, `core`, `pupeye`, `sides`, `warp`, `fit`, `thrift`, `moves` |
+| `<naam>kaiju.py` in [tools/kaiju-species](tools/kaiju-species/) | De acht herontworpen archetypen, elk drie lichamen op de rig en animaties van hun basismodel. Kopieer er een als begin |
+| [redesign_build.py](tools/kaiju-species/redesign_build.py) | Eén zo'n archetype naar `design/Kaiju-Redesign`: `-- Alien`. Meet alles en leest de bestanden terug |
+| [redesign_all.sh](tools/kaiju-species/redesign_all.sh) | Alle acht: bestanden, beelden en overzichten, in ongeveer zeven minuten. Eén soort: `redesign_all.sh Alien` |
+| [redesign_sheet.py](tools/kaiju-species/redesign_sheet.py) | Het beoordelingsblad met gemeten maten. Draai het na elke modelwijziging. Stopt als er al cijfers in staan |
+| [lineup.py](tools/kaiju-species/lineup.py) | Meerdere Kaiju's in één beeld, in kleur of zwart |
+| [voltide.py](tools/kaiju-species/voltide.py) | Voorbeeld van drie lichamen op één rig, met de aanvalshoudingen |
+| [voltide_build.py](tools/kaiju-species/voltide_build.py) | Bewaart `.blend`, `.glb` en `.json`, meet alles en leest de bestanden terug. Alleen voor Voltide, en het schrijft over `design/Voltide` heen |
+| [render_all.sh](tools/kaiju-species/render_all.sh) | Alle beelden voor een beoordeling tegelijk, ongeveer een halve minuut: `render_all.sh Crustacean MAP`. Werkt voor Voltide, Mantyx, de negen basismodellen en de herontwerpen (`AlienKaiju`) |
+| [shots.py](tools/kaiju-species/shots.py) | Eén van die beelden: `-- NAAM turn\|face\|shape\|poses\|looks\|raid\|city\|beside UIT.jpg [fasen]`. De herontwerpen heten hier `AlienKaiju`, `AvianKaiju` enzovoort |
+| [build.py](tools/kaiju-base/build.py) van de basismodellen | Bouwt basismodellen. Schrijft over `design/Kaiju-Base` en `src/server/Kaiju/Bases` heen |
+| [mantyx.py](tools/kaiju-species/mantyx.py) en [build.py](tools/kaiju-species/build.py) | Voorbeeld van een soort met eigen animaties |
+
+**Afspraken in de kit:** x is opzij, y omhoog, z naar de neus. Eén eenheid is één stud. Eén mesh per gewricht per kleurrol.
+
+**Handige functies in `Sculpt`**
+
+- `stance` bakt een houding in de rusthouding. Zo krijgt een fase een eigen stand zonder het spel aan te passen.
+- `fit` zet de voetzolen op de grond en maakt het model exact zo hoog. Alleen de zolen tellen, anders zweeft een model waarvan de klauwen lager hangen.
+- `thin` voegt kleuren per gewricht samen om meshes te sparen. Kies dat zelf per gewricht. Automatisch samenvoegen maakte links en rechts verschillend.
+- `twin` maakt de rechterarm het exacte spiegelbeeld van de linker.
+
+**Handige functies in `Beast` (anatomy.py)**
+
+- `with b.sides():` schrijf alleen de rechterkant (x > 0), links komt vanzelf. Laat het weg waar een lichaam scheef moet zijn.
+- `shingles` en `carapace` leggen elke plaat op de huid zelf. Leg je platen op elkaar, dan klimmen ze op tot een muur.
+- `fit` neemt hier y = 0 als grond en snijdt de zolen daar af.
+- `swivel` draait alles aan één gewricht, zoals een geheven kanon. Laat het in de aanval weer zakken via `tweak`.
+- `warp` buigt lichaam, rig en poten samen: scheef gegroeid (Botanical) of steigerend (Insectoid).
+- `thrift` kiest per gewricht welke kleuren overblijven. Meer dan ongeveer 75 meshes per lichaam? Begin bij de poten en zwepen.
+- `moves(..., tweak=...)` past een houding van het basismodel aan zonder dat model te wijzigen.
+
+**Valkuilen**
+
+- **Een `replace` in een script die niets vindt, zegt niets.** Tel eerst: `assert s.count(a) == 1`.
+- Verschuif je in Blender alleen `frame_start` van een NLA-strook, dan rekt hij uit. Zet daarna `scale` weer op 1. De teruglees-controle vond dit, het oog niet.
+- Blender crasht soms in de Metal-cache van macOS als er veel tegelijk starten. Er ontbreekt dan één beeld zonder foutmelding. `render_all.sh` probeert zo'n beeld daarom nog een keer. Crashverslagen staan in `~/Library/Logs/DiagnosticReports`.
+- Blender bewaart je thuismap in elk `.blend`-bestand, en door de compressie ziet `strings` dat niet. De bouwscripts roepen daarom `no_home()` aan voor het opslaan.
+- `render.py` zet eigen globale namen zoals `names`. Kies in een script dat het inlaadt andere namen.
+- De `sh` van macOS is oud: een `case` binnen `$( )` geeft een schrijffout.
+- Meet niet het kale model, maar de rusthouding van het spel. Die spreidt de armen 3 graden, en dat maakte Evolved 0,7 breder en dus te breed.
+- Reken met de grootste schaal: bij Evolved 1,13 × 1,03 = 1,164. Passend bij schaal 1 is maximaal 36,08 hoog en 25,77 breed.
+- Een houding die al naar voren leunt, duwt de klauwen bij bestaande aanvallen door de grond. Geef die aanval eigen hoeken (`OWN` in voltide.py) en controleer het laagste punt per gewricht.
+- Blender laat een `.blend1` achter als je over een bestand heen bewaart. Haal die weg.
+- Een open Blender-venster ververst niet als het script het bestand opnieuw schrijft. Open het bestand opnieuw, anders bewaart iemand de oude versie eroverheen.
+- **Hang een script nooit stil aan één Kaiju.** `voltide_build.py` negeerde een andere naam en schreef over de bestanden van Voltide heen. Laat een script stoppen bij een naam die het niet kent.
+- Een ander lichaam heeft geen `Head` (Crustacean), een kop zo groot als zijn romp (Aquatic) of zwaait ver buiten zijn rusthouding. Zet de camera daarom op de gemeten maat van kop en beweging, niet op de hoogte.
+- Dezelfde beelden komen tot op de byte gelijk terug. Maak dus vóór een wijziging aan een beeldscript een set, en vergelijk daarna met `cmp`.
+- Blender eindigt ook na een Python-fout met code 0. Geef `--python-exit-code 1` mee.
+- Voor een beeldbestand uit meerdere foto's is Pillow nodig: `python3 -m venv MAP && MAP/bin/pip install pillow`. `ffmpeg` en ImageMagick staan niet op deze Mac.
+
+## Van model naar spel
+
+De stappen voor een nieuwe soort staan in [Basismodellen](design/Kaiju-Base/BASE_MODELS.md#van-basismodel-naar-soort), met [Mantyx](design/Kaiju-Species/MANTYX.md) als voorbeeld. Wat daar niet vanzelf uit blijkt:
+
+- **Voltide heeft tien gewrichten:** Base, Chest, Neck, Head, Jaw, Tail, ArmL, ArmR, ClawL, ClawR. De benen horen bij Base en stappen niet. Houd namen en ouders gelijk, want `VoltideMotion` en `RiftbreakerMoves` draaien eraan. `Mouth` en `Crown` zijn extra punten die `Bodies.luau` begrijpt.
+- **Evolved heet in de code `Riftbreaker`.** Hoogtes van Voltide: 7,79, 20,96 en 35,9.
+- **Het ei blijft zoals het is.** De film van het uitkomen haalt E00 tot en met E05 bij naam uit elkaar.
+- **Het spel schildert elk lichaam over** in `src/client/Looks.luau`, per rol. De kleuren uit Blender zie je in het spel dus niet. De rij `Tide` geldt voor Voltide én Mantyx. Onbekende rollen, zoals `Iris` en `Mouth`, houden hun eigen kleur. De rol `Energy` wordt neon en dus feller dan in Blender.
+- **Een aanval of film kan stil op Voltide rekenen.** Zoek bij een nieuw lichaam naar vaste hoogtes, `Bodies.of` en `RampageConfig.Forms`.
+- **Botsstraal:** meet `Radius` aan wat op de grond staat. Volg je de romp, zoals bij Voltide, dan steken armen en staart door muren.
+- **De aanvalscamera rekent alleen met de hoogte** (`Rampage.client.luau`). Een laag, lang lichaam komt daardoor te dichtbij. In het nagebouwde beeld is Crustacean ongeveer twee keer zo breed als Voltide en valt de staart van Aquatic onder uit beeld. Bekijk `raid` vóór je er een soort van maakt. In het spel zelf is dit nog niet getest.
+- **Meshes tellen:** oude Voltide 37 tot 40 per lichaam, nieuwe 41 tot 61, Mantyx 66 tot 69. Op een telefoon is dat nog niet gemeten.
+
+## Studio
+
+Studio heeft een ingebouwde verbinding (StudioMCP). [studio.py](tools/studio/studio.py) stuurt die aan. Zonder argumenten toont het alle opdrachten.
+
+```sh
+python3 tools/studio/studio.py windows          # welke vensters staan open
+export STUDIO_ID=...                             # kies er bewust één
+python3 tools/studio/studio.py compare          # verschilt de place van de map src?
+python3 tools/studio/studio.py shot /tmp/a.jpg Edit
+```
+
+**Een eigen venster openen.** Zo blijft een venster met onbewaard werk van iemand anders met rust. Via `open -n -a RobloxStudio` kwam er geen tweede venster, rechtstreeks wel:
+
+```sh
+nohup /Applications/RobloxStudio.app/Contents/MacOS/RobloxStudio -task EditPlace -placeId 87330118156307 -universeId 10790732689 >/tmp/studio.log 2>&1 &
+```
+
+**Valkuilen**
+
+- Vergelijk eerst place en repo. Een venster dat al lang openstaat, kan een oude versie zijn. Bewaren zet die over de nieuwe heen.
+- `lua` krijgt eigen kopieën van de modules en ziet de toestand van het spel niet. Gebruik tijdens een speeltest `game`. In dezelfde speeltest zag `lua` 0 actieve profielen en `game` 1.
+- Eén opdracht tegelijk. Van twee verbindingen tegelijk krijgt er één geen antwoord. `studio.py` laat ze daarom op elkaar wachten.
+- Een opdracht mag ongeveer 50 seconden duren. Zet langer werk in een `task.spawn` en lees het resultaat later uit een `StringValue`.
+- Na elke `lua` zet Studio de camera terug. Geef de cameraplek mee aan `shot`.
+- Een kopie van een model om te fotograferen zet je tijdens een speeltest neer. Dan is hij weg na `play stop`. `compare` kijkt alleen naar scripts en ziet een achtergebleven model niet.
+- `sync` slaat `.json`-modules over. Voor nieuwe animaties: `sync --json Motion/Mantyx`.
+
+**Modellen uploaden en installeren.** Zo ging het bij Mantyx:
+
+1. Upload het `.glb` met `studio.py call open_cloud_invoke up.json`:
+   ```json
+   {"method": "POST", "endpoint": "/assets/v1/assets", "scopes": ["asset:read", "asset:write"],
+    "body": "{\"request\":{\"assetType\":\"Model\",\"displayName\":\"...\",\"description\":\"...\",\"creationContext\":{\"creator\":{\"userId\":\"<game.CreatorId>\"}}}}",
+    "files": [{"name": "fileContent", "path": "/volledig/pad/Naam.glb", "contentType": "model/gltf-binary"}]}
+   ```
+2. Vraag het nummer op met `GET /assets/v1/operations/<id>` en scope `asset:read`.
+3. Haal het binnen met `game:GetObjects("rbxassetid://<nummer>")`. Kijk of er geen scripts in zitten.
+4. Zet het klaar als `ServerStorage.SpeciesImport`, met het manifest als `StringValue`, en draai [install.luau](tools/kaiju-species/install.luau). Die vergelijkt elke mesh met het manifest.
+5. Bewaar met `studio.py save`. Dat maakt een versie en publiceert niets. Bekijk de versies met `GET /assets/v1/assets/87330118156307/versions?maxPageSize=5`.
+
+Voor Voltide past `install.luau` nog niet: dat verwacht vier fasen met de namen uit het spel. `Voltide-Kaiju.json` heeft er drie en noemt de laatste `Evolved` in plaats van `Riftbreaker`. Bewaar eerst een kopie van `ReplicatedStorage.VoltideForms`. Pas daarna ook `SizeProfile` in `SpeciesRegistry` aan, want daar staan nog de maten van de oude Voltide.
+
+## Testen
+
+- **Voortgang van spelers blijft buiten schot.** Een speeltest in Studio gebruikt een eigen opslag (`FYK_Studio_v3`). Voor een lege testsave zet je vóór de start op `workspace` het attribuut `ProgressTest` met een naam. Haal het weg vóór je bewaart.
+- **Typecontrole:** `sh tools/studio/typecheck.sh` toont alleen meldingen die nieuw zijn sinds de laatste commit. De bestaande code geeft er al 162. Een verkeerd type ziet hij alleen in bestanden met `--!strict`, en dat zijn er drie. In de rest vindt hij wel schrijffouten en onbekende namen. Lange typebeschrijvingen laat het script weg, want die zijn elke keer anders genummerd. Zo'n melding telt daardoor alleen als er een bij komt.
+- **Bestaande controles:** start een speeltest en draai `studio.py checks`. Dat doet DNA, kernlus, basis en eerste minuten. In Edit geven ze soms de uitslag van oude code. Een spelende bot staat in `design/Core-Loop/Player.luau`.
+- **Eén testbestand:** `studio.py checks BESTAND`. Het mag een lijst, tekst, functie of tabel met `run()` teruggeven. Geen antwoord telt als fout, en de opdracht eindigt dan met code 1.
+- **Basismodellen:** laat Blender eerst de juiste gewrichtsplekken uitrekenen en geef die map mee. Er hoeft niets in `src`:
+  ```sh
+  ANSWERS=MAP /Applications/Blender.app/Contents/MacOS/Blender --background --factory-startup --python tools/kaiju-base/verify.py
+  python3 tools/studio/studio.py checks design/Kaiju-Base/tests/Bases.luau --json MAP
+  ```
+- **Schaalproeven:** de baan en de besturing staan in [design/Kaiju-Species/tests](design/Kaiju-Species/tests/). De kijkrichting moet lengte 1 hebben. Een langere wordt genegeerd en dan test je iets anders dan je denkt.
+- **Vind je niets, controleer dan de meting** met een geval dat zeker raak is. `checks` gaf bij een tweede keer in dezelfde speeltest de uitslag van de eerste. Dat viel pas op met twee bestanden die elk iets anders teruggeven. Dit is hersteld.
+- **Voltide vóór en na:** leg de vechtwaarden vast vóór je gedeelde code aanpast en vergelijk ze daarna.
+
+**Bekende uitkomsten.** Een straat van 45 breed is te smal om in te keren: Mantyx raakt de gevel met 1,4 en 4,0 studs, de oude Voltide met bijna 10. Maak straten in nieuwe gebieden 54 breed of leg een draaiplek aan. Een bredere Kaiju kleiner maken mag niet.
+
+## Git en GitHub
+
+- `gh` staat in `~/.local/bin` en is ingelogd (Homebrew is er niet). PR maken: `gh pr create --base main --body-file BESTAND`. Bijwerken: `gh pr edit NUMMER --title ... --body-file BESTAND`. Lees eerst de huidige tekst met `gh pr view NUMMER --json title,body`, want iemand kan hem op GitHub hebben aangepast. Inloggen verlopen: `gh auth login --web`, en de eigenaar keurt de code goed in de browser.
+- `.gitignore` sluit `*.rbxl` uit. De modellen in de place zitten dus niet in de repo. Mergen publiceert niets.
+
+## Open punten
+
+- Oordeel van de 3D artist over de nieuwe Voltide en de acht andere archetypen. Die acht staan alleen in Blender: geen ei, profiel, aanvallen of reveals.
+- De acht herontwerpen zijn zwaarder: 55 tot 77 meshes en 8.000 tot 21.000 driehoeken per Adult of Evolved. Niet gemeten op een telefoon.
+- Mantyx heeft nog de oude stijl en is een andere Kaiju dan het nieuwe Insectoid.
+- Beelden uit het spel en S1 tot en met S7 met de nieuwe Voltide. Berekend: de grootste Evolved heeft 28,5 studs nodig vanaf het draaipunt, dus keren in een straat van 45 lukt waarschijnlijk niet.
+- Snelheid op een echte telefoon, voor Mantyx en de nieuwe Voltide.
+- Wie de rij `Tide` in `Looks.luau` aanpast, verandert ook Mantyx.
