@@ -67,7 +67,7 @@ def main(a):
     if len(a) < 4: raise SystemExit(__doc__)
     s = studio.Studio(True)
     try:
-        code = LUA.replace("STAGE", a[1]).replace("LOOK", '"%s"' % a[2]).replace("ACT", '"%s"' % a[3]).replace("ONLY", ",".join('"%s"' % x for x in a[4:]))
+        code = LUA.replace("STAGE", a[1]).replace("LOOK", '"%s"' % a[2]).replace("ACT", '("%s")' % a[3]).replace("ONLY", ",".join('"%s"' % x for x in a[4:]))
         # The loop that holds the pose must outlive this command: a script of its own.
         print(s.lua('local x=Instance.new("LocalScript") x.Name="Bench" x.Source=%s local v=Instance.new("StringValue") v.Name="Out" v.Parent=x x.Parent=game.Players.LocalPlayer.PlayerScripts '
                     'local t=os.clock() while v.Value=="" and os.clock()-t<20 do task.wait(.1) end return v.Value'
