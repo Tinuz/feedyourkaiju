@@ -4,41 +4,22 @@
 import os, sys, math
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from worldkit import *
+import kitpeople as kp
 S = Set("panic"); model = S.model
 
-# --- people: 1.7 high. Every limb has its origin in its own joint ----------------------------------------------------
-# Joints on the body: hip (.12, .74), knee .38 below, neck 1.27, shoulder (.31, 1.2), elbow .3 below.
-def head(s, skin, hair, hat=None, helmet=None, long=False):
-    s.box(-.19, 0, -.17, .19, .35, .18, skin, .05)
-    if hat or helmet: s.box(-.205, .12, -.2, .205, .33, .02, hair, .03) # the hat covers the rest
-    else: s.box(-.21, .17, -.21, .21, .41, .1, hair, .05); s.box(-.21, .31, -.2, .21, .43, .2, hair, .04)
-    if long: s.box(-.2, -.12, -.24, .2, .3, -.08, hair, .05)
-    for k in (-1, 1): s.faces([[(k * .09 - .032, .14, .186), (k * .09 + .032, .14, .186), (k * .09 + .032, .235, .186), (k * .09 - .032, .235, .186)]], "Ink")
-    if hat: s.cyl(0, 0, .32, .36, .43, .41, 8, hat); s.cyl(0, 0, .35, .56, .27, .21, 8, hat)
-    if helmet: s.cyl(0, 0, .29, .35, .33, .32, 8, helmet); s.cyl(0, 0, .34, .47, .29, .25, 8, helmet); s.cyl(0, 0, .47, .56, .25, .12, 8, helmet)
-def torso(s, top, legs, dress=False, pack=None, vest=None):
-    s.box(-.25, -.06, -.14, .25, .1, .15, legs if not dress else top, .03)
-    s.box(-.26, .04, -.15, .26, .55, .16, top, .04, taper=(.95, .9))
-    if dress: s.loft([[(-.34, -.3, -.25), (.34, -.3, -.25), (.34, -.3, .25), (-.34, -.3, .25)], [(-.25, .14, -.16), (.25, .14, -.16), (.25, .14, .17), (-.25, .14, .17)]], top)
-    if pack: s.box(-.2, .08, -.36, .2, .52, -.14, pack, .05)
-    if vest: s.box(-.275, .12, -.17, .275, .5, .18, vest, .03); s.box(-.28, .24, -.175, .28, .31, .185, "White", 0)
-def arm(s, top, skin, bare=False): s.box(-.075, -.31, -.08, .075, .06, .08, skin if bare else top, .02, taper=(1.12, 1.12))
-def fore(s, top, skin, bare=False):
-    s.box(-.065, -.2, -.07, .065, .03, .07, skin if bare else top, .015); s.box(-.07, -.33, -.075, .07, -.19, .075, skin, .02)
-def thigh(s, legs): s.box(-.1, -.4, -.11, .1, .05, .12, legs, .02)
-def shin(s, legs, shoe="Ink"): s.box(-.09, -.28, -.1, .09, .04, .1, legs, .015); s.box(-.1, -.36, -.11, .1, -.25, .2, shoe, .02)
-PEOPLE = [
-    dict(top="River", legs="Hull"), dict(top="Barn", legs="Slate", hair="ClayDeep", dress=True, long=True), dict(top="White", legs="Hull", pack="Rail"),
-    dict(top="Rail", legs="ClayDeep", skin="SkinDeep", bare=True), dict(top="Hull", legs="Hull", hair="Slate"), dict(top="Peach", legs="River", skin="SkinDeep", dress=True, long=True, bare=True),
-    dict(top="Sage", legs="ClayDeep", hat="WheatLight"), dict(top="Mint", legs="Slate"), dict(top="Coral" if "Coral" in C else "BridgeLight", legs="SkinDeep", skin="SkinDeep", bare=True, shoe="White"),
-    dict(top="SlateLight", legs="Hull", helmet="Rail", vest="Bridge"),
-]
-for i, a in enumerate(PEOPLE):
-    skin, hair, bare = a.get("skin", "Skin"), a.get("hair", "Hair"), a.get("bare", False); legs = skin if a.get("dress") else a["legs"]; n = "P%d_" % (i + 1)
-    model(n + "Head", 1)(lambda s, a=a: head(s, skin, hair, a.get("hat"), a.get("helmet"), a.get("long", False)))
-    model(n + "Torso", 1)(lambda s, a=a: torso(s, a["top"], a["legs"], a.get("dress", False), a.get("pack"), a.get("vest")))
-    model(n + "Arm", 1)(lambda s, a=a: arm(s, a["top"], skin, bare)); model(n + "Fore", 1)(lambda s, a=a: fore(s, a["top"], skin, bare))
-    model(n + "Thigh", 1)(lambda s, a=a: thigh(s, legs)); model(n + "Shin", 1)(lambda s, a=a: shin(s, legs, a.get("shoe", "Ink")))
+# --- people: 1.7 high, from the City kit. Every limb has its origin in its own joint -----------------------------------
+# Joints on the body are those of the kit's skeleton (see kitpeople): Figure.luau and Dolls.luau hold the same numbers.
+for i, a in enumerate(kp.STREET):
+    n = "P%d_" % (i + 1)
+    for limb, slim in (("Head", None), ("Torso", None), ("Arm", None), ("Fore", .45), ("Thigh", None), ("Shin", .8)):
+        def build(s, a=a, limb=limb, slim=slim):
+            kp.piece(s, a["who"], [limb], slim=slim, **kp.args(a, "table", "hair", "hairtone", "skirt", "beard"))
+            if limb == "Head": kp.headwear(s, a, .34)
+        model(n + limb, 1)(build)
+# The researchers of the island stand next to the player, so they keep every detail and the size of an avatar.
+for n, a in kp.LAB.items():
+    for part, limbs in (("Body", ["Torso", "Thigh_L", "Thigh_R", "Shin_L", "Shin_R"]), ("Head", ["Head"]), ("Arm", ["Arm", "Fore"])):
+        model(n + "_" + part, 1)(lambda s, a=a, limbs=limbs: kp.piece(s, a["who"], limbs, scale=3.1, **kp.args(a, "table", "hair", "hairtone", "beard")))
 @model("Mouth", 1)
 def _(s): s.box(-.06, -.05, -.01, .06, .06, .02, "Ink", .02)
 
@@ -118,3 +99,4 @@ split("PalmA", 1, palm("Env_PalmTree_02", 11.5, 1.25)); split("PalmB", 2, palm("
 S.export()
 for f in S.flags:
     if f.startswith("--sheet="): S.sheet(f[8:], 14)
+    if f.startswith("--people="): kp.parade(S, f[9:])

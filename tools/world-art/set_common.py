@@ -3,6 +3,7 @@
 import os, sys, math, random
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from worldkit import *
+import kitpeople as kp, kitcars as kc
 S = Set("common"); model = S.model
 
 @model("TreeOak", 1)
@@ -94,90 +95,27 @@ def _(s):
     for i in range(9): s.blob(-w + i * .85, .5, 5.2 + s.rng.random(), 1, .8, .9, pick(s.rng, "Foam", "White"))
     s.cyl(0, 10, -.3, .25, 11, 10, 11, lambda n, c: "Lagoon" if n.y > .5 else "RockLight")
 
-# --- vehicles: 4.6 long, the same car in every world ------------------------------------------
-def wheel(s, x, z, r=.42, w=.32):
-    part = bmesh.new(); n = 10
-    for rad, col, a in ((r, "Tire", w / 2), (r * .58, "Chrome", w / 2 + .03)):
-        ring = [[(x + e * a, r + math.cos(i * tau / n) * rad, z + math.sin(i * tau / n) * rad) for i in range(n)] for e in (-1, 1)]
-        s.loft(ring, col)
-    part.free()
-def car(s, body, deep, roof=None, length=4.6, width=2, taxi=False, bed=False, high=1.05):
-    L, W = length / 2, width / 2; roof = roof or body
-    s.loft([[(-W, .34, -L), (W, .34, -L), (W, .34, L), (-W, .34, L)], [(-W, .62, -L), (W, .62, -L), (W, .62, L), (-W, .62, L)], [(-W * .97, .98, -L * .985), (W * .97, .98, -L * .985), (W * .97, .92, L * .97), (-W * .97, .92, L * .97)]], lambda n, c: deep if c.y < .5 or n.y < -.5 else body)
-    front, back = (.42, -.72) if not bed else (.36, -.12)
-    y1, y2 = .94, .94 + .74 * high
-    f1, f2, b1, b2 = L * front, L * (front - .26), L * back, L * (back + (.2 if not bed else .04))
-    s.loft([[(-W * .9, y1, b1), (W * .9, y1, b1), (W * .9, y1, f1), (-W * .9, y1, f1)], [(-W * .74, y2, b2), (W * .74, y2, b2), (W * .74, y2, f2), (-W * .74, y2, f2)]], lambda n, c: roof if n.y > .8 else "Glass")
-    for k in (-1, 1):   # pillars and roof edge
-        for z1, z2 in ((f1, f2), (b1, b2), ((f1 + b1) / 2, (f2 + b2) / 2)):
-            s.loft([[(k * W * .9 - .06, y1, z1 - .07), (k * W * .9 + .06, y1, z1 - .07), (k * W * .9 + .06, y1, z1 + .07), (k * W * .9 - .06, y1, z1 + .07)], [(k * W * .74 - .06, y2, z2 - .07), (k * W * .74 + .06, y2, z2 - .07), (k * W * .74 + .06, y2, z2 + .07), (k * W * .74 - .06, y2, z2 + .07)]], roof, cap=(False, False))
-        s.panel(k * W * .62 - .2, .62, k * W * .62 + .2, .82, .04, "WheatLight", z=L - .01)
-        with s.at(turn=180): s.panel(k * W * .66 - .2, .62, k * W * .66 + .2, .82, .04, "Danger", z=L - .01)
-    s.box(-W * .74, y2 - .04, b2, W * .74, y2 + .06, f2, roof, 0)
-    for z in (-L, L): s.box(-W * .98, .34, z - .1, W * .98, .54, z + .1, "Chrome" if not bed else "Hull", .04)
-    s.faces([[(-W * .36, .6, L + .02), (W * .36, .6, L + .02), (W * .36, .82, L + .02), (-W * .36, .82, L + .02)]], "Hull")
-    if bed:
-        s.box(-W * .82, .985, -L * .94, W * .82, 1.0, b1 - .06, "Shadow", 0)
-        for k in (-1, 1): s.box(k * W * .93 - .08, .9, -L * .97, k * W * .93 + .08, 1.28, b1, body, 0)
-        s.box(-W * .97, .9, -L * .985, W * .97, 1.28, -L * .94, body, 0)
-    if taxi: s.box(-.42, y2 + .06, (b2 + f2) / 2 - .16, .42, y2 + .34, (b2 + f2) / 2 + .16, "White", .05); s.faces([[(k * W * 1.005, .66, L * .5), (k * W * 1.005, .66, -L * .5), (k * W * 1.005, .78, -L * .5), (k * W * 1.005, .78, L * .5)] for k in (1,)], "Ink", (1, 0, 0)); s.faces([[(-W * 1.005, .66, L * .5), (-W * 1.005, .66, -L * .5), (-W * 1.005, .78, -L * .5), (-W * 1.005, .78, L * .5)]], "Ink", (-1, 0, 0))
-    for k in (-1, 1):
-        for z in (-L * .62, L * .62): wheel(s, k * W * .9, z, .43 if not bed else .5)
-@model("CarWhite", 31)
-def _(s): car(s, "White", "Rim")
-@model("CarBlue", 32)
-def _(s): car(s, "River", "Hull")
-@model("CarRed", 33)
-def _(s): car(s, "Barn", "BarnDark")
-@model("CarGreen", 34)
-def _(s): car(s, "Sage", "SageDeep", "Porch")
-@model("Taxi", 35)
-def _(s): car(s, "Rail", "RailDeep", taxi=True)
-@model("Pickup", 36)
-def _(s): car(s, "Rail", "Hull", length=5, width=2.1, bed=True, high=1.12)
-def box_truck(s, cab, load, length, stripe=None):
-    L = length / 2
-    s.box(-1.05, .5, -L, 1.05, .8, L, "Hull", 0)
-    s.loft([[(-1.1, .55, L - 2.2), (1.1, .55, L - 2.2), (1.1, .55, L), (-1.1, .55, L)], [(-1.1, 1.5, L - 2.2), (1.1, 1.5, L - 2.2), (1.1, 1.5, L), (-1.1, 1.5, L)], [(-1, 2.6, L - 2.2), (1, 2.6, L - 2.2), (1, 2.6, L - .7), (-1, 2.6, L - .7)]], lambda n, c: "Glass" if c.y > 1.5 and abs(n.y) < .7 and n.z > -.5 else cab)
-    s.box(-1.2, .85, -L, 1.2, 3.5, L - 2.4, load, .1)
-    if stripe: s.box(-1.23, 1.5, -L + .4, 1.23, 2, L - 2.9, stripe, 0)
-    for k in (-1, 1):
-        for z in (-L + 1.3, L - 1.1): wheel(s, k * 1, z, .55, .4)
-        s.panel(k * .75 - .2, .75, k * .75 + .2, 1, .04, "WheatLight", z=L)
-@model("Van", 37)
-def _(s): box_truck(s, "White", "White", 6.4, "Peach")
-@model("Truck", 38)
-def _(s): box_truck(s, "River", "Ceramic", 10, "River")
-@model("Bus", 39)
-def _(s):
-    L = 5.2
-    s.loft([[(-1.25, .45, -L), (1.25, .45, -L), (1.25, .45, L), (-1.25, .45, L)], [(-1.25, 3, -L), (1.25, 3, -L), (1.25, 3, L), (-1.25, 3, L)], [(-1.05, 3.25, -L + .15), (1.05, 3.25, -L + .15), (1.05, 3.25, L - .15), (-1.05, 3.25, L - .15)]], "Ceramic")
-    s.box(-1.28, .5, -L - .03, 1.28, .95, L + .03, "Hull", 0); s.box(-1.29, .95, -L - .04, 1.29, 1.2, L + .04, "Rail", 0)
-    for t in (90, -90):
-        with s.at(turn=t):
-            for i in range(6): s.window(-L + 1.2 + i * 1.56, 1.5, 1.35, 1.15, "GlassDeep", None, None, None, 0, z=1.26, d=.02)
-    s.window(0, 1.3, 2.1, 1.35, "Glass", None, None, None, 0, z=L, d=.02); s.panel(-.8, 2.72, .8, 3, .06, "Build", z=L)
-    with s.at(turn=180): s.window(0, 1.6, 1.9, 1, "GlassDeep", None, None, None, 0, z=L, d=.02)
-    s.box(-.8, 3.2, -2.6, .8, 3.5, -.6, "PavementDeep", .08); s.box(-.7, 3.2, .8, .7, 3.42, 2.4, "PavementDeep", .08)
-    for k in (-1, 1):
-        s.panel(k * .85 - .18, .68, k * .85 + .18, .88, .05, "WheatLight", z=L + .03)
-        for z in (-3.2, 3.3): wheel(s, k * 1.12, z, .55, .36)
+# --- vehicles from the Synty kits: about 4.7 long, the same car in every world ---------------------------------------
+CARS = {
+    "CarWhite": dict(file="Car_Medium_01", length=4.7, body="White", deep="Rim"), "CarBlue": dict(file="Car_Medium_01", length=4.7, body="River", deep="Hull"),
+    "CarRed": dict(file="Muscle_01", length=4.8, body="Barn", deep="BarnDark", wheels=.84, slim=.5, cut=1.62), "CarGreen": dict(file="Van_01", length=4.6, body="Sage", roof="Porch", deep="SageDeep"),
+    "Taxi": dict(file="Car_Medium_01", length=4.7, body="Rail", deep="Hull"), "Pickup": dict(file="Pickup_Small_01", length=4.9, body="Rail", deep="Hull"),
+    "Van": dict(file="IceCream_01", length=5.6, body="White", deep="Peach", leave=("Top_",), fill=((-1, .8, -2.4, 1, 2.6, 1.6),)),
+    "Truck": dict(file="BigRig_01", length=9.6, body="River", slim=.6, more=(("BigRig_DumpTray_01", (-8.3, 0, 0), "Ceramic"),)),
+    "Bus": dict(file="Prison_Bus_01", length=9.6, body="Rail", deep="Hull", roof="Ceramic", slim=.7, fill=((-1.36, 1, -3.7, 1.36, 3.3, 2.3),)),
+}
+for i, (name, a) in enumerate(CARS.items()):
+    def build(s, name=name, a=a):
+        kc.vehicle(s, **a)
+        if name == "Taxi": s.box(-.42, 1.84, -.62, .42, 2.12, -.3, "White", .05)
+    model(name, 31 + i)(build)
 
-# --- people: 1.7 high ----------------------------------------------------------------------------
-def person(s, top, legs, skin="Skin", hair="Hair", hat=None, pack=None, dress=False, bag=None, small=1):
-    with s.at(scale=small):
-        for k in (-1, 1):
-            s.box(k * .13 - .1, 0, -.1, k * .13 + .1, .72, .12, legs, 0); s.box(k * .13 - .1, 0, -.1, k * .13 + .1, .1, .2, "Ink", 0)
-            with s.at(k * .34, 1.22, 0, 0, 1, 0): s.box(-.075, -.52, -.08, .075, .04, .09, top, 0, taper=(1.15, 1.15)); s.box(-.07, -.64, -.07, .07, -.52, .08, skin, 0)
-        s.box(-.26, .7, -.15, .26, 1.27, .16, top, .04, taper=(.95, .9))
-        if dress: s.loft([[(-.36, .42, -.26), (.36, .42, -.26), (.36, .42, .26), (-.36, .42, .26)], [(-.25, .86, -.16), (.25, .86, -.16), (.25, .86, .17), (-.25, .86, .17)]], top)
-        s.box(-.19, 1.27, -.17, .19, 1.62, .18, skin, .05); s.box(-.21, 1.44, -.21, .21, 1.68, .1, hair, .05); s.box(-.21, 1.58, -.2, .21, 1.7, .2, hair, .04)
-        for k in (-1, 1): s.faces([[(k * .09 - .03, 1.42, .19), (k * .09 + .03, 1.42, .19), (k * .09 + .03, 1.5, .19), (k * .09 - .03, 1.5, .19)]], "Ink")
-        if hat: s.cyl(0, 0, 1.62, 1.66, .36, .36, 8, hat); s.cyl(0, 0, 1.64, 1.84, .22, .18, 8, hat)
-        if pack: s.box(-.2, .8, -.36, .2, 1.24, -.14, pack, .05)
-        if bag: s.box(.34, .3, -.16, .46, .58, .18, bag, 0)
-for i, a in enumerate((dict(top="River", legs="Hull"), dict(top="Barn", legs="Slate", hair="ClayDeep", dress=True), dict(top="White", legs="Hull", pack="Rail"), dict(top="Rail", legs="ClayDeep", skin="SkinDeep"), dict(top="Hull", legs="Hull", bag="ClayDeep"), dict(top="Peach", legs="River", skin="SkinDeep", dress=True), dict(top="Sage", legs="ClayDeep", hat="WheatLight"), dict(top="Mint", legs="Slate", small=.72))):
-    model("Person%d" % (i + 1), 40 + i)(lambda s, a=a: person(s, **a))
+# --- people from the City kit: 1.7 high, arms at their sides. In an attack the loose-limbed ones take over -----------
+for i, a in enumerate((*kp.STREET[:7], kp.STREET[7])):
+    def build(s, a=a, small=.72 if i == 7 else 1):
+        kp.piece(s, a["who"], ["Torso", "Head", "Arm_L", "Arm_R", "Fore_L", "Fore_R", "Thigh_L", "Thigh_R", "Shin_L", "Shin_R"], pivot="Root", scale=small, **kp.args(a, "table", "hair", "hairtone", "skirt", "beard"))
+        with s.at(0, 1.376 * small, -.023 * small, scale=small): kp.headwear(s, a, .34)
+    model("Person%d" % (i + 1), 40 + i)(build)
 
 # --- street furniture ----------------------------------------------------------------------------
 @model("Lamp", 51)
