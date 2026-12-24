@@ -8,6 +8,8 @@ local angles = CFrame.Angles
 local black = Color3.new()
 local white = Color3.new(1, 1, 1)
 local Actor = {}
+-- The parts of a body as the films name them.
+local regions = {"Base", "Tail", "Chest", "Neck", "Head", "Jaw", "ArmL", "ArmR", "ClawL", "ClawR"}
 
 -- Extra angles on top of the ordinary motion, per joint. Positive x bends forward and down.
 Actor.Poses = {
@@ -51,7 +53,12 @@ function Actor.new(parent, stage, height, look, species)
     -- poses: {{pose, how much}, ...} on top of breathing at moment `time`.
     function actor.pose(time, poses, charge, stiff)
         local pose = motion.pose(stage, time, charge or 0, 0)
+        -- A body with joints of its own: its clip comes to rest here, the poses of the film go on top.
+        if stiff and pose.Base then
+            for key, value in pose.Base do pose.Base[key] = CFrame.identity:Lerp(value, 1 - stiff) end
+        end
         for key, value in pose do
+            if typeof(value) ~= "CFrame" then continue end
             if stiff then value = CFrame.identity:Lerp(value, 1 - stiff) end
             for _, p in poses or {} do
                 local a = p[1][key]
@@ -67,13 +74,13 @@ function Actor.new(parent, stage, height, look, species)
             if energy[joint] ~= level then energy[joint] = level dirty = true end
         else
             for name in motors do actor.energy(level, name) end
-            actor.energy(level, "Base")
+            for _, name in regions do actor.energy(level, name) end
         end
     end
     -- Darkens the body: 1 leaves only an outline and the energy. color: into stone or light instead of black.
     -- joints: only these, so a change can climb up the body.
     function actor.body(k, color, joints)
-        for _, joint in joints or {"Base", "Tail", "Chest", "Neck", "Head", "Jaw", "ArmL", "ArmR", "ClawL", "ClawR"} do
+        for _, joint in joints or regions do
             if dark[joint] ~= k or tone ~= color then dark[joint], tone, dirty = k, color, true end
         end
     end
@@ -132,7 +139,7 @@ function Actor.new(parent, stage, height, look, species)
             end
             if not far or point:Dot(way) > far then best, far = point, point:Dot(way) end
         end
-        return best
+        return best or rig[joint].Position
     end
     function actor.only(names)
         for _, item in items do

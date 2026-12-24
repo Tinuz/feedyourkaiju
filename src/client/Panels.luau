@@ -244,7 +244,7 @@ return function(send, choose)
             local top = entry and entry.list[1]
             local guards = false
             for _, one in entry and entry.list or {} do guards = guards or one.id == guard end
-            cell.button.BackgroundColor3 = if top then Looks.plate(top.look) else Art.Shadow
+            cell.button.BackgroundColor3 = if top then Looks.plate(top.look, top.sp) else Art.Shadow
             cell.button.Text = if not entry then "?" elseif guards then "×" .. entry.n .. "\n♦" else "×" .. entry.n
             local plate = cell.button.BackgroundColor3
             cell.button.TextColor3 = if not entry then Art.Steel elseif plate.R * .3 + plate.G * .6 + plate.B * .1 > .55 then ink else Color3.new(1, 1, 1)

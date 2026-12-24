@@ -69,6 +69,41 @@ local moves = {
     },
 }
 
+-- The redesigned Adult and Evolved carry their claws lower and further forward than the first Riftbreaker, for which the
+-- angles above were made. With these on top their claws strike the ground and do not sink into it. In degrees, from the
+-- frame of the blow on; measured in tools/kaiju-species/voltide.py.
+local less = {
+    [3] = {["Quake Slam"] = {Chest = -7}},
+    [4] = {
+        ["Claw Rift"] = {Chest = -12, Neck = 8, ArmL = -22, ClawL = -11},
+        ["Quake Slam"] = {Chest = -28, Neck = 2, Head = 1, ArmL = 10, ArmR = 2, ClawL = -4, ClawR = -4},
+        ["Stormbreuk"] = {Chest = -12, Neck = -10, ArmL = -20, ArmR = -20, ClawL = -7, ClawR = -7},
+    },
+}
+local stages = {}
+-- The moves of one growth stage, in the same order.
+local function of(stage)
+    if not less[stage] then return moves end
+    if stages[stage] then return stages[stage] end
+    local list = {}
+    for i, move in moves do
+        local own, change = table.clone(move), less[stage][move.name]
+        if change then
+            own.frames = {}
+            for n, key in move.frames do
+                local joints = table.clone(key[2])
+                if key[1] >= move.impact then
+                    for joint, pitch in change do joints[joint] = pose(pitch) * joints[joint] end
+                end
+                own.frames[n] = {key[1], joints}
+            end
+        end
+        list[i] = own
+    end
+    stages[stage] = list
+    return list
+end
+
 local function apply(move, motors, time)
     local previousTime, previous = 0, {}
     local nextTime, target = move.duration, {}
@@ -87,4 +122,4 @@ local function apply(move, motors, time)
     end
 end
 
-return { moves = moves, apply = apply }
+return { moves = moves, apply = apply, of = of }

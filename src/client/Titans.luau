@@ -37,7 +37,8 @@ local function legs(body)
         local at = foot:Lerp(knee, math.clamp((Layout.Water.Lagoon - SPOT.Position.Y) / knee.Y, 0, 1))
         table.insert(list, v(at.X, 0, at.Z))
     end
-    return list, 1, NARROW.Thin, NARROW.Wide
+    local ring = body.Ring or {NARROW.Thin, NARROW.Wide}
+    return list, 1, ring[1], ring[2]
 end
 
 -- text: the public Guard value of the plot, see Lineage.guard.

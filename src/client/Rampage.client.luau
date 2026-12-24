@@ -83,7 +83,7 @@ local function start(id,index,scale,hp,key,look,threat,species)
     local joints={}
     for _,p in actor.Rig:GetChildren() do joints[p.Name]=p:FindFirstChild("Motor") end
     s={key=key,zone=require(storage.FeedYourKaijuShared.Zones)[key],tile=base,dead=0,id=id,index=index,form=f,world=world,actor=actor,joints=joints,pos=C.Start,target=C.Start,yaw=0,
-        threat=threat or 1,rules=Threat.rules(threat or 1),energy=Looks.energy(look),
+        threat=threat or 1,rules=Threat.rules(threat or 1),energy=Looks.energy(look,species),
         angle=0,orbit=0,pitch=C.Pitch,zoom=C.Zoom,stride=0,walk=0,metres=0,last=0,dir=Vector3.zero,cool={}}
     village(s)
     battle.start(s)
@@ -204,7 +204,7 @@ Run.PreSimulation:Connect(function(dt)
     local strike
     if s.attack then
         local def=C.Attacks[s.attack.index]
-        local anim=moves.moves[def.Move]
+        local anim=moves.of(s.index+2)[def.Move]
         local t=workspace:GetServerTimeNow()-s.attack.start
         if t>=def.Duration then
             s.attack=nil
@@ -221,7 +221,7 @@ Run.PreSimulation:Connect(function(dt)
     battle.flinch(s,pose)
     -- A heavy blow stops the body for an instant. The round itself goes on.
     if not held then Bodies.apply(s.joints,pose,s.form.Scale) end
-    if strike and not held then moves.apply(moves.moves[C.Attacks[s.attack.index].Move],s.joints,strike) end
+    if strike and not held then moves.apply(moves.of(s.index+2)[C.Attacks[s.attack.index].Move],s.joints,strike) end
     debris.step(s,dt)
     s.actor:PivotTo(CFrame.new(C.Origin+s.pos+battle.place(s)+v(0,h*.014*math.abs(shift),0))*rot(0,math.pi-s.yaw,.047*shift))
 end)
@@ -255,7 +255,8 @@ Run:BindToRenderStep("PilotCamera",Enum.RenderPriority.Camera.Value+5,function(d
             s.dir=dir
         end
     end
-    local h=s.form.Height
+    -- A long, low body is shown from as far as a taller one, or it would fill the picture.
+    local h=s.form.View
     local focus=C.Origin+s.pos+v(0,h*.42,0)+forward*h*.33
     local eye=focus+(Vector3.yAxis*math.sin(s.pitch)-forward*math.cos(s.pitch))*h*s.zoom
     cam.CFrame=CFrame.lookAt(eye+right*h*.66,focus+right*h*.29)

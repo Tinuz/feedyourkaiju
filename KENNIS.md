@@ -243,7 +243,19 @@ nohup /Applications/RobloxStudio.app/Contents/MacOS/RobloxStudio -task EditPlace
 4. Zet het klaar als `ServerStorage.SpeciesImport`, met het manifest als `StringValue`, en draai [install.luau](tools/kaiju-species/install.luau). Die vergelijkt elke mesh met het manifest.
 5. Bewaar met `studio.py save`. Dat maakt een versie en publiceert niets. Bekijk de versies met `GET /assets/v1/assets/87330118156307/versions?maxPageSize=5`.
 
-Voor Voltide past `install.luau` nog niet: dat verwacht vier fasen met de namen uit het spel. `Voltide-Kaiju.json` heeft er drie en noemt de laatste `Evolved` in plaats van `Riftbreaker`. Bewaar eerst een kopie van `ReplicatedStorage.VoltideForms`. Pas daarna ook `SizeProfile` in `SpeciesRegistry` aan, want daar staan nog de maten van de oude Voltide.
+**De nieuwe modellen staan klaar in de place, maar het spel gebruikt ze nog niet.** Ze staan sinds versie 31 in `ServerStorage.KaijuNew`: `VoltideForms` (het herontwerp) en acht mappen met werknamen, zoals `BasalgorForms`. Het attribuut `Archetype` op elk model zegt welk archetype het is. Elke map heeft vier fasen; het ei is een kopie van dat van Voltide. `ReplicatedStorage.VoltideForms` is nog de oude Voltide.
+
+- **Onzichtbare punten in `Rig`:** elk nieuw model heeft `Mouth` en `Crown`. Gewrichten van Voltide die een lichaam mist, zoals `Head` bij de krab, staan er als los punt bij, omdat de films en het voeren ernaar vragen. Zo'n punt heeft geen `Motor`.
+- **Bij het koppelen van de nieuwe Voltide:** pas `SizeProfile` in `SpeciesRegistry` aan (35,9 × 24,88 × 45,27). Met de oude aanvalshoeken zakken de klauwen van de Evolved door de grond; de goede hoeken staan in `Voltide-Kaiju.json`.
+- **De code om ze te koppelen is geschreven, maar nog nooit in het spel getest.** Alleen de types en de maten van de aanvallen in Blender zijn gecontroleerd. Films, voeren, aanvallen, de 52 controles en de schaalproeven S1 tot en met S7 moeten nog.
+  - `src/client/BeastMotion.luau` beweegt alle acht en vertaalt de gewrichten van Voltide naar die van hen (`Map`). `Bodies.apply` voegt dat samen.
+  - `Looks.luau` geeft elke soort eigen kleuren, via het attribuut `Species` op het model. `RiftbreakerMoves.of(stage)` heeft de hoeken voor de nieuwe Voltide.
+  - Rijen staan in `SpeciesRegistry` en `RampageConfig.Forms`. Zonder rij in `RampageConfig.Forms` vecht een soort ongemerkt als Voltide. `View` is de hoogte waar de camera van uitgaat, voor lange, lage lichamen.
+  - Kansen in een gewoon ei: Voltide 100, elke andere soort 60. Dat is een voorstel. Een soort zonder modellen in `ReplicatedStorage` komt niet uit een ei.
+- **Modellen koppelen:** verplaats de mappen uit `ServerStorage.KaijuNew` naar `ReplicatedStorage`, en bewaar eerst een kopie van de oude `VoltideForms`. Doe dat samen met deze code: de nieuwe hoeken en maten horen bij het nieuwe model. `install.py` doet hetzelfde vanaf de uploads, maar heeft `assets/upload/kaiju/assets.json` nodig, en die staat niet in Git.
+- **Aanvallen aanpassen:** wijzig `tools/kaiju-species/strikes.py` en draai `game_build.py -- <Archetype>` in Blender. Met een `.jpg` erachter maakt het alleen een plaatje van alle aanvallen.
+- **`bench.py`** zet in een speeltest alle soorten naast elkaar. Ook dat script is nog niet gelukt gedraaid.
+- **Studio onthoudt in Edit wat een module de eerste keer gaf.** Wil je een gewijzigde module lezen, kloon hem dan naast het origineel en `require` de kloon.
 
 ## Testen
 
