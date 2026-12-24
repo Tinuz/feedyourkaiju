@@ -65,6 +65,19 @@ Daarna, in deze volgorde:
 3. Nieuwe inhoud. In simulatie zijn 24 van de 28 vakjes in het Titan Log vol na 94 uur en gaat het daarna traag. Eerst Harborfields in de nieuwe stijl, dan een extra soort of derde gebied.
 4. Samen spelen: een gezamenlijke aanval of Titans van vrienden bekijken.
 
+## Aanvalswerelden
+
+Dorp, stadje, kuststad, havenstad en metropool zijn gebouwd in `worlds/KaijuWorlds.rbxl`, zie [aanvalswerelden](design/Attack-Worlds/ATTACK_WORLDS.md). De game gebruikt ze nog niet. Met de knop ATTACK val je ze aan met Voltide: vluchtende mensen, ragdolls, botsend verkeer, instortende gebouwen en wind.
+
+Daarna, in deze volgorde:
+
+1. Schaalproeven S1 tot en met S7 met echte Kaiju-modellen, ook met draaien en aanvallen.
+2. Harborfields in de game zetten: verdedigers, waarschuwingen, buit en uitgang op de nieuwe kaart. Koppel daar de paniek aan de bestaande aanvallen, zie *Aanval en paniek*.
+3. Beeldsnelheid van een aanval op een echte goedkope telefoon.
+4. Schild, generator, sluitende winkels en stilvallende trein en kraan uit *Reactie en speelruimte*.
+5. Willow Creek, daarna de drie steden.
+6. Gloeiende ramen en lampen voor Willow Creek in de avond.
+
 ## P-D04 · Progressieve Research Facility
 
 | Onderdeel | Prototype | Volgende toets |
@@ -73,7 +86,7 @@ Daarna, in deze volgorde:
 | Low-poly eiland | Eigen eiland per speler volgens ART_DIRECTION.md, vier kusten | Vijfsecondentest uit hoofdstuk 28 met iemand die het spel niet kent |
 | Levende archipel | Vulkaan, eilanden, verre stad, boot, drone, vogels en geluid, één keer rond alle eilanden | 30 fps op een echte telefoon |
 | Verre stad | Skyline met één spits | Dezelfde torenvorm in de latere metropool |
-| Aanvalsgebieden in dezelfde stijl | Alleen noppen weg en zee aangepast | Harborfields als eerste uitwerken (hoofdstuk 15) |
+| Aanvalsgebieden in dezelfde stijl | In de game alleen noppen weg en zee aangepast. Vijf nieuwe werelden staan klaar in een eigen place | Harborfields als eerste in de game zetten, zie [aanvalswerelden](#aanvalswerelden) |
 | Stuk tussen veld III en Evolved | Kraan bij het Loot Intake op 1.400 XP | Of deze acht minuten nog te lang voelen |
 | Eerste minuut | Spawn bij het ei, eerste hap bij het nest na 13 s, pijlen tot de eerste upgrade, gestalte van de volwassen Voltide bij het voerdek | Stille test met iemand die het spel niet kent |
 | Upgrades vóór gevecht | Turbo Press (100 RC), daarna Bulk Storage (200 RC) | Tijd tot de eerste aankoop bij echte spelers |
