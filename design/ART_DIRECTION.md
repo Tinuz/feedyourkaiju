@@ -285,6 +285,9 @@ Laat het oog eerst op de hand reageren. Draai daarna nek en bek naar het voer. L
 
 > **Modelbesluit Voltide, 23 december 2026**  
 > Na de art direction review krijgt Voltide per groeifase een eigen lichaam, op dezelfde tien gewrichten. Het ontwerp staat in [HERONTWERP.md](Voltide/HERONTWERP.md). Tot de 3D artist het goedkeurt en het is geïnstalleerd, blijven de vormen in VoltideForms leidend in het spel.
+>
+> **Modelvoorstel andere archetypen, 24 december 2026**  
+> De acht andere archetypen hebben op dezelfde manier drie eigen lichamen per soort gekregen. Het ontwerp staat in [HERONTWERP.md](Kaiju-Redesign/HERONTWERP.md). Tot de 3D artist het goedkeurt, is dit een voorstel. De basismodellen en Mantyx blijven zoals ze zijn.
 
 ## 13. Voltide & voeding · Vier momenten met een eigen ritme
 

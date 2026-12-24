@@ -1,6 +1,6 @@
 # Voltide · herontwerp als kwaliteitsreferentie
 
-Dit herontwerp is het antwoord op de art direction review (totaal 4,5/10, streefcijfer 8/10). Alleen Voltide is aangepast. De andere acht archetypen wachten op het oordeel over deze.
+Dit herontwerp is het antwoord op de art direction review (totaal 4,5/10, streefcijfer 8/10). Alleen Voltide is aangepast. De acht andere archetypen zijn daarna op dezelfde manier herontworpen, zie [hun beoordelingsblad](../Kaiju-Redesign/HERONTWERP.md).
 
 **Status:** klaar om te beoordelen in Blender. Nog niet in het spel. De 3D artist heeft deze versie nog niet beoordeeld.
 

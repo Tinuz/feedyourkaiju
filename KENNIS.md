@@ -17,7 +17,7 @@ Laatst bijgewerkt: 24 december 2026.
 
 ## Ontwerpen
 
-Uit de art direction review (4,5/10) en het [herontwerp van Voltide](design/Voltide/HERONTWERP.md). De artist heeft dat herontwerp nog niet beoordeeld. Dit is dus wat de review vroeg en wat in onze beelden zichtbaar hielp, nog geen goedgekeurde standaard.
+Uit de art direction review (4,5/10), het [herontwerp van Voltide](design/Voltide/HERONTWERP.md) en dat van de [acht andere archetypen](design/Kaiju-Redesign/HERONTWERP.md). De eigenaar vindt de nieuwe Voltide veel beter: van kinderlijk monster naar woeste, gevaarlijke Kaiju. De artist heeft nog geen nieuw cijfer gegeven. Dit is dus wat de review vroeg en wat in onze beelden zichtbaar hielp, nog geen goedgekeurde standaard.
 
 **Wat een lichaam van speelgoed naar roofdier brengt**
 
@@ -28,6 +28,19 @@ Uit de art direction review (4,5/10) en het [herontwerp van Voltide](design/Volt
 - Laat details uit het lichaam groeien: hoorn uit een kom in de schedel, klauw in het laatste kootje, plaat over een gewricht, lichtsnede langs een rib.
 
 **Evolutie is een ander lichaam, geen andere maat.** Hatchling: verzorgen. Adult: besturen. Evolved: ontzag. Geef elke fase eigen verhoudingen, houding en silhouet, op dezelfde gewrichten. Controleer dat met zwarte silhouetten op gelijke hoogte.
+
+**Geef elke soort één kenmerk dat je in zwart herkent,** en bouw de drie fases eromheen: Alien een ring met een zwevend oog, Botanical een scheve boom op één schouder, Biomechanical een half gezicht van bot en half van staal, Avian vleugels van messen. Het jong heeft er al een onhandige eerste versie van.
+
+**Wat per lichaam steeds misging**
+
+- Evolved werd een grotere Adult. Wat hielp: een andere romphouding (steigeren, rechtop, gehurkt) en iets dat opengaat, zoals dekschilden, borstdeuren of een gespleten stam.
+- Zet Adult en Evolved in zwart onder elkaar (`silhouetten.jpg`) voordat je klaar bent. In kleur leek Biomechanical in orde, in zwart was het twee keer hetzelfde lichaam. Een geheven staart, opgerichte kanonnen en een waaier van pijpen losten dat op.
+- Een vogel die rechtop gaat staan wordt weer een haan. Avian werd pas een luchtrover met de romp laag en de vleugels omhoog.
+- De energiekern zat achter de kop. Zet de kop hoger of de kern lager en kijk recht van voren.
+- Kaken of een gebit worden van voren een snor of een glimlach. Laat de punten omlaag lopen en maak ze ongelijk.
+- Dunne poten blijven het eerste dat opvalt. Bij Insectoid moesten de pols en de klauw anderhalf keer dikker.
+- Een rode kam maakt van een roofvogel weer een haan.
+- Kinderen: felgele iris oogt streng. Amber of de energiekleur werkt zachter. Een los ooglid wordt een snor of wenkbrauw.
 
 **Kleur en licht**
 
@@ -53,6 +66,12 @@ Blender 5.3.1 draait zonder venster. Het staat niet in het pad:
 | --- | --- |
 | [kaijukit.py](tools/kaiju-base/kaijukit.py) | Basis: gewrichten, vormen, houdingen, animaties, export |
 | [sculpt.py](tools/kaiju-species/sculpt.py) | Anatomie daarbovenop: `trunk`, `muscle`, `plate`, `channel`, `crystal`, `horn`, `claw` |
+| [anatomy.py](tools/kaiju-species/anatomy.py) | Bovenop `sculpt.py`, voor elk skelet: `limb`, `guard`, `shingles`, `carapace`, `spear`, `sail`, `core`, `pupeye`, `sides`, `warp`, `fit`, `thrift`, `moves` |
+| `<naam>kaiju.py` in [tools/kaiju-species](tools/kaiju-species/) | De acht herontworpen archetypen, elk drie lichamen op de rig en animaties van hun basismodel. Kopieer er een als begin |
+| [redesign_build.py](tools/kaiju-species/redesign_build.py) | Eén zo'n archetype naar `design/Kaiju-Redesign`: `-- Alien`. Meet alles en leest de bestanden terug |
+| [redesign_all.sh](tools/kaiju-species/redesign_all.sh) | Alle acht: bestanden, beelden en overzichten, in ongeveer zeven minuten. Eén soort: `redesign_all.sh Alien` |
+| [redesign_sheet.py](tools/kaiju-species/redesign_sheet.py) | Het beoordelingsblad met gemeten maten. Draai het na elke modelwijziging. Stopt als er al cijfers in staan |
+| [lineup.py](tools/kaiju-species/lineup.py) | Meerdere Kaiju's in één beeld, in kleur of zwart |
 | [voltide.py](tools/kaiju-species/voltide.py) | Voorbeeld van drie lichamen op één rig, met de aanvalshoudingen |
 | [voltide_build.py](tools/kaiju-species/voltide_build.py) | Bewaart `.blend`, `.glb` en `.json`, meet alles en leest de bestanden terug. Alleen voor Voltide, en het schrijft over `design/Voltide` heen |
 | [render_all.sh](tools/kaiju-species/render_all.sh) | Alle beelden voor een beoordeling tegelijk, ongeveer een halve minuut: `render_all.sh Crustacean MAP`. Werkt voor Voltide, Mantyx, de negen basismodellen en de herontwerpen (`AlienKaiju`) |
@@ -68,6 +87,16 @@ Blender 5.3.1 draait zonder venster. Het staat niet in het pad:
 - `fit` zet de voetzolen op de grond en maakt het model exact zo hoog. Alleen de zolen tellen, anders zweeft een model waarvan de klauwen lager hangen.
 - `thin` voegt kleuren per gewricht samen om meshes te sparen. Kies dat zelf per gewricht. Automatisch samenvoegen maakte links en rechts verschillend.
 - `twin` maakt de rechterarm het exacte spiegelbeeld van de linker.
+
+**Handige functies in `Beast` (anatomy.py)**
+
+- `with b.sides():` schrijf alleen de rechterkant (x > 0), links komt vanzelf. Laat het weg waar een lichaam scheef moet zijn.
+- `shingles` en `carapace` leggen elke plaat op de huid zelf. Leg je platen op elkaar, dan klimmen ze op tot een muur.
+- `fit` neemt hier y = 0 als grond en snijdt de zolen daar af.
+- `swivel` draait alles aan één gewricht, zoals een geheven kanon. Laat het in de aanval weer zakken via `tweak`.
+- `warp` buigt lichaam, rig en poten samen: scheef gegroeid (Botanical) of steigerend (Insectoid).
+- `thrift` kiest per gewricht welke kleuren overblijven. Meer dan ongeveer 75 meshes per lichaam? Begin bij de poten en zwepen.
+- `moves(..., tweak=...)` past een houding van het basismodel aan zonder dat model te wijzigen.
 
 **Valkuilen**
 
@@ -167,7 +196,9 @@ Voor Voltide past `install.luau` nog niet: dat verwacht vier fasen met de namen 
 
 ## Open punten
 
-- Oordeel van de 3D artist over de nieuwe Voltide.
+- Oordeel van de 3D artist over de nieuwe Voltide en de acht andere archetypen. Die acht staan alleen in Blender: geen ei, profiel, aanvallen of reveals.
+- De acht herontwerpen zijn zwaarder: 55 tot 77 meshes en 8.000 tot 21.000 driehoeken per Adult of Evolved. Niet gemeten op een telefoon.
+- Mantyx heeft nog de oude stijl en is een andere Kaiju dan het nieuwe Insectoid.
 - Beelden uit het spel en S1 tot en met S7 met de nieuwe Voltide. Berekend: de grootste Evolved heeft 28,5 studs nodig vanaf het draaipunt, dus keren in een straat van 45 lukt waarschijnlijk niet.
 - Snelheid op een echte telefoon, voor Mantyx en de nieuwe Voltide.
 - Wie de rij `Tide` in `Looks.luau` aanpast, verandert ook Mantyx.
