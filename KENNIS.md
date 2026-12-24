@@ -13,6 +13,7 @@ Laatst bijgewerkt: 24 december 2026.
 | een nieuwe soort of vorm in het spel krijgen | [Van model naar spel](#van-model-naar-spel) |
 | soldaten, voertuigen of mechs maken of aanpassen | [Leger en mechs](#leger-en-mechs) |
 | effecten of geluid in een gevecht maken | [Effecten en geluid](#effecten-en-geluid) |
+| een verzamelkaart maken | [Kaarten](#kaarten) |
 | Studio aansturen, uploaden of bewaren | [Studio](#studio) |
 | testen of iets past en werkt | [Testen](#testen) |
 | weten wat nog niet bewezen is | [Open punten](#open-punten) |
@@ -200,6 +201,27 @@ python3 tools/studio/sounds.py measure [NUMMER ...]          # sterkte en het mo
 - **Een speeltest kan niets horen.** Sterkte en moment zijn te meten, of het mooi klinkt moet een mens beoordelen.
 - **Stilzetten:** het script dat de klok stopt moet een eigen `LocalScript` zijn. Het stopt anders zodra de opdracht klaar is.
 - **Nep-aanval altijd afsluiten.** Bleef er een openstaan, dan dacht de volgende test dat de aanvalscamera de gewone was.
+
+## Kaarten
+
+Het plan staat in [KAARTEN.md](design/Kaiju-Cards/KAARTEN.md). Een kaart bestaat uit drie lagen: het beeld, de losse Kaiju en de lijst met tekst.
+
+| Script | Wat het doet |
+| --- | --- |
+| [voltide_art.py](tools/kaiju-cards/voltide_art.py) | De drie scènes van Voltide. `-- Evolved MAP 0.3 16` geeft in tien seconden een proef, `1 96` het echte beeld |
+| [stage.py](tools/kaiju-cards/stage.py) | De studio: verf met lichte randen, gloed, bliksem, rotsen, wolken, camera, nabewerking |
+| [card.py](tools/kaiju-cards/card.py) | Lijst, naam, stats en verhaal eromheen: `card.py BEELDEN UIT Legendary Evolved` |
+| [sheet.py](tools/kaiju-cards/sheet.py) | Kaarten naast elkaar op een donker vel: `sheet.py UIT.png 3 330 KAART ...`. 330 is de hoogte op een kleine telefoon, 210 die in het album |
+| [rim.py](tools/kaiju-cards/rim.py) | Meet of een beeld of kaart de eigen rand raakt. `None` aan elke kant is goed |
+
+- **Eén render tegelijk.** Een proef naast een volle render gaf `Insufficient Memory` op de videokaart.
+- **Doorbreken van de lijst** komt van een tweede render met alleen de Kaiju (`alone()`). Gebruik die laag alleen búiten het venster. Binnen het venster dekt hij de gloed van oog, bliksem en lantaarn af.
+- Ledematen die de rand van het beeld raken, geven een rechte snee over de lijst. Meet dat in de proef met `rim.py`. De haak van de lantaarn mag de bovenrand raken.
+- **Donkere huid verdrinkt in een donkere lucht.** Zet het felste licht achter het lichaam en houd de lucht achter de rugkristallen juist donker.
+- **Recht van onderen verdwijnen de rugkristallen.** Voorover, drie kwart van voren en een klauw naar de camera werkt voor de Evolved.
+- **Laat de Hatchling met beide ogen naar de kijker kijken.** Met de kop ver achterover zie je vooral kin.
+- **Een gloed op het lichaam** (oog, kern) moet vóór de huid hangen, anders verdwijnt hij in het pantser. Bij de kern van de Evolved was dat 6 studs naar de camera toe. Houd hem gekleurd en zacht: een witte kern leest als een geplakte bal.
+- De naam als SVG-tekst met meerdere randen tekenen. `background-clip: text` gaf in Chrome een egaal vlak.
 
 ## Studio
 
