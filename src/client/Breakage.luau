@@ -4,6 +4,7 @@ local B={}
 function B.scatter(s,part,direction,lift)
     if #s.debris>=C.DebrisLimit then table.remove(s.debris,1).part:Destroy() end
     part.LocalTransparencyModifier=0
+    part.CanCollide=false
     part.Parent=s.effects
     local impulse=direction+v(math.random(-8,8),lift+math.random(3,10),math.random(-8,8))
     table.insert(s.debris,{part=part,velocity=impulse,spin=Vector3.new(math.random(),math.random(),math.random())*8,age=0})

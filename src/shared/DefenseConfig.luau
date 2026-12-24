@@ -2,7 +2,7 @@ local C={
     Health={210,325}, Tick=.1, Extract=3.2, Pickup=5,
     Kinds={
         Relay={HP=126,Speed=14,Range=32,Wind=1.45,Radius=7,Damage=18,Rest=2.4,Size=2.6,Color="A367FF",Armor={1,.55,.95},Aura=32},
-        Guardian={HP=460,Speed=11,Range=31,Wind=1.8,Radius=10,Damage=30,Rest=2.7,Size=4.5,Color="FFCF56",Armor={.8,.66,1.05},Punch={Range=14,Wind=.98,Radius=8,Damage=22}},
+        Guardian={HP=460,Speed=11,Range=31,Wind=1.8,Radius=10,Damage=30,Rest=2.7,Size=6,Color="FFCF56",Armor={.8,.66,1.05},Punch={Range=14,Wind=.98,Radius=8,Damage=22}},
         Light={HP=42,Speed=17,Range=31,Wind=1.05,Radius=5,Damage=11,Rest=2.2,Size=2,Color="27C7CF",Armor={1,.58,.67}},
         Heavy={HP=116,Speed=9,Range=37,Wind=1.85,Radius=10,Damage=26,Rest=3.3,Size=3,Color="EF8143",Armor={.54,.6,1.22}},
     },

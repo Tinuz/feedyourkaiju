@@ -1,6 +1,6 @@
 # Kennisbank
 
-Wat we al hebben uitgezocht over het maken, beoordelen en testen van Kaiju's. Lees dit vóór je begint en vul het aan als je klaar bent.
+Wat we al hebben uitgezocht over het maken, beoordelen en testen van Kaiju's en het leger. Lees dit vóór je begint en vul het aan als je klaar bent.
 
 **Zo houd je het bij:** schrijf alleen op wat je zelf hebt gecontroleerd en wat een volgende keer tijd scheelt. Zet het onder het onderwerp, niet als logboek. Klopt iets niet meer, verbeter dan de regel. De regels voor stijl en maat staan in [ART_DIRECTION.md](design/ART_DIRECTION.md) en [KAIJU_SCALE.md](design/KAIJU_SCALE.md). Dit bestand herhaalt ze niet.
 
@@ -11,6 +11,8 @@ Laatst bijgewerkt: 24 december 2026.
 | een Kaiju dreigend en massief maken | [Ontwerpen](#ontwerpen) |
 | een model bouwen, meten of renderen | [Blender](#blender) |
 | een nieuwe soort of vorm in het spel krijgen | [Van model naar spel](#van-model-naar-spel) |
+| soldaten, voertuigen of mechs maken of aanpassen | [Leger en mechs](#leger-en-mechs) |
+| effecten of geluid in een gevecht maken | [Effecten en geluid](#effecten-en-geluid) |
 | Studio aansturen, uploaden of bewaren | [Studio](#studio) |
 | testen of iets past en werkt | [Testen](#testen) |
 | weten wat nog niet bewezen is | [Open punten](#open-punten) |
@@ -130,6 +132,75 @@ De stappen voor een nieuwe soort staan in [Basismodellen](design/Kaiju-Base/BASE
 - **De aanvalscamera rekent alleen met de hoogte** (`Rampage.client.luau`). Een laag, lang lichaam komt daardoor te dichtbij. In het nagebouwde beeld is Crustacean ongeveer twee keer zo breed als Voltide en valt de staart van Aquatic onder uit beeld. Bekijk `raid` vóór je er een soort van maakt. In het spel zelf is dit nog niet getest.
 - **Meshes tellen:** oude Voltide 37 tot 40 per lichaam, nieuwe 41 tot 61, Mantyx 66 tot 69. Op een telefoon is dat nog niet gemeten.
 
+## Leger en mechs
+
+Het resultaat staat in [LEGER.md](design/Leger/LEGER.md), de scripts in [tools/army](tools/army/). Alles bouwen, controleren, exporteren en fotograferen duurt ongeveer drie minuten:
+
+```sh
+KITS=<map met de POLYGON-kits> tools/army/all.sh             # of alleen: build, check, export, pictures
+```
+
+**De kits zijn gekocht en deze repository is openbaar.** Alles waar vormen uit een kit in zitten (`.blend`, `.glb`, kleurplaten, cache) blijft in `assets/upload/army`. Die map staat in `.gitignore`. Alleen scripts, getallen en beelden gaan in Git.
+
+**Waar pas je wat aan?** Vorm en kleur in `army.py`, animaties in `moves.py`, gewicht en grenzen van de ragdoll in `ragdoll.py`.
+
+- **Richting:** de modellen kijken naar +Z, zoals de Kaiju's. De vijanden in het spel kijken naar −Z. `install.py` lost dat op met `PivotOffset`, dus `PivotTo` klopt gewoon.
+- **Animaties** hebben hetzelfde formaat als die van de Kaiju's en spelen met dezelfde `Clips.luau`. Bij de mechs en voertuigen is het raakmoment (`Hit`) gelijk aan de waarschuwingstijd in `DefenseConfig.luau`. Soldaten kent de server niet. Verander je daar een tijd, verander hem dan ook in `moves.py`.
+- **Meet draairuimte met `reach.py`, niet op breedte.** Mk2 leek op zijn maten van 28 bij 30 te groot, maar past net. Een zwaard of slag telt mee.
+- **`Core` is een losse mesh,** omdat het spel hem van kleur verandert.
+- **De kleuren van een kit zitten in één plaatje** met vlakjes. `armykit.py` leest de kleur per driehoek en vertaalt die naar onze rollen. Zo wordt elk onderdeel van een kit meteen van ons leger.
+- **Knip een kitfiguur met vlakke sneden,** niet op botgewicht. Op botgewicht kregen schouders en ellebogen punten.
+- **Het zwaard van de kit** heeft zijn oorsprong in de greep en het blad langs +y.
+- **Handen aan een wapen:** laat het wapen bewegen en reken de armen daarvandaan uit. `check.py` meet de afstand van de hand tot de greep.
+
+**Ragdolls**
+
+- Alleen een server mag een botsingsgroep maken. Roep `Ragdoll.prepare()` daar één keer aan, ook als de clients de soldaten tekenen.
+- Een mens van 2 studs valt in Roblox te snel om te zien. Met 40% zwaartekracht (`Ragdoll.Weight`) vliegt hij zichtbaar.
+- Een gewricht schiet bij een harde klap één beeld lang voorbij zijn grens. Beoordeel in een test dus hoe lang hij erbuiten is en hoe hij eindigt, niet de hoogste piek.
+- Testen gebeurt met blokken uit de getallen: `studio.py checks design/Leger/tests/Ragdoll.luau`.
+- **Physics draait bij een speler alleen waar de wereld geladen is.** Het slagveld ligt 3000 studs van het eiland, dus soldaten bleven daar in de lucht hangen. Zelfs een losse steen viel niet. `RequestStreamAroundAsync` vanaf de speler helpt niet. `player:AddReplicationFocus(deel)` op de server wel, zie `RaidGround` in `Rampage.server.luau`. Een ragdolltest op de server ziet deze fout niet: meet hoogte bij de speler.
+- `throw.luau` neemt echte worpen op. `shots.py throw` tekent ze met het echte model. Zo zie je of knieën en ellebogen goed buigen.
+
+**Modellen uploaden en in het spel zetten**
+
+```sh
+python3 tools/army/upload.py          # privé, op het account van de eigenaar. Vraag eerst toestemming.
+python3 tools/army/install.py         # in Edit: zet ze in de open place en vergelijkt elke mesh met de getallen
+```
+
+- De nummers van de uploads staan in `assets/upload/army/assets.json` (niet in Git). Wat al geüpload is, gaat niet nog een keer.
+- De modellen staan in de place, in `ReplicatedStorage.ArmyModels`. Eenheden die nog nergens voorkomen, staan in `ServerStorage.ArmyModels`, zodat spelers ze niet laden. Bewaar de place daarna, anders zijn ze weg. Zonder model tekent het spel de oude blokken. Dat is getest in twee aanvallen; `raid.py` keurt dan wel de soldaten en animaties af, want die zijn er niet.
+- **Een geïmporteerde mesh met een kleurplaatje negeert `Color`.** Wil je hem zwart blakeren, maak dan `TextureID` leeg. Lampen krijgen een `SurfaceAppearance`, die alles overschildert. `install.py` haalt die weg en maakt er Neon van.
+- **Zoveel ruimte een mech nodig heeft, zoveel kan hij ook vastlopen.** Simuleer een nieuwe `Size` voor de `Guardian` eerst: met 6 kwam hij in een ongeschonden stad in 75% van de gevallen binnen 14 seconden tot een aanval, met 4,5 in 90%.
+
+## Effecten en geluid
+
+Alles staat in [src/client/Battle](src/client/Battle/): `init.luau` (wat er gebeurt), `Arms.luau` (recept per vijand), `Pool.luau` (vaste voorraad onderdelen), `Sound.luau` (geluiden), `Troops.luau` (soldaten) en `Sky.luau` (vliegtuigen). `src/client/Army.luau` laat de modellen lopen, richten en vuren. Het tekent alleen wat de server al besloten heeft.
+
+```sh
+python3 tools/studio/studio.py play start
+python3 tools/studio/battle.py test                          # 26 controles, ongeveer een minuut
+python3 tools/studio/battle.py MAP [scene ...]               # stilgezette momenten uit de spelcamera
+python3 tools/studio/raid.py                                 # echte aanvallen in dorp en stad, zet eerst ProgressTest
+python3 tools/studio/sounds.py find "tank cannon"            # opnamen zoeken bij de uitgever die we gebruiken
+python3 tools/studio/sounds.py measure [NUMMER ...]          # sterkte en het moment van de klap
+```
+
+- **Schade valt op `Shot`.** Laat raketten daarom tijdens de waarschuwing vertrekken en op `Shot` aankomen. Een effect dat pas op `Shot` begint, lijkt anders te laat.
+- **Een treffer verdwijnt achter het lichaam.** Mik niet op het midden, maar op de rand van het silhouet aan de kant van de schutter.
+- **Vuur:** alleen gloeiende bollen worden één platte oranje vlek. Gebruik een gloeiend hart, vlammen die kort gloeien en dan hun vlakken tonen, en meteen al donkere rook ertussen.
+- **Een zwakke scène kan aan de plek liggen.** Een misser leek leeg, maar viel achter een huis. Zet hem eerst op open gras en oordeel dan.
+- **Nep-berichten bewijzen de timing niet.** De server stuurt de resttijd tien keer per seconde. Meet daarom ook met `raid.py`, dat de echte server een mech laat sturen.
+- **Fotografeer elk effect dat je belooft.** De rook van een gewonde Kaiju bestond wel, maar bleef in zijn lichaam verstopt, en daarna was hij even donker als het lichaam.
+- **Uiterste maten in een gevecht:** Voltide 0,59 tot 1,164 en Mantyx 0,63 tot 1,185. Dat is groei maal genetische lengte.
+- **Lichaam en camera:** wankelen en duwen komen boven op de getekende pose. De plek van de Kaiju zelf verandert nooit.
+- **Geluiden komen alleen van Pro Sound Effects.** Uploads van spelers in de Creator Store zijn vaak uit andere spellen gehaald.
+- **Bijna elke opname begint met stilte,** het kanon met ruim een halve seconde. `start` in de bank slaat die over. Meet twee keer: bij één explosie werd de eerste keer zacht gerommel voor de klap aangezien.
+- **Een speeltest kan niets horen.** Sterkte en moment zijn te meten, of het mooi klinkt moet een mens beoordelen.
+- **Stilzetten:** het script dat de klok stopt moet een eigen `LocalScript` zijn. Het stopt anders zodra de opdracht klaar is.
+- **Nep-aanval altijd afsluiten.** Bleef er een openstaan, dan dacht de volgende test dat de aanvalscamera de gewone was.
+
 ## Studio
 
 Studio heeft een ingebouwde verbinding (StudioMCP). [studio.py](tools/studio/studio.py) stuurt die aan. Zonder argumenten toont het alle opdrachten.
@@ -155,6 +226,8 @@ nohup /Applications/RobloxStudio.app/Contents/MacOS/RobloxStudio -task EditPlace
 - Een opdracht mag ongeveer 50 seconden duren. Zet langer werk in een `task.spawn` en lees het resultaat later uit een `StringValue`.
 - Na elke `lua` zet Studio de camera terug. Geef de cameraplek mee aan `shot`.
 - Een kopie van een model om te fotograferen zet je tijdens een speeltest neer. Dan is hij weg na `play stop`. `compare` kijkt alleen naar scripts en ziet een achtergebleven model niet.
+- Een mesh uit een bestand tonen zonder upload (`EditableMesh`) kan niet: dat staat uit in de beveiligingsinstellingen van het spel. Alleen de eigenaar kan dat veranderen.
+- Draait `rojo serve` en is het venster verbonden, dan staan wijzigingen in `src` meteen in de place. Controleer met `compare`. Een lopende speeltest krijgt ze pas na opnieuw starten.
 - `sync` slaat `.json`-modules over. Voor nieuwe animaties: `sync --json Motion/Mantyx`.
 
 **Modellen uploaden en installeren.** Zo ging het bij Mantyx:
@@ -177,7 +250,7 @@ Voor Voltide past `install.luau` nog niet: dat verwacht vier fasen met de namen 
 - **Voortgang van spelers blijft buiten schot.** Een speeltest in Studio gebruikt een eigen opslag (`FYK_Studio_v3`). Voor een lege testsave zet je vóór de start op `workspace` het attribuut `ProgressTest` met een naam. Haal het weg vóór je bewaart.
 - **Typecontrole:** `sh tools/studio/typecheck.sh` toont alleen meldingen die nieuw zijn sinds de laatste commit. De bestaande code geeft er al 162. Een verkeerd type ziet hij alleen in bestanden met `--!strict`, en dat zijn er drie. In de rest vindt hij wel schrijffouten en onbekende namen. Lange typebeschrijvingen laat het script weg, want die zijn elke keer anders genummerd. Zo'n melding telt daardoor alleen als er een bij komt.
 - **Bestaande controles:** start een speeltest en draai `studio.py checks`. Dat doet DNA, kernlus, basis en eerste minuten. In Edit geven ze soms de uitslag van oude code. Een spelende bot staat in `design/Core-Loop/Player.luau`.
-- **Eén testbestand:** `studio.py checks BESTAND`. Het mag een lijst, tekst, functie of tabel met `run()` teruggeven. Geen antwoord telt als fout, en de opdracht eindigt dan met code 1.
+- **Eén testbestand:** `studio.py checks BESTAND`. Het mag een lijst, tekst, functie of tabel met `run()` teruggeven. Geen antwoord telt als fout, en de opdracht eindigt dan met code 1. Een module die nog niet in `src` staat, geef je mee met `--module BESTAND`.
 - **Basismodellen:** laat Blender eerst de juiste gewrichtsplekken uitrekenen en geef die map mee. Er hoeft niets in `src`:
   ```sh
   ANSWERS=MAP /Applications/Blender.app/Contents/MacOS/Blender --background --factory-startup --python tools/kaiju-base/verify.py
@@ -200,5 +273,11 @@ Voor Voltide past `install.luau` nog niet: dat verwacht vier fasen met de namen 
 - De acht herontwerpen zijn zwaarder: 55 tot 77 meshes en 8.000 tot 21.000 driehoeken per Adult of Evolved. Niet gemeten op een telefoon.
 - Mantyx heeft nog de oude stijl en is een andere Kaiju dan het nieuwe Insectoid.
 - Beelden uit het spel en S1 tot en met S7 met de nieuwe Voltide. Berekend: de grootste Evolved heeft 28,5 studs nodig vanaf het draaipunt, dus keren in een straat van 45 lukt waarschijnlijk niet.
-- Snelheid op een echte telefoon, voor Mantyx en de nieuwe Voltide.
+- Snelheid op een echte telefoon, voor Mantyx, de nieuwe Voltide en de gevechtseffecten.
+- Het geluid van de gevechten is gemeten, maar nog door niemand beluisterd.
+- Als de Kaiju verliest, stopt de server de aanval meteen. Een val in beeld kan dus nog niet.
 - Wie de rij `Tide` in `Looks.luau` aanpast, verandert ook Mantyx.
+- Het leger van de metropool is geüpload, maar het spel heeft nog geen metropool. Vliegtuigen zijn alleen voor het beeld en kunnen niet geraakt worden.
+- Soldaten zijn naast een Evolved ongeveer 12 van de 650 beeldpunten hoog. Of dat op een telefoon werkt, is niet getest.
+- Mk3 past niet in een straat van 45 (36,9 studs nodig vanaf het draaipunt), Mk2 net wel (21,6 van 22,5). In Blender gemeten met `tools/army/reach.py`.
+- Het spel houdt 6 studs vrij rond de `Guardian`. Mk2 (13,5 tot zijn poten) schampt daardoor langs gevels en staat bij een vuistslag deels in de Kaiju.

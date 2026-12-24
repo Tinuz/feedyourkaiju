@@ -3,6 +3,8 @@ local D=require(shared.DefenseConfig)
 local C=require(shared.RampageConfig)
 local F=require(shared.FeedingConfig)
 local build=require(shared.Biomass)
+local battle=require(script.Parent.Battle)
+local Army=require(script.Parent.Army)
 local v,cf,hex=Vector3.new,CFrame.new,Color3.fromHex
 local V={}
 local function tag(s,parent,pos,color)
@@ -27,7 +29,15 @@ local function part(s,parent,size,pos,color,lit)
     p.Parent=parent
     return p
 end
-local function unit(s,e)
+local function marks(s,m,e,root,tall,label,core,army)
+    m.Parent=s.world
+    local disk=part(s,m,v(.2,1,1),Vector3.zero,"FF2929",true)
+    disk.Shape=Enum.PartType.Cylinder
+    local line=part(s,m,v(.1,.1,1),Vector3.zero,"FF4434",true)
+    return {m=m,pos=e.pos,core=core,disk=disk,line=line,label=tag(s,root,v(0,label,0),D.Kinds[e.kind].Color),army=army,tall=tall}
+end
+-- The enemy as it was before the army was modelled: only for a place without those models.
+local function blocks(s,e)
     local m=Instance.new("Model")
     m.Name=e.kind
     local color=D.Kinds[e.kind].Color
@@ -76,11 +86,19 @@ local function unit(s,e)
         brick(v(4,.6,3),v(0,7,1),color,true)
         brick(v(2,1.4,2),v(0,8,1),"44FFFF",true)
     end
-    m.Parent=s.world
-    local disk=part(s,m,v(.2,1,1),Vector3.zero,"FF2929",true)
-    disk.Shape=Enum.PartType.Cylinder
-    local line=part(s,m,v(.1,.1,1),Vector3.zero,"FF4434",true)
-    return {m=m,pos=e.pos,core=core,disk=disk,line=line,label=tag(s,root,v(0,boss and 19 or tank and 8 or 6,0),color)}
+    return marks(s,m,e,root,boss and 17 or tank and 6.5 or 5,boss and 19 or tank and 8 or 6,core)
+end
+local function unit(s,e)
+    local army=Army.new(s.key,e.kind)
+    if not army then return blocks(s,e) end
+    army.m.Name=e.kind
+    -- Real vehicles are small beside a Kaiju: a thin line keeps them apart from the streets.
+    local edge=Instance.new("Highlight")
+    edge.FillTransparency,edge.OutlineTransparency=1,.25
+    edge.OutlineColor=hex(D.Kinds[e.kind].Color)
+    edge.DepthMode=Enum.HighlightDepthMode.Occluded
+    edge.Parent=army.m
+    return marks(s,army.m,e,army.m.PrimaryPart,army.tall,army.label+(army.mech and 1 or 3),nil,army)
 end
 function V.start(s,hp)
     s.foes,s.items,s.bag,s.notices={},{},{},{}
@@ -121,9 +139,14 @@ function V.event(s,op,a,b,c,d)
                 s.relaySeen=true
                 table.insert(s.notices,1,{"Relay protects nearby enemies\nDestroy the purple antenna first",3})
             end
-            if not s.foes[e.id] and e.kind=="Guardian" then table.insert(s.notices,1,{"Guardian MK-I deployed!\nStrike when EXPOSED",2}) end
-            local u=s.foes[e.id] or unit(s,e)
+            if not s.foes[e.id] and e.kind=="Guardian" then table.insert(s.notices,1,{Army.title(s.key,"Guardian").." deployed!\nStrike when EXPOSED",2}) end
+            local u=s.foes[e.id]
+            if not u then
+                u=unit(s,e)
+                battle.arrive(s,u,e.kind)
+            end
             u.data=e
+            u.seen=s.battle.now
             present[e.id]=u
         end
         for id,u in s.foes do if not present[id] then u.m:Destroy() end end
@@ -134,8 +157,9 @@ function V.event(s,op,a,b,c,d)
         if u then
             u.flash=time()+.17
             if b==0 then
-                s.play("Crack")
-                table.insert(s.notices,{(u.m.Name=="Guardian" and "Guardian MK-I defeated!  Find the Core" or u.m.Name.." destroyed"),1.2})
+                battle.wreck(s,u)
+                s.foes[a]=nil
+                table.insert(s.notices,{(u.m.Name=="Guardian" and Army.title(s.key,"Guardian").." defeated!  Find the Core" or u.m.Name.." destroyed"),1.2})
             end
         end
     elseif op=="Shot" then
@@ -143,7 +167,6 @@ function V.event(s,op,a,b,c,d)
         if u then u.fire=time()+.16 end
         s.alert=c>0 and d.."   −"..c.." HP" or "Evaded "..d
         s.alertUntil=time()+.8
-        if c>0 then s.play("Crack") end
     elseif op=="Drop" then
         local m=build(b)
         m:ScaleTo(b=="Core" and 3 or 2)
@@ -194,24 +217,30 @@ function V.step(s,dt)
     local first=math.huge
     for _,u in s.foes do
         local e=u.data
+        local before=u.pos
         u.pos=u.pos:Lerp(e.pos,math.min(1,dt*16))
         local aim=e.state=="Aim"
         local fire=t<(u.fire or 0)
         local origin=C.Origin+u.pos
         local dest=C.Origin+((aim or fire) and e.target or s.pos)
         local dir=dest-origin
-        u.m:PivotTo(CFrame.lookAt(origin,origin+(dir.Magnitude>.01 and dir.Unit or Vector3.zAxis)))
-        u.core.Color=hex(t<(u.flash or 0) and "FFFFFF" or aim and "FF1818" or e.state=="Recover" and "6AFF63" or D.Kinds[e.kind].Color)
-        u.label.Text=(e.kind=="Guardian" and "Guardian MK-I" or e.kind).." • "..e.hp.." HP"..(e.guarded and " SHIELD" or "")..(aim and ("\n! %.1fs"):format(e.remaining) or e.state=="Recover" and "\nEXPOSED" or "")
+        local signal=t<(u.flash or 0) and "FFFFFF" or aim and "FF1818" or e.state=="Recover" and "6AFF63"
+        if u.army then
+            u.m:PivotTo(Army.face(u.army,origin,dest,u.pos-before,dt,aim)*battle.unit(s,u))
+            Army.tint(u.army,signal and hex(signal) or nil)
+        else
+            u.m:PivotTo(CFrame.lookAt(origin,origin+(dir.Magnitude>.01 and dir.Unit or Vector3.zAxis))*battle.unit(s,u))
+            u.core.Color=hex(signal or D.Kinds[e.kind].Color)
+        end
+        u.label.Text=Army.title(s.key,e.kind).." • "..e.hp.." HP"..(e.guarded and " SHIELD" or "")..(aim and ("\n! %.1fs"):format(e.remaining) or e.state=="Recover" and "\nEXPOSED" or "")
         if e.guarded then u.label.TextColor3=hex("ABF6FF") else u.label.TextColor3=hex(D.Kinds[e.kind].Color) end
         u.disk.Transparency=fire and .15 or aim and .58 or 1
-        u.line.Transparency=fire and 0 or aim and .3 or 1
+        u.line.Transparency=aim and .3 or 1
         if aim or fire then
             u.disk.Size=v(.22,e.radius*2,e.radius*2)
             u.disk.CFrame=cf(dest+v(0,.35,0))*CFrame.Angles(0,0,math.pi/2)
-            local from=origin+v(0,e.kind=="Guardian" and 11 or 3,0)
-            local width=fire and 1.25 or .23
-            u.line.Size=v(width,width,(dest-from).Magnitude)
+            local from=u.army and u.army.muzzles[1].WorldPosition or origin+v(0,e.kind=="Guardian" and 11 or 3,0)
+            u.line.Size=v(.23,.23,(dest-from).Magnitude)
             u.line.CFrame=CFrame.lookAt((from+dest)/2,dest)
             if aim and e.remaining<first and (s.pos-e.target).Magnitude<=e.radius then
                 first=e.remaining

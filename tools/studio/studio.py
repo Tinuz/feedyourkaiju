@@ -8,9 +8,10 @@
   studio.py shot OUT.jpg [Client|Edit] [x,y,z x,y,z]   picture, optionally from a camera place and a point to look at
   studio.py play start|stop
   studio.py console [LINES]
-  studio.py checks [FILE [NUMBER]] [--json FOLDER]   during a playtest: runs the automatic checks of the project, or one file, and
+  studio.py checks [FILE [NUMBER]] [--json FOLDER] [--module FILE]   during a playtest: runs the automatic checks of the project, or one file, and
                                         prints the results. A file returns a list, a text, a function or a table with run().
                                         --json: puts the .json files of a folder in the running game first, next to the server scripts.
+                                        --module: the same for one .luau module that is not in src/ (yet). May be given more than once.
                                         Ends with exit code 1 when a check fails or gives no answer.
   studio.py compare                     scripts in the place against src/: missing, extra, different. Changes nothing.
   studio.py sync [--json PART]          writes the scripts that differ into the place (Edit), plus .json modules whose path holds PART
@@ -81,6 +82,17 @@ class Studio:
         if r.get("result", {}).get("isError") or "error" in r:
             raise SystemExit(self.text(r))
         return self.text(r)
+
+    def shot(self, out, where="Client", eye=None, at=None):
+        args = {"capture_id": os.path.basename(out).split(".")[0], "datamodel_type": where}
+        if at:
+            args["camera_position"], args["look_at_position"] = ([float(x) for x in p.split(",")] for p in (eye, at))
+        for c in self.call("screen_capture", **args).get("result", {}).get("content", []):
+            if c["type"] == "image":
+                open(out, "wb").write(base64.b64decode(c["data"]))
+                print("saved", out)
+            else:
+                print(c.get("text"))
 
     def game(self, source, where):
         """A plain execute_luau gets its own copies of the modules. A real script shares them with the game."""
@@ -185,22 +197,21 @@ def main(a):
         elif a[0] == "game":
             print(s.game(open(a[1]).read(), a[2]))
         elif a[0] == "shot":
-            args = {"capture_id": os.path.basename(a[1]).split(".")[0], "datamodel_type": a[2] if len(a) > 2 else "Client"}
-            if len(a) > 4:
-                args["camera_position"], args["look_at_position"] = ([float(x) for x in p.split(",")] for p in a[3:5])
-            r = s.call("screen_capture", **args)
-            for c in r.get("result", {}).get("content", []):
-                if c["type"] == "image":
-                    open(a[1], "wb").write(base64.b64decode(c["data"]))
-                    print("saved", a[1])
-                else:
-                    print(c.get("text"))
+            s.shot(*a[1:5])
         elif a[0] == "play":
             print(s.text(s.call("start_stop_play", is_start=a[1] == "start")))
         elif a[0] == "console":
             print("\n".join(s.text(s.call("get_console_output")).splitlines()[-int(a[1] if len(a) > 1 else 30):]))
         elif a[0] == "checks":
             extra, bad = None, False
+            while "--module" in a:
+                n = a.index("--module")
+                if n + 1 == len(a) or not os.path.isfile(a[n + 1]):
+                    raise SystemExit("--module needs an existing .luau file")
+                name = os.path.basename(a[n + 1]).split(".")[0]
+                s.lua("""local at=%s local m=at:FindFirstChild("%s") if m then m:Destroy() end m=Instance.new("ModuleScript") m.Name="%s"
+m.Source=%s m.Parent=at""" % (PLACES["server"], name, name, quote(open(a[n + 1], encoding="utf-8").read())), "Server")
+                a = a[:n] + a[n + 2:]
             if "--json" in a:
                 n = a.index("--json")
                 if n + 1 == len(a) or not os.path.isdir(a[n + 1]):
@@ -256,4 +267,5 @@ v.Value=(if not ok or r=="" or r=="nil" then "ERROR " else "")..(if r=="" or r==
         s.p.terminate()
 
 
-main(sys.argv[1:])
+if __name__ == "__main__":
+    main(sys.argv[1:])
