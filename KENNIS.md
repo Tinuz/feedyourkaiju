@@ -191,7 +191,7 @@ Voor Voltide past `install.luau` nog niet: dat verwacht vier fasen met de namen 
 
 ## Git en GitHub
 
-- `gh` en Homebrew staan niet op deze Mac. Pushen met `git` werkt. Een PR open je via een ingevulde link: `https://github.com/Tinuz/feedyourkaiju/compare/main...<branch>?quick_pull=1&title=...&body=...`
+- `gh` staat in `~/.local/bin` en is ingelogd (Homebrew is er niet). PR maken: `gh pr create --base main --body-file BESTAND`. Bijwerken: `gh pr edit NUMMER --title ... --body-file BESTAND`. Lees eerst de huidige tekst met `gh pr view NUMMER --json title,body`, want iemand kan hem op GitHub hebben aangepast. Inloggen verlopen: `gh auth login --web`, en de eigenaar keurt de code goed in de browser.
 - `.gitignore` sluit `*.rbxl` uit. De modellen in de place zitten dus niet in de repo. Mergen publiceert niets.
 
 ## Open punten
