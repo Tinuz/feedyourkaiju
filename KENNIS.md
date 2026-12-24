@@ -14,6 +14,7 @@ Laatst bijgewerkt: 24 december 2026.
 | soldaten, voertuigen of mechs maken of aanpassen | [Leger en mechs](#leger-en-mechs) |
 | effecten of geluid in een gevecht maken | [Effecten en geluid](#effecten-en-geluid) |
 | een verzamelkaart maken | [Kaarten](#kaarten) |
+| groei, kracht, geld of upgrades aanpassen | [Groei, kracht en geld](#groei-kracht-en-geld) |
 | Studio aansturen, uploaden of bewaren | [Studio](#studio) |
 | testen of iets past en werkt | [Testen](#testen) |
 | weten wat nog niet bewezen is | [Open punten](#open-punten) |
@@ -222,6 +223,16 @@ Het plan staat in [KAARTEN.md](design/Kaiju-Cards/KAARTEN.md). Een kaart bestaat
 - **Laat de Hatchling met beide ogen naar de kijker kijken.** Met de kop ver achterover zie je vooral kin.
 - **Een gloed op het lichaam** (oog, kern) moet vóór de huid hangen, anders verdwijnt hij in het pantser. Bij de kern van de Evolved was dat 6 studs naar de camera toe. Houd hem gekleurd en zacht: een witte kern leest als een geplakte bal.
 - De naam als SVG-tekst met meerdere randen tekenen. `background-clip: text` gaf in Chrome een egaal vlak.
+
+## Groei, kracht en geld
+
+- **Gebouwen volgen uit XP en fase,** niet uit aankopen: de `When`-regels in [FacilityConfig.luau](src/shared/FacilityConfig.luau). Elke hap roept `Facility.sync` aan. RC uit het voeren halen stopt de automatische upgrades dus niet.
+- **Het level komt alleen uit XP** (`Progression.stats`). Vechten geeft buit, geen level. Daarnaast verkoopt het lab kracht (Might en Armor).
+- **[money.py](tools/economy/money.py) rekent 600 uur spelen na** in ongeveer 12 seconden, zonder Studio. Het is een vereenvoudigde kopie van [Simulate.luau](design/Core-Loop/Simulate.luau): vergelijk varianten onderling en bevestig bedragen altijd met het origineel.
+- Het voorstel om voeren, trainen en geld te scheiden staat in [VOEREN-TRAINEN-VERDIENEN.md](design/Core-Loop/VOEREN-TRAINEN-VERDIENEN.md). Nog niet gebouwd. De opdracht voor de eerste trainingsmech staat in [HATCHLING-MECH.md](design/Core-Loop/HATCHLING-MECH.md).
+- **Rond en oranje betekent voer.** Geef iets anders dat rond is dus een andere kleur. De bokshandschoenen van de trainingsmech waren eerst oranje en leken op eten.
+- **Ruimte in de Habitat:** 74 studs van west naar oost. De nieuwe Voltide op zijn grootst en in vechthouding is 13 (Hatchling), 41 (Adult) en 56 (Evolved) lang. Een Evolved past daar naast een mech, maar kan niet omdraaien.
+- **Schermschetsen** maak je zonder Studio: `scenes.py` in [tools/loop-sketch](tools/loop-sketch) rendert een scène in ongeveer 15 seconden, `screens.py` legt knoppen en balken eroverheen.
 
 ## Studio
 
