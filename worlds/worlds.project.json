@@ -1,0 +1,36 @@
+{
+  "name": "KaijuWorlds",
+  "servePort": 34873,
+  "tree": {
+    "$className": "DataModel",
+    "Workspace": {
+      "$className": "Workspace",
+      "$properties": { "StreamingEnabled": false, "FallenPartsDestroyHeight": -900 },
+      "Start": {
+        "$className": "SpawnLocation",
+        "$properties": { "Anchored": true, "Size": [12, 1, 12], "Position": [0, 0.5, 0], "Neutral": true }
+      }
+    },
+    "Lighting": { "$className": "Lighting", "$properties": { "Technology": "Future" } },
+    "SoundService": { "$className": "SoundService", "$properties": { "DefaultListenerLocation": "Camera" } },
+    "MaterialService": {
+      "$className": "MaterialService",
+      "Matte": { "$className": "MaterialVariant", "$properties": { "BaseMaterial": "SmoothPlastic" } }
+    },
+    "ReplicatedStorage": {
+      "$className": "ReplicatedStorage",
+      "AttackWorlds": {
+        "$path": "src/shared",
+        "ArtTokens": { "$path": "../src/shared/ArtTokens.luau" },
+        "VoltideMotion": { "$path": "../src/client/VoltideMotion.luau" },
+        "RiftbreakerMoves": { "$path": "../src/client/RiftbreakerMoves.luau" },
+        "Inputs": { "$path": "../src/shared/Inputs.model.json" }
+      }
+    },
+    "ServerStorage": { "$className": "ServerStorage", "WorldBuild": { "$path": "src/build" } },
+    "StarterPlayer": {
+      "$className": "StarterPlayer",
+      "StarterPlayerScripts": { "$className": "StarterPlayerScripts", "WorldTour": { "$path": "src/client/Tour.client.luau", "Attack": { "$path": "src/client/Attack.luau" } } }
+    }
+  }
+}
