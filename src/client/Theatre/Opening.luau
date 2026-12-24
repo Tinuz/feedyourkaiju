@@ -101,7 +101,7 @@ function Opening:Start()
     gui.Name, gui.ResetOnSpawn, gui.DisplayOrder, gui.ScreenInsets = "RaidOpening", false, 20, Enum.ScreenInsets.DeviceSafeInsets
     local skip = Instance.new("TextLabel")
     skip.Name, skip.Text, skip.Font, skip.TextSize, skip.TextColor3 = "Skip", "Tap to skip", Enum.Font.GothamBold, 16, Color.Paper
-    skip.AnchorPoint, skip.Position, skip.Size = Vector2.new(1, 1), UDim2.new(1, -16, 1, -16), UDim2.fromOffset(124, 40)
+    skip.AnchorPoint, skip.Position, skip.Size = Vector2.new(.5, 1), UDim2.new(.5, 0, 1, -16), UDim2.fromOffset(124, 40)
     skip.BackgroundColor3, skip.BackgroundTransparency = Color.Ink, .35
     Instance.new("UICorner", skip).CornerRadius = UDim.new(0, 10)
     skip.Parent = gui

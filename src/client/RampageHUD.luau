@@ -301,14 +301,21 @@ return function(send,plot)
                 end
                 local unlocked=isOpen(k)
                 local open=unlocked and not plot:GetAttribute("Busy")
-                b.BackgroundTransparency=open and 0 or .23
+                b.BackgroundTransparency=(open or not unlocked) and 0 or .23
                 b.Text=if not unlocked then ("%s   •   Locked\n%s\n%s"):format(z.Name,z.Description,
                     (not z.After or isOpen(z.After)) and (z.After and "Beat the Guardian of "..Z.ById[z.After].Name or "Reach power "..P.TownPower) or "Opens after "..Z.ById[z.After].Name)
                     else ("%s   •   %s\n%s\n%s   •   power %d   •   loot ×%.4g\n%s"):format(z.Name,open and "GO" or "Feeding…",
                     rules.Twist and rules.Twist.Name..": "..rules.Twist.Text or z.Description,T.feel(k,level,stats.Score),T.power(k,level),rules.Loot,table.concat(rewards,"   /   "))
                 local row=steps[k]
-                for _,item in {row.minus,row.shown,row.plus} do item.Visible=unlocked and top>1 end
-                b.Size=UDim2.fromOffset(unlocked and top>1 and 300 or 468,88)
+                -- The scroll bar only takes its room when there is one.
+                local wide=tall<#Z.Order*ROW-4 and 468 or 480
+                for j,item in {row.minus,row.shown,row.plus} do
+                    item.Visible=unlocked and top>1
+                    item.Position=UDim2.fromOffset(wide-(4-j)*56+4,item.Position.Y.Offset)
+                end
+                b.Size=UDim2.fromOffset(unlocked and top>1 and wide-168 or wide,88)
+                b.BackgroundColor3=if unlocked then (if i%2==1 then Art.Charge else Art.Build) else Art.Ink
+                b.TextColor3=if unlocked then Art.Ink else Art.Shelf
                 row.shown.Text="Threat\n"..level.."\nof "..top
                 row.shown.TextSize=13
                 row.minus.BackgroundTransparency=level>1 and 0 or .6

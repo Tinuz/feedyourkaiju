@@ -3,7 +3,7 @@
 local player=game.Players.LocalPlayer
 local storage=game:GetService("ReplicatedStorage")
 local Run=game:GetService("RunService")
-local Gui=game:GetService("GuiService")
+local Content=game:GetService("ContentProvider")
 local input=game:GetService("UserInputService")
 local shared=storage:WaitForChild("FeedYourKaijuShared")
 local C=require(shared:WaitForChild("RampageConfig"))
@@ -34,6 +34,7 @@ local actions=shared:WaitForChild("Inputs")
 local gamepad=function() return input.PreferredInput==Enum.PreferredInput.Gamepad end
 local cam=workspace.CurrentCamera
 local v,rot,flat=Vector3.new,CFrame.Angles,Vector3.new(1,0,1)
+local LAMP=1.7
 -- s: the round on screen. coming: the id of a round whose world is still on its way.
 local s,coming,oldCamera,choose,back
 local function send(op,arg,aim)
@@ -128,6 +129,26 @@ local function enter(stage,id,index,scale,hp,key,look,threat,species)
     one.outline.DepthMode=Enum.HighlightDepthMode.Occluded -- never over the Kaiju itself
     one.outline.Enabled=false
     one.outline.Parent=world
+    if key=="NovaPrime" then
+        -- A dark body in a city at night: this lamp goes along above the shoulder of the camera.
+        one.lamp=base:Clone()
+        one.lamp.Transparency,one.lamp.Size=1,Vector3.one
+        local light=Instance.new("PointLight")
+        light.Range,light.Brightness,light.Color,light.Shadows=60,LAMP,Color3.fromHex("BFD4FF"),false
+        light.Parent=one.lamp
+        one.lamp.Parent=world
+    end
+    -- Its own body has to be there when the veil lifts.
+    local dressed=false
+    task.spawn(function() pcall(Content.PreloadAsync,Content,{actor}) dressed=true end)
+    local till=os.clock()+2
+    while not dressed and os.clock()<till do task.wait() end
+    if coming~=id then
+        world:Destroy()
+        one.labels:Destroy()
+        stage:Close()
+        return
+    end
     stage:Begin(one)
     -- When the world came late, the server has begun already and the army is on its way: then no film.
     local film=if stage.Took<12 and not Opening.Seen[key] and player:GetAttribute("RaidFilm")~=false then Opening.new(one,stage) else nil
@@ -354,6 +375,7 @@ Run:BindToRenderStep("PilotCamera",Enum.RenderPriority.Camera.Value+5,function(d
     battle.camera(s,cam,dt)
     if s.film then cam.FieldOfView=s.film.Fov end
     s.stage:Step(dt,s,cam)
+    if s.lamp then s.lamp.Position=C.Origin+s.pos+v(0,s.form.Height*1.05,0)+(cam.CFrame.Position-C.Origin-s.pos)*flat*.45 end
     s.marker.Transparency=if s.film then 1 else 0
     s.marker.CFrame=CFrame.new(C.Origin+s.arena:Lift(s.pos+C.forward(s.yaw)*12*s.form.Reach)+v(0,.35,0))*rot(0,-s.yaw,0)
 end)

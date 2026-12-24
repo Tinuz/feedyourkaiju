@@ -131,7 +131,8 @@ function V.start(s,hp)
             shield=part(s,s.world,v(site.w+2,site.height+5,site.d+2),Vector3.zero,"19E8FE",true)
             shield.Name="Shield"
             shield.CFrame=cf(site.foot+v(0,site.height/2,0))*CFrame.Angles(0,math.atan2(site.s,site.c),0)
-            shield.Transparency=.74
+            s.haze=if s.key=="NovaPrime" then .9 else .74 -- at night the same glow would hide the building
+            shield.Transparency=s.haze
             shield.CastShadow=false
             l.Text="SHIELD • Grid "..s.sites[site.guard].number
         end
@@ -203,7 +204,7 @@ function V.step(s,dt)
         elseif q.part then
             -- A blow on a shield makes it light up.
             if s.stage.Shields[i] then s.stage.Shields[i],q.lit=nil,t+.3 end
-            q.part.Transparency=.74-.44*math.clamp(((q.lit or 0)-t)/.3,0,1)
+            q.part.Transparency=s.haze-.44*math.clamp(((q.lit or 0)-t)/.3,0,1)
             if s.sites[q.site.guard].hp<=0 then
                 q.part:Destroy()
                 q.part=nil
