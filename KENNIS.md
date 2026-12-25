@@ -14,6 +14,8 @@ Laatst bijgewerkt: 25 december 2026.
 | soldaten, voertuigen of mechs maken of aanpassen | [Leger en mechs](#leger-en-mechs) |
 | effecten of geluid in een gevecht maken | [Effecten en geluid](#effecten-en-geluid) |
 | een aanvalswereld of het eiland veranderen | [Werelden en eiland](#werelden-en-eiland) |
+| een verzamelkaart maken | [Kaarten](#kaarten) |
+| groei, kracht, geld of upgrades aanpassen | [Groei, kracht en geld](#groei-kracht-en-geld) |
 | Studio aansturen, uploaden of bewaren | [Studio](#studio) |
 | testen of iets past en werkt | [Testen](#testen) |
 | weten wat nog niet bewezen is | [Open punten](#open-punten) |
@@ -215,6 +217,37 @@ De vijf aanvalswerelden staan in de place, in `workspace.AttackWorlds`, ver van 
 - **Kitmensen lopen pas goed met losse ledematen.** `tools/world-art/kitpeople.py` knipt een Synty-figuur in hoofd, romp, armen en benen. Bewoners en onderzoekers komen daaruit.
 - **Kitauto's** komen via `kitcars.py`. De City-kit heeft er geen. De auto's, bussen en vrachtwagens komen uit twee andere Synty-pakketten, *POLYGON Apocalypse* en *POLYGON Military*. Alleen de tractor en de capsule van Nova Prime zijn eigen modellen.
 - **Buit en geluk volgen de kracht van het leger** (`Threat.even`), niet het nummer op de knop. Voeg je een gebied toe zonder dat, dan loont een hoog niveau in het eerste stadje meer dan de nieuwe stad.
+
+## Kaarten
+
+Het plan staat in [KAARTEN.md](design/Kaiju-Cards/KAARTEN.md). Een kaart bestaat uit drie lagen: het beeld, de losse Kaiju en de lijst met tekst. Het plan is van 24 december: sindsdien zitten alle tien soorten en de nieuwe Voltide in het spel. De kaarten zelf nog niet.
+
+| Script | Wat het doet |
+| --- | --- |
+| [voltide_art.py](tools/kaiju-cards/voltide_art.py) | De drie scènes van Voltide. `-- Evolved MAP 0.3 16` geeft in tien seconden een proef, `1 96` het echte beeld |
+| [stage.py](tools/kaiju-cards/stage.py) | De studio: verf met lichte randen, gloed, bliksem, rotsen, wolken, camera, nabewerking |
+| [card.py](tools/kaiju-cards/card.py) | Lijst, naam, stats en verhaal eromheen: `card.py BEELDEN UIT Legendary Evolved` |
+| [sheet.py](tools/kaiju-cards/sheet.py) | Kaarten naast elkaar op een donker vel: `sheet.py UIT.png 3 330 KAART ...`. 330 is de hoogte op een kleine telefoon, 210 die in het album |
+| [rim.py](tools/kaiju-cards/rim.py) | Meet of een beeld of kaart de eigen rand raakt. `None` aan elke kant is goed |
+
+- **Eén render tegelijk.** Een proef naast een volle render gaf `Insufficient Memory` op de videokaart.
+- **Doorbreken van de lijst** komt van een tweede render met alleen de Kaiju (`alone()`). Gebruik die laag alleen búiten het venster. Binnen het venster dekt hij de gloed van oog, bliksem en lantaarn af.
+- Ledematen die de rand van het beeld raken, geven een rechte snee over de lijst. Meet dat in de proef met `rim.py`. De haak van de lantaarn mag de bovenrand raken.
+- **Donkere huid verdrinkt in een donkere lucht.** Zet het felste licht achter het lichaam en houd de lucht achter de rugkristallen juist donker.
+- **Recht van onderen verdwijnen de rugkristallen.** Voorover, drie kwart van voren en een klauw naar de camera werkt voor de Evolved.
+- **Laat de Hatchling met beide ogen naar de kijker kijken.** Met de kop ver achterover zie je vooral kin.
+- **Een gloed op het lichaam** (oog, kern) moet vóór de huid hangen, anders verdwijnt hij in het pantser. Bij de kern van de Evolved was dat 6 studs naar de camera toe. Houd hem gekleurd en zacht: een witte kern leest als een geplakte bal.
+- De naam als SVG-tekst met meerdere randen tekenen. `background-clip: text` gaf in Chrome een egaal vlak.
+
+## Groei, kracht en geld
+
+- **Gebouwen volgen uit XP en fase,** niet uit aankopen: de `When`-regels in [FacilityConfig.luau](src/shared/FacilityConfig.luau). Elke hap roept `Facility.sync` aan. RC uit het voeren halen stopt de automatische upgrades dus niet.
+- **Het level komt alleen uit XP** (`Progression.stats`). Vechten geeft buit, geen level. Daarnaast verkoopt het lab kracht (Might en Armor).
+- **[money.py](tools/economy/money.py) rekent 600 uur spelen na** in ongeveer 12 seconden, zonder Studio. Het is een vereenvoudigde kopie van [Simulate.luau](design/Core-Loop/Simulate.luau): vergelijk varianten onderling en bevestig bedragen altijd met het origineel. Het kent alleen de eerste twee gebieden en laat de buit meelopen met het nummer van het niveau. Het spel heeft er nu vijf en rekent met `Threat.even`. `Simulate.luau` doet dat al wel.
+- Het voorstel om voeren, trainen en geld te scheiden staat in [VOEREN-TRAINEN-VERDIENEN.md](design/Core-Loop/VOEREN-TRAINEN-VERDIENEN.md). Nog niet gebouwd. De opdracht voor de eerste trainingsmech staat in [HATCHLING-MECH.md](design/Core-Loop/HATCHLING-MECH.md). Het plan noemt het stadje nog Breakwater. Dat is nu Willow Creek, en de drie steden zitten sinds 25 december ook in het spel.
+- **Rond en oranje betekent voer.** Geef iets anders dat rond is dus een andere kleur. De bokshandschoenen van de trainingsmech waren eerst oranje en leken op eten.
+- **Ruimte in de Habitat:** 74 studs van west naar oost. De nieuwe Voltide op zijn grootst en in vechthouding is 13 (Hatchling), 41 (Adult) en 56 (Evolved) lang. Een Evolved past daar naast een mech, maar kan niet omdraaien.
+- **Schermschetsen** maak je zonder Studio: `scenes.py` in [tools/loop-sketch](tools/loop-sketch) rendert een scène in ongeveer 15 seconden, `screens.py` legt knoppen en balken eroverheen.
 
 ## Studio
 
