@@ -1,3 +1,4 @@
+-- OUT OF USE: belongs to the village from before the five attack worlds. Now: tools/studio/play.py "scale(...)".
 -- Test tool, never part of the game: put it in PlayerScripts of a running playtest. Drives the own Kaiju over the course of
 -- Course.luau and measures how deep a visible part stands in a standing wall (corners of its box, so slightly too much).
 -- aimX and aimZ are a direction of length 1; without them the Kaiju looks where it walks.

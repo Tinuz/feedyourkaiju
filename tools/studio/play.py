@@ -11,6 +11,8 @@ The plan is Luau. What it can use:
   round(zone, threat, seconds, standStill)   zone: Village Town Palmshore Ironhaven NovaPrime; it returns home by itself
   body('Mantyx 4 1.16', hp)                  species, form 1-4, scale; body(nil) is the own Kaiju again
   foes('Heavy,Relay,Guardian')               only these enemies come, once per round; foes(nil) is the normal round
+  scale(zone, 'Voltide 2 1.185', seconds)    scale test: walks to the furthest building, turns round on the way, and measures
+                                             how deep visible parts stand in buildings (see play/scale.luau)
 All places are open while the plan runs. The save gets its own levels back afterwards. Environment: LONG = longest wait (45 s).
 """
 import os, sys, time
@@ -65,7 +67,7 @@ def main(a):
     s = studio.Studio(True)
     hooked = s.lua(HOOK % studio.quote(read("hook.luau")), "Server")
     if "hooked" not in str(hooked): raise SystemExit(hooked)
-    s.lua(START % studio.quote(read("player.luau").replace("PLAN", a[0])), "Client")
+    s.lua(START % studio.quote(read("player.luau").replace("SCALE\nPLAN", read("scale.luau") + a[0])), "Client")
     time.sleep(first)
     files = []
     for i in range(int(count)):

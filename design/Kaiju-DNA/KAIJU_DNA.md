@@ -129,7 +129,7 @@ Een onmogelijke combinatie krijgt een rode melding met de reden. Niets uit het p
 
 - **Strain hoort bij voortgang, niet bij DNA.** Voeding bepaalt nog steeds of een Voltide Tide, Rift, Magma of Aurora wordt. Zo houdt de speler invloed.
 - **Het Titan Log** telt strain maal zeldzaamheid: 28 vakjes in plaats van 20.
-- **Voltide en Mantyx komen uit een ei**, met 62,5 en 37,5%. Het eerste ei is altijd Voltide. De andere zeven archetypes hebben een basismodel, maar nog geen soort. Zie [Mantyx](../Kaiju-Species/MANTYX.md).
+- **Tien soorten komen uit een ei.** Voltide heeft 15,6% kans, de negen andere elk 9,4%: Mantyx, Basalgor, Scarabrax, Lanthorn, Razorok, Krakshell, Eldroot, Oculon en Cyberox. Het eerste ei is altijd Voltide. Ze zijn allemaal even sterk, want welke soort uitkomt is geluk. De acht nieuwe namen zijn werknamen.
 - **Het Titan Log telt geen soorten apart.** Een Magma Mantyx en een Magma Voltide van dezelfde zeldzaamheid delen een vakje.
 
 ## Beperkingen

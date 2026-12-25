@@ -54,6 +54,7 @@ end
 local function foes(list) remote:FireServer("FxFoes",0,list) task.wait(.3) end
 local function body(name,hp) remote:FireServer("FxBody",0,name,hp) task.wait(.4) end
 remote:FireServer("FxOpen",0,true) task.wait(.4)
+SCALE
 PLAN
 remote:FireServer("FxOpen",0,false)
 say("DONE")

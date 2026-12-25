@@ -1,6 +1,6 @@
 # Aanvalswerelden
 
-Vijf werelden volgens hoofdstuk 15 tot en met 19 van `ART_DIRECTION.md`, van dorp tot metropool. Ze staan in een eigen place, los van de game: `worlds/KaijuWorlds.rbxl`. De game gebruikt ze nog niet.
+Vijf werelden volgens hoofdstuk 15 tot en met 19 van `ART_DIRECTION.md`, van dorp tot metropool. Het zijn de aanvalsgebieden van de game: ze staan in de place, in `workspace.AttackWorlds`, en openen na elkaar. Verdedigers, buit, waarschuwingen en uitgang werken in alle vijf.
 
 ![De vijf werelden als Blender-voorbeeld](preview/five-worlds.jpg)
 
@@ -12,22 +12,19 @@ Vijf werelden volgens hoofdstuk 15 tot en met 19 van `ART_DIRECTION.md`, van dor
 | Ironhaven City | `Ironhaven` | Baksteen, gele trein op het viaduct, kranen, rode hangbrug | [start](studio/ironhaven-key.jpg) · [onder het viaduct](studio/ironhaven-kaiju-viaduct.jpg) |
 | Nova Prime Metropolis | `NovaPrime` | Gespleten toren met amberkleurige kern, twee treinbanen | [start](studio/novaprime-key.jpg) · [westpoort](studio/novaprime-kaiju-west.jpg) · [zonder licht en reclame](studio/novaprime-no-glow.jpg) · [laagste kwaliteit](studio/novaprime-low-quality.jpg) |
 
-## Bekijken
+## Volgorde en doel
 
-Open `worlds/KaijuWorlds.rbxl` in Studio en druk op Play. Onderin kies je een wereld. Op een telefoon staan de knoppen bovenaan.
+| Gebied | Opent | Sterkte van het leger | Doelen |
+| --- | --- | --- | --- |
+| Harborfields | meteen vanaf Adult | 1 | 24 |
+| Willow Creek | met 715 kracht | 1 | 58 |
+| Palmshore | na de eerste Guardian van Willow Creek | 1,5 | 195 |
+| Ironhaven | na de eerste Guardian van Palmshore | 2,1 | 322 |
+| Nova Prime | na de eerste Guardian van Ironhaven | 2,8 | 141 |
 
-| Knop | Doet |
-| --- | --- |
-| WALK | Zelf rondlopen |
-| VIEW | Volgend vast camerastandpunt |
-| KAIJU | Een lichaam van een bekende maat loopt de route, met de camera van de game. Nog eens drukken geeft de volgende maat, van 15 tot 42 hoog |
-| ROUTE | Volgende aanvalsroute van deze wereld |
-| GLOW | Licht en reclame uit, om de vorm van de wereld te beoordelen |
-| ATTACK | Zelf aanvallen met Voltide, zie [Aanval en paniek](#aanval-en-paniek) |
+Buit en eiergeluk groeien mee met de sterkte van het leger. Een gevecht dat even zwaar is, levert dus overal evenveel op.
 
-Tijdens een aanval blijven alleen STOP, ADULT/EVOLVED en de drie aanvallen in beeld.
-
-Verbind deze place niet met de Rojo-server van de game. `worlds.project.json` heeft een eigen poort: 34873.
+`worlds/KaijuWorlds.rbxl` is de oude losse place van vóór de koppeling. Hij staat niet in Git en is niet meer nodig.
 
 ## Aanval en paniek
 
@@ -37,7 +34,7 @@ Verbind deze place niet met de Rojo-server van de game. `worlds.project.json` he
 | ![Ingestorte huizen in Willow Creek](studio/attack-town-houses.jpg) | ![Slippende bus in Palmshore](studio/attack-palmshore-opening.jpg) |
 | ![Een blok zakt in elkaar in Ironhaven](studio/attack-ironhaven-collapse.jpg) | ![Opening in Nova Prime](studio/attack-novaprime-opening.jpg) |
 
-**Besturing.** Lopen, camera, snelheid en de aanvallen Claw Rift, Quake Slam en Stormbreuk zijn die van de game. De eerste aanval van Adult en van Evolved opent in elke wereld met een shot van 4,6 seconden tussen de mensen op straat. SKIP, een tik of een klik slaat hem over. Daarna begint een aanval meteen.
+**Besturing** is die van de game. De eerste aanval in elke wereld opent met een shot van enkele seconden tussen de mensen op straat. SKIP, een tik of een klik slaat hem over. Daarna begint een aanval meteen.
 
 | Onderdeel | Wat er gebeurt |
 | --- | --- |
@@ -49,22 +46,13 @@ Verbind deze place niet met de Rojo-server van de game. `worlds.project.json` he
 | Geluid | Sirene, geschreeuw, claxons, piepende banden, klappen en instortingen. Elk belangrijk geluid heeft ook een zichtbaar teken, zoals rode lampen bij de sirene |
 | Na afloop | De hele wijk staat weer zoals hij was |
 
-**Wind.** In elke wereld staat een zacht briesje. Kruinen, palmen, vlaggen, was, graan, parasols en banieren wiegen een paar graden. Af en toe waait er een blad, een papier of een lichtje op. Boven Harborfields, Willow Creek en Palmshore staan vliegers. In Nova Prime zijn de vliegers van licht en hangen er lichtlinten aan de masten. In Ironhaven en Nova Prime komt er stoom uit de straat. De sterkte staat op één plek: `BREEZE` bovenaan `worlds/src/shared/Panic/Wind.luau`. Alleen in een aanval waait het hard: een brul of een klap geeft een windstoot, slingers en banieren scheuren los, en bij de sirene laten mensen hun vliegers los.
+**Wind.** In elke wereld staat een zacht briesje. Kruinen, palmen, vlaggen, was, graan, parasols en banieren wiegen een paar graden. Af en toe waait er een blad, een papier of een lichtje op. Boven Harborfields, Willow Creek en Palmshore staan vliegers. In Nova Prime zijn de vliegers van licht en hangen er lichtlinten aan de masten. In Ironhaven en Nova Prime komt er stoom uit de straat. De sterkte staat op één plek: `BREEZE` bovenaan `src/shared/AttackWorlds/Panic/Wind.luau`. Alleen in een aanval waait het hard: een brul of een klap geeft een windstoot, slingers en banieren scheuren los, en bij de sirene laten mensen hun vliegers los.
 
 **Trage apparaten.** Kost de paniek meer dan 5 milliseconden rekentijd per beeld, dan daalt het aantal mensen vanzelf, met 40% als laagste doel. Mensen ver van de camera worden dan ook minder vaak bijgewerkt. Wordt het lichter, dan komen ze terug. De rem kijkt alleen naar de rekentijd van `Panic`, niet naar de videokaart of de echte beeldsnelheid.
 
 **Minder beweging.** Staat die instelling aan, dan schudt de camera niet, springt het beeld niet bij een klap en blijft de lichtflits van Stormbreuk weg. Alarmlampen en alarmlichten van auto's branden dan zonder te knipperen.
 
-Voor tests zet je deze attributen op de speler, in de client:
-
-| Attribuut | Waarde |
-| --- | --- |
-| `World` | `Village`, `Town`, `Palmshore`, `Ironhaven` of `NovaPrime` |
-| `Attack` | `Adult` of `Evolved` begint een aanval, een lege tekst stopt hem |
-| `AutoWalk` | `true` loopt de hoofdroute, `"wreck"` loopt van gebouw naar gebouw |
-| `Watch` | `"street"` kijkt van straathoogte, `"doll"` volgt een vliegend mens |
-
-Op `workspace.Panic` staan de gemeten waarden: `Thrown` (iedereen die valt, ook wie struikelt of wegduikt), `Crashes`, `Close`, `Cost` in milliseconden, `Slowest` en `Many`. Zet daar `Slower` op bijvoorbeeld 6 om de rem voor trage apparaten te testen.
+Tests draai je met `tools/studio/play.py`, zie [KENNIS.md](../../KENNIS.md#testen). Op de map `workspace.Panic` van een lopende aanval staan de gemeten waarden: `Thrown` (iedereen die valt, ook wie struikelt of wegduikt), `Crashes`, `Close`, `Cost` in milliseconden, `Slowest` en `Many`. Zet daar `Slower` op bijvoorbeeld 6 om de rem voor trage apparaten te testen.
 
 ## Wat er staat
 
@@ -104,16 +92,16 @@ Zelf gemaakt is wat in de kits ontbreekt of niet past bij de art direction:
 | Grond, wegen en water | `tools/world-art/build_ground.py` |
 | Controle van routes en geplaatste objecten | `world_routes.py`, `check_items.py` (met `--lanes`: alles wat in de baan van het breedste lichaam staat) |
 | Onzichtbare vloeren en muren, met controle op gaten | `floors.py` |
-| Plannen als Luau-data | `export_data.py` → `worlds/src/build/Plans`, `worlds/src/shared/Worlds` |
-| Bouwen in Studio | `worlds/src/build/init.luau` |
+| Plannen als Luau-data | `export_data.py` → `worlds/src/build/Plans`, `src/shared/AttackWorlds/Worlds` en `Fields` |
+| Bewoners en voertuigen uit de Synty-kits | `kitpeople.py`, `kitcars.py` |
+| Bouwen in de open place | `install.py`, met `worlds/src/build/init.luau` |
 
 Een wereld veranderen zonder nieuwe modellen kost geen upload:
 
 1. Pas `plan_<wereld>.py` aan.
 2. Draai `python export_data.py`, en daarna `python floors.py`, `python check_items.py` en `python world_routes.py` in `tools/world-art`.
-3. Bouw de place met `rojo build worlds/worlds.project.json -o <pad>.rbxl` en open die in Studio.
-4. Voer in Edit `require(game.ServerStorage.WorldBuild).all()` uit. Dat haalt de acht modelsets op, bouwt de vijf werelden in ongeveer 20 seconden en ruimt de sets weer op.
-5. Sla de place op.
+3. Open de place in Studio, stop een lopende speeltest en draai `install.py <wereld>`. Zonder wereld bouwt hij alles.
+4. Sla de place op.
 
 De nummers van de sets staan in `worlds/src/build/Assets.luau`:
 
@@ -135,13 +123,38 @@ De nummers van de sets staan in `worlds/src/build/Assets.luau`:
 - `Look` zet licht, lucht en nevel per wereld.
 - `Life` beweegt verkeer, treinen, mensen, dieren en het reuzenrad op de client.
 - `Sight` maakt doorzichtig wat tussen camera en Kaiju staat: palmkronen, viaduct, passerende trein. Vloeren, bruggen en uitgangsplaten blijven dicht, en ook het gebouw waar de Kaiju tegenaan staat. Zonder `Sight` verdwijnt een Kaiju onder het viaduct.
-- `Panic` speelt de reactie van de straat: mensen, verkeer, schade, wind en geluid. Alles draait op de client en beslist niets over schade of buit. De game vertelt alleen waar de Kaiju is en wanneer een klap landt. De aanroepen staan bovenaan `worlds/src/shared/Panic/init.luau`.
-- `client/Attack` is de proefbesturing van deze place. In de game doet de bestaande besturing dat werk. Neem wel de tweede duwcirkel bij de neus over: zonder die steken kop en klauwen door gevels.
+- `Panic` speelt de reactie van de straat: mensen, verkeer, schade, wind en geluid. Alles draait op de client en beslist niets over schade of buit. De game vertelt alleen waar de Kaiju is en wanneer een klap landt. De aanroepen staan bovenaan `src/shared/AttackWorlds/Panic/init.luau`.
+- `Arena` en `Fields` vertellen de server en de client wat er staat: de hoogte van de grond, vaste muren en elk gebouw als doel. Ze komen uit hetzelfde plan als het beeld.
+- `Ground` geeft mensen en auto's de vloer waar ze op lopen, rijden en vallen.
 - `Paint` is een vangnet voor de kleuren, zie hieronder.
 
-## Getest op 24 december 2026
+## Getest in de game op 25 december 2026
 
-In Studio op een pc, tenzij anders vermeld.
+In de game-place in Studio, op een pc, met de echte server.
+
+| Toets | Uitkomst |
+| --- | --- |
+| Eén hele aanval per wereld op niveau 1 tot en met 3 | Gewonnen en veilig thuis. 60 beelden per seconde, traagste beeld 44 milliseconden |
+| Echte aanvallen met `raid.py`, grootste Voltide en kleinste Mantyx | 7 van 7 controles. Geen fouten in het logboek |
+| Gevechtseffecten met `battle.py test` | 26 van 26 controles |
+| Schaalproef in de straten, grootste vorm van alle tien soorten, en de kleinste Voltide en Cyberox | Niemand loopt vast. Bij omkeren midden op straat blijft alles in vier werelden binnen 1,2 studs. Zie de tabel hieronder |
+| Balans op een snelle klok, gemiddelde speler, niveau 1 | Overal gewonnen in 65 tot 87 seconden |
+
+Hoe diep een zichtbaar deel in een gebouw steekt dat nog staat, voor de grootste vorm (schaal 1,185):
+
+| Wereld | Lopen | Omkeren | Met |
+| --- | --- | --- | --- |
+| Harborfields | 0 | 0 | Eldroot |
+| Willow Creek | 0 tot 4,2 | 0 tot 3,0 | Voltide (staart 4,2), Mantyx, Oculon, Cyberox |
+| Palmshore | 0 tot 1,0 | 0 | Lanthorn, Mantyx |
+| Ironhaven | 7,9 tot 10,3 | 4,4 tot 9,7 | Mantyx, Krakshell |
+| Nova Prime | 0 | 0 | Eldroot, Basalgor, Scarabrax, Razorok |
+
+**Ironhaven haalt S3 en S4 niet.** De straten zijn er 46 breed en de zijstraten 36. Een lang lichaam heeft 54 nodig om vrij te keren. In het spel valt dat minder op, want de Kaiju sloopt die gebouwen, maar tot dan steekt een staart door een gevel. De Kaiju kleiner maken mag niet; bredere straten wel, zie [Nog niet getest](#nog-niet-getest).
+
+## Getest als losse place op 24 december 2026
+
+In Studio op een pc, tenzij anders vermeld. Dit was vóór de koppeling aan de game, met een eigen proefbesturing die intussen weg is.
 
 | Toets | Uitkomst |
 | --- | --- |
@@ -215,12 +228,11 @@ Met `Panic` lopen deze objecten omver of kapot. Gebruikt de game `Panic` niet en
 
 ## Nog niet getest
 
-- Andere Kaiju's dan Voltide. Voltide loopt en vecht hier als Adult en Evolved. De andere maten zijn alleen getoetst met een doorzichtig blok. Proeven S1 tot en met S7 uit `KAIJU_SCALE.md` staan nog open.
+- Een bredere hoofdstraat in Ironhaven. De laatste rij gebouwen staat daar te dicht op elkaar voor een lichaam dat wil keren.
 - Een echte telefoon, en langere tijd spelen. De gesimuleerde telefoon toont alleen de indeling: hij rekent met de snelheid van de pc.
-- Aanvallen met meer spelers tegelijk. Mensen en auto's worden per speler berekend en bewegen dus niet bij iedereen gelijk.
+- Meer dan twee aanvallen in dezelfde wereld tegelijk. Mensen en auto's worden per speler berekend.
 - De instelling voor minder beweging. Die is alleen in de code nagelopen.
 - Of het geluid goed klinkt. Gemeten is dat het speelt, niet hoe het in het oor valt.
-- Verdedigers, waarschuwingen en buit in deze werelden.
 
 ## Bekende valkuilen
 

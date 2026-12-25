@@ -1,3 +1,4 @@
+-- OUT OF USE: belongs to the village from before the five attack worlds. Now: tools/studio/play.py "scale(...)".
 -- Test tool, never part of the game: turns the Village of this one playtest into the course for the scale tests. Run it on the
 -- server and on the client, because both keep their own copy of the zones. workspace attribute Course:
 --   gate    S2 and S6: a gate of 40 by 50, and behind it a wall with a fixed opening of 18

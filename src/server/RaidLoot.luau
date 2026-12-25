@@ -44,7 +44,7 @@ function Loot.settle(s,reason)
         local bonus=0
         if home then
             bonus=C.bonus(k,n,s.level,s.zone.Levels)
-            bonus+=math.floor((n+bonus)*(T.value(s.threat,k)*salvage-1)+.5)
+            bonus+=math.floor((n+bonus)*(T.value(s.threat,k,s.key)*salvage-1)+.5)
         end
         result.extra[k]=bonus
         result.total[k]=n+bonus

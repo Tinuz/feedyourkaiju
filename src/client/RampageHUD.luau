@@ -357,7 +357,7 @@ return function(send,plot)
             local amount=s.bag[k] or 0
             table.insert(parts,F.Resources[k].Short.." "..amount)
             local extra=D.bonus(k,amount,s.level,s.zone.Levels)
-            bonus+=extra+math.floor((amount+extra)*(T.value(s.threat,k)*salvage-1)+.5)
+            bonus+=extra+math.floor((amount+extra)*(T.value(s.threat,k,s.key)*salvage-1)+.5)
         end
         loot.Text=table.concat(parts,"   ")..("\nSafe • extract for +%d"):format(bonus)
         notice.Visible=s.notice~=nil or s.dead==n

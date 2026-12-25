@@ -4,7 +4,7 @@ Wat we al hebben uitgezocht over het maken, beoordelen en testen van Kaiju's en 
 
 **Zo houd je het bij:** schrijf alleen op wat je zelf hebt gecontroleerd en wat een volgende keer tijd scheelt. Zet het onder het onderwerp, niet als logboek. Klopt iets niet meer, verbeter dan de regel. De regels voor stijl en maat staan in [ART_DIRECTION.md](design/ART_DIRECTION.md) en [KAIJU_SCALE.md](design/KAIJU_SCALE.md). Dit bestand herhaalt ze niet.
 
-Laatst bijgewerkt: 24 december 2026.
+Laatst bijgewerkt: 25 december 2026.
 
 | Ik wil… | Ga naar |
 | --- | --- |
@@ -13,6 +13,7 @@ Laatst bijgewerkt: 24 december 2026.
 | een nieuwe soort of vorm in het spel krijgen | [Van model naar spel](#van-model-naar-spel) |
 | soldaten, voertuigen of mechs maken of aanpassen | [Leger en mechs](#leger-en-mechs) |
 | effecten of geluid in een gevecht maken | [Effecten en geluid](#effecten-en-geluid) |
+| een aanvalswereld of het eiland veranderen | [Werelden en eiland](#werelden-en-eiland) |
 | Studio aansturen, uploaden of bewaren | [Studio](#studio) |
 | testen of iets past en werkt | [Testen](#testen) |
 | weten wat nog niet bewezen is | [Open punten](#open-punten) |
@@ -129,7 +130,7 @@ De stappen voor een nieuwe soort staan in [Basismodellen](design/Kaiju-Base/BASE
 - **Het spel schildert elk lichaam over** in `src/client/Looks.luau`, per rol. De kleuren uit Blender zie je in het spel dus niet. De rij `Tide` geldt voor Voltide én Mantyx. Onbekende rollen, zoals `Iris` en `Mouth`, houden hun eigen kleur. De rol `Energy` wordt neon en dus feller dan in Blender.
 - **Een aanval of film kan stil op Voltide rekenen.** Zoek bij een nieuw lichaam naar vaste hoogtes, `Bodies.of` en `RampageConfig.Forms`.
 - **Botsstraal:** meet `Radius` aan wat op de grond staat. Volg je de romp, zoals bij Voltide, dan steken armen en staart door muren.
-- **De aanvalscamera rekent alleen met de hoogte** (`Rampage.client.luau`). Een laag, lang lichaam komt daardoor te dichtbij. In het nagebouwde beeld is Crustacean ongeveer twee keer zo breed als Voltide en valt de staart van Aquatic onder uit beeld. Bekijk `raid` vóór je er een soort van maakt. In het spel zelf is dit nog niet getest.
+- **De aanvalscamera rekent alleen met de hoogte** (`Rampage.client.luau`). Een laag, lang lichaam komt daardoor te dichtbij. Geef zo'n soort daarom een `View` in `RampageConfig.Forms`: de hoogte waar de camera van uitgaat. De acht herontwerpen hebben die waar het nodig is en zijn zo in het spel bekeken.
 - **Meshes tellen:** oude Voltide 37 tot 40 per lichaam, nieuwe 41 tot 61, Mantyx 66 tot 69. Op een telefoon is dat nog niet gemeten.
 
 ## Leger en mechs
@@ -170,7 +171,7 @@ python3 tools/army/install.py         # in Edit: zet ze in de open place en verg
 ```
 
 - De nummers van de uploads staan in `assets/upload/army/assets.json` (niet in Git). Wat al geüpload is, gaat niet nog een keer.
-- De modellen staan in de place, in `ReplicatedStorage.ArmyModels`. Eenheden die nog nergens voorkomen, staan in `ServerStorage.ArmyModels`, zodat spelers ze niet laden. Bewaar de place daarna, anders zijn ze weg. Zonder model tekent het spel de oude blokken. Dat is getest in twee aanvallen; `raid.py` keurt dan wel de soldaten en animaties af, want die zijn er niet.
+- De modellen staan in de place, in `ReplicatedStorage.ArmyModels`. Alle eenheden doen nu mee, ook die van de metropool. Wie waar vecht, staat in `Army.Zones`. Bewaar de place daarna, anders zijn ze weg. Zonder model tekent het spel de oude blokken. Dat is getest in twee aanvallen; `raid.py` keurt dan wel de soldaten en animaties af, want die zijn er niet.
 - **Een geïmporteerde mesh met een kleurplaatje negeert `Color`.** Wil je hem zwart blakeren, maak dan `TextureID` leeg. Lampen krijgen een `SurfaceAppearance`, die alles overschildert. `install.py` haalt die weg en maakt er Neon van.
 - **Zoveel ruimte een mech nodig heeft, zoveel kan hij ook vastlopen.** Simuleer een nieuwe `Size` voor de `Guardian` eerst: met 6 kwam hij in een ongeschonden stad in 75% van de gevallen binnen 14 seconden tot een aanval, met 4,5 in 90%.
 
@@ -182,7 +183,7 @@ Alles staat in [src/client/Battle](src/client/Battle/): `init.luau` (wat er gebe
 python3 tools/studio/studio.py play start
 python3 tools/studio/battle.py test                          # 26 controles, ongeveer een minuut
 python3 tools/studio/battle.py MAP [scene ...]               # stilgezette momenten uit de spelcamera
-python3 tools/studio/raid.py                                 # echte aanvallen in dorp en stad, zet eerst ProgressTest
+python3 tools/studio/raid.py                                 # echte aanvallen in Willow Creek en Harborfields, zet eerst ProgressTest
 python3 tools/studio/sounds.py find "tank cannon"            # opnamen zoeken bij de uitgever die we gebruiken
 python3 tools/studio/sounds.py measure [NUMMER ...]          # sterkte en het moment van de klap
 ```
@@ -200,6 +201,20 @@ python3 tools/studio/sounds.py measure [NUMMER ...]          # sterkte en het mo
 - **Een speeltest kan niets horen.** Sterkte en moment zijn te meten, of het mooi klinkt moet een mens beoordelen.
 - **Stilzetten:** het script dat de klok stopt moet een eigen `LocalScript` zijn. Het stopt anders zodra de opdracht klaar is.
 - **Nep-aanval altijd afsluiten.** Bleef er een openstaan, dan dacht de volgende test dat de aanvalscamera de gewone was.
+
+## Werelden en eiland
+
+De vijf aanvalswerelden staan in de place, in `workspace.AttackWorlds`, ver van de eilanden en van elkaar. Een speler krijgt alleen de wereld van zijn eigen aanval toegestuurd (`AddPersistentPlayer` in `Battlefield.luau`), en die gaat na afloop weer weg. Meer spelers kunnen tegelijk in dezelfde wereld vechten zonder elkaar te zien. De aankleding van het eiland staat in `ReplicatedStorage.IslandArt`.
+
+- **Eén bron voor wat er staat.** `tools/world-art/plan_*.py` is de plattegrond. `export_data.py` maakt daar de plannen voor de bouwer én `src/shared/AttackWorlds/Fields` van. `Arena.luau` leest die velden, op de server en op de client. Verplaats dus nooit een gebouw met de hand in Studio: dan botst de Kaiju met iets dat er niet staat.
+- **Bijwerken zonder upload:** pas het plan aan, draai `export_data.py`, `floors.py`, `check_items.py` en `world_routes.py`, en daarna `tools/world-art/install.py` met het venster open in Edit.
+- **Plekken in berichten** zijn plat en tellen vanaf het midden van de wereld. `C.Origin` zegt waar dat midden op dit scherm staat. `arena:Lift(p)` geeft de hoogte van de grond.
+- **Gegooide mensen bleven eerst stil in de lucht hangen.** Een client rekent natuurkunde alleen uit waar de wereld is ingeladen. Daarom loopt er een onzichtbaar punt met de Kaiju mee als tweede `ReplicationFocus`.
+- **Zet `Camera.Focus` elk beeld** zolang de speler naar een wereld ver weg kijkt. Roblox rekent licht en detail uit rond dat punt, en niet rond de camera.
+- **`EditableMesh` werkt in Edit, maar niet in Play** zolang *Allow Mesh / Image APIs* uit staat. Het goedgekeurde eiland maakte er zijn vormen mee. Daarom staan die nu als gewone meshes in één upload (`tools/island-art/build.py`, daarna `install.py`).
+- **Kitmensen lopen pas goed met losse ledematen.** `tools/world-art/kitpeople.py` knipt een Synty-figuur in hoofd, romp, armen en benen. Bewoners en onderzoekers komen daaruit.
+- **Kitauto's** komen via `kitcars.py`. De City-kit heeft er geen. De auto's, bussen en vrachtwagens komen uit twee andere Synty-pakketten, *POLYGON Apocalypse* en *POLYGON Military*. Alleen de tractor en de capsule van Nova Prime zijn eigen modellen.
+- **Buit en geluk volgen de kracht van het leger** (`Threat.even`), niet het nummer op de knop. Voeg je een gebied toe zonder dat, dan loont een hoog niveau in het eerste stadje meer dan de nieuwe stad.
 
 ## Studio
 
@@ -224,9 +239,10 @@ nohup /Applications/RobloxStudio.app/Contents/MacOS/RobloxStudio -task EditPlace
 - `lua` krijgt eigen kopieën van de modules en ziet de toestand van het spel niet. Gebruik tijdens een speeltest `game`. In dezelfde speeltest zag `lua` 0 actieve profielen en `game` 1.
 - Eén opdracht tegelijk. Van twee verbindingen tegelijk krijgt er één geen antwoord. `studio.py` laat ze daarom op elkaar wachten.
 - Een opdracht mag ongeveer 50 seconden duren. Zet langer werk in een `task.spawn` en lees het resultaat later uit een `StringValue`.
-- Na elke `lua` zet Studio de camera terug. Geef de cameraplek mee aan `shot`.
+- Na elke `lua` zet Studio de camera terug. Geef de cameraplek mee aan `shot`. Meldt de camera daarna `Scriptable`, dan komt dat van Studio en niet van het spel. Controleer het in een verse speeltest.
+- Verbindingen en threads die je met `game` maakt, stoppen zodra de opdracht klaar is. Moet iets blijven luisteren, zet dan een eigen `Script` neer, zoals `play.py` doet.
 - Een kopie van een model om te fotograferen zet je tijdens een speeltest neer. Dan is hij weg na `play stop`. `compare` kijkt alleen naar scripts en ziet een achtergebleven model niet.
-- Een mesh uit een bestand tonen zonder upload (`EditableMesh`) kan niet: dat staat uit in de beveiligingsinstellingen van het spel. Alleen de eigenaar kan dat veranderen.
+- Een mesh uit een bestand tonen zonder upload (`EditableMesh`) kan alleen in Edit, om te bekijken. In Play staat het uit in de beveiligingsinstellingen van het spel. Alleen de eigenaar kan dat veranderen.
 - Draait `rojo serve` en is het venster verbonden, dan staan wijzigingen in `src` meteen in de place. Controleer met `compare`. Een lopende speeltest krijgt ze pas na opnieuw starten.
 - `sync` slaat `.json`-modules over. Voor nieuwe animaties: `sync --json Motion/Mantyx`.
 
@@ -243,36 +259,44 @@ nohup /Applications/RobloxStudio.app/Contents/MacOS/RobloxStudio -task EditPlace
 4. Zet het klaar als `ServerStorage.SpeciesImport`, met het manifest als `StringValue`, en draai [install.luau](tools/kaiju-species/install.luau). Die vergelijkt elke mesh met het manifest.
 5. Bewaar met `studio.py save`. Dat maakt een versie en publiceert niets. Bekijk de versies met `GET /assets/v1/assets/87330118156307/versions?maxPageSize=5`.
 
-**De nieuwe modellen staan klaar in de place, maar het spel gebruikt ze nog niet.** Ze staan sinds versie 31 in `ServerStorage.KaijuNew`: `VoltideForms` (het herontwerp) en acht mappen met werknamen, zoals `BasalgorForms`. Het attribuut `Archetype` op elk model zegt welk archetype het is. Elke map heeft vier fasen; het ei is een kopie van dat van Voltide. `ReplicatedStorage.VoltideForms` is nog de oude Voltide.
+**Het spel gebruikt de nieuwe modellen.** Ze staan in `ReplicatedStorage`: `VoltideForms` (het herontwerp), `MantyxForms` en acht mappen met werknamen, zoals `BasalgorForms`. De oude Voltide staat in `ServerStorage.VoltideFormsOld`. Het attribuut `Archetype` op elk model zegt welk archetype het is. Elke map heeft vier fasen; het ei is een kopie van dat van Voltide.
 
 - **Onzichtbare punten in `Rig`:** elk nieuw model heeft `Mouth` en `Crown`. Gewrichten van Voltide die een lichaam mist, zoals `Head` bij de krab, staan er als los punt bij, omdat de films en het voeren ernaar vragen. Zo'n punt heeft geen `Motor`.
-- **Bij het koppelen van de nieuwe Voltide:** pas `SizeProfile` in `SpeciesRegistry` aan (35,9 × 24,88 × 45,27). Met de oude aanvalshoeken zakken de klauwen van de Evolved door de grond; de goede hoeken staan in `Voltide-Kaiju.json`.
-- **De code om ze te koppelen is geschreven, maar nog nooit in het spel getest.** Alleen de types en de maten van de aanvallen in Blender zijn gecontroleerd. Films, voeren, aanvallen, de 52 controles en de schaalproeven S1 tot en met S7 moeten nog.
+- **De koppeling is getest in het spel:** films, voeren, een aanval per soort, alle automatische controles en de schaalproef in de straten.
   - `src/client/BeastMotion.luau` beweegt alle acht en vertaalt de gewrichten van Voltide naar die van hen (`Map`). `Bodies.apply` voegt dat samen.
   - `Looks.luau` geeft elke soort eigen kleuren, via het attribuut `Species` op het model. `RiftbreakerMoves.of(stage)` heeft de hoeken voor de nieuwe Voltide.
   - Rijen staan in `SpeciesRegistry` en `RampageConfig.Forms`. Zonder rij in `RampageConfig.Forms` vecht een soort ongemerkt als Voltide. `View` is de hoogte waar de camera van uitgaat, voor lange, lage lichamen.
-  - Kansen in een gewoon ei: Voltide 100, elke andere soort 60. Dat is een voorstel. Een soort zonder modellen in `ReplicatedStorage` komt niet uit een ei.
-- **Modellen koppelen:** verplaats de mappen uit `ServerStorage.KaijuNew` naar `ReplicatedStorage`, en bewaar eerst een kopie van de oude `VoltideForms`. Doe dat samen met deze code: de nieuwe hoeken en maten horen bij het nieuwe model. `install.py` doet hetzelfde vanaf de uploads, maar heeft `assets/upload/kaiju/assets.json` nodig, en die staat niet in Git.
+  - Kansen in een gewoon ei: Voltide 100, elke andere soort 60. Dat is 15,6% voor Voltide en 9,4% voor elk van de negen andere. Een soort zonder modellen in `ReplicatedStorage` komt niet uit een ei.
+- **Modellen koppelen in een andere place:** `couple.py` verplaatst de mappen uit `ServerStorage.KaijuNew` naar `ReplicatedStorage` en bewaart de oude Voltide. `install.py` doet hetzelfde vanaf de uploads, maar heeft `assets/upload/kaiju/assets.json` nodig, en die staat niet in Git.
 - **Aanvallen aanpassen:** wijzig `tools/kaiju-species/strikes.py` en draai `game_build.py -- <Archetype>` in Blender. Met een `.jpg` erachter maakt het alleen een plaatje van alle aanvallen.
-- **`bench.py`** zet in een speeltest alle soorten naast elkaar. Ook dat script is nog niet gelukt gedraaid.
+- **`films.py`** speelt de films van een soort af in een speeltest en maakt er plaatjes van.
 - **Studio onthoudt in Edit wat een module de eerste keer gaf.** Wil je een gewijzigde module lezen, kloon hem dan naast het origineel en `require` de kloon.
 
 ## Testen
 
 - **Voortgang van spelers blijft buiten schot.** Een speeltest in Studio gebruikt een eigen opslag (`FYK_Studio_v3`). Voor een lege testsave zet je vóór de start op `workspace` het attribuut `ProgressTest` met een naam. Haal het weg vóór je bewaart.
 - **Typecontrole:** `sh tools/studio/typecheck.sh` toont alleen meldingen die nieuw zijn sinds de laatste commit. De bestaande code geeft er al 162. Een verkeerd type ziet hij alleen in bestanden met `--!strict`, en dat zijn er drie. In de rest vindt hij wel schrijffouten en onbekende namen. Lange typebeschrijvingen laat het script weg, want die zijn elke keer anders genummerd. Zo'n melding telt daardoor alleen als er een bij komt.
-- **Bestaande controles:** start een speeltest en draai `studio.py checks`. Dat doet DNA, kernlus, basis en eerste minuten. In Edit geven ze soms de uitslag van oude code. Een spelende bot staat in `design/Core-Loop/Player.luau`.
+- **Bestaande controles:** start een speeltest en draai `studio.py checks`. Dat doet DNA, kernlus, basis en eerste minuten. In Edit geven ze soms de uitslag van oude code. 
+- **Het spel zelf laten spelen.** Zet eerst `ProgressTest`, en start dan een speeltest:
+  ```sh
+  python3 tools/studio/play.py "round('Town',1,40)" uit.jpg 6 5      # één aanval, met plaatjes, beeldsnelheid en wat er thuis overblijft
+  python3 tools/studio/play.py "scale('Town','Mantyx 2 1.185',25)"   # schaalproef in de echte straten, zie hieronder
+  python3 tools/studio/bot.py start BotMinutes=12                    # speelt de hele lus: voeren, kopen, aanvallen, nieuw ei
+  python3 tools/studio/raids.py "zone=Town threat=1,3 xp=3200"       # honderden gevechten op een snelle klok, in Edit
+  python3 tools/studio/multi.py mixed                                # vier spelers tegelijk, zonder lopende speeltest
+  python3 tools/studio/studio.py lua design/Core-Loop/Simulate.luau  # 600 uur op papier
+  ```
 - **Eén testbestand:** `studio.py checks BESTAND`. Het mag een lijst, tekst, functie of tabel met `run()` teruggeven. Geen antwoord telt als fout, en de opdracht eindigt dan met code 1. Een module die nog niet in `src` staat, geef je mee met `--module BESTAND`.
 - **Basismodellen:** laat Blender eerst de juiste gewrichtsplekken uitrekenen en geef die map mee. Er hoeft niets in `src`:
   ```sh
   ANSWERS=MAP /Applications/Blender.app/Contents/MacOS/Blender --background --factory-startup --python tools/kaiju-base/verify.py
   python3 tools/studio/studio.py checks design/Kaiju-Base/tests/Bases.luau --json MAP
   ```
-- **Schaalproeven:** de baan en de besturing staan in [design/Kaiju-Species/tests](design/Kaiju-Species/tests/). De kijkrichting moet lengte 1 hebben. Een langere wordt genegeerd en dan test je iets anders dan je denkt.
+- **Schaalproeven:** `play.py` met `scale(...)` loopt door de echte straten naar het verste gebouw, keert onderweg om en meet elk beeld hoe diep een zichtbaar deel in een gebouw steekt. De proefbaan in [design/Kaiju-Species/tests](design/Kaiju-Species/tests/) hoort bij het vorige dorp en werkt niet meer. De kijkrichting in een `Move` moet lengte 1 hebben. Een langere wordt genegeerd en dan test je iets anders dan je denkt.
 - **Vind je niets, controleer dan de meting** met een geval dat zeker raak is. `checks` gaf bij een tweede keer in dezelfde speeltest de uitslag van de eerste. Dat viel pas op met twee bestanden die elk iets anders teruggeven. Dit is hersteld.
 - **Voltide vóór en na:** leg de vechtwaarden vast vóór je gedeelde code aanpast en vergelijk ze daarna.
 
-**Bekende uitkomsten.** Een straat van 45 breed is te smal om in te keren: Mantyx raakt de gevel met 1,4 en 4,0 studs, de oude Voltide met bijna 10. Maak straten in nieuwe gebieden 54 breed of leg een draaiplek aan. Een bredere Kaiju kleiner maken mag niet.
+**Bekende uitkomsten.** Een straat van 45 breed is te smal om in te keren voor een lang lichaam: de grootste Krakshell en Mantyx staken in Ironhaven tot 10 en 8 studs in een woonblok dat nog stond. In Harborfields, Willow Creek, Palmshore en Nova Prime bleef dat bij hoogstens 4,2. Maak straten in nieuwe gebieden 54 breed of leg een draaiplek aan. Een bredere Kaiju kleiner maken mag niet.
 
 ## Git en GitHub
 
@@ -281,15 +305,15 @@ nohup /Applications/RobloxStudio.app/Contents/MacOS/RobloxStudio -task EditPlace
 
 ## Open punten
 
-- Oordeel van de 3D artist over de nieuwe Voltide en de acht andere archetypen. Die acht staan alleen in Blender: geen ei, profiel, aanvallen of reveals.
+- Oordeel van de 3D artist over de nieuwe Voltide en de acht andere soorten in het spel.
 - De acht herontwerpen zijn zwaarder: 55 tot 77 meshes en 8.000 tot 21.000 driehoeken per Adult of Evolved. Niet gemeten op een telefoon.
 - Mantyx heeft nog de oude stijl en is een andere Kaiju dan het nieuwe Insectoid.
-- Beelden uit het spel en S1 tot en met S7 met de nieuwe Voltide. Berekend: de grootste Evolved heeft 28,5 studs nodig vanaf het draaipunt, dus keren in een straat van 45 lukt waarschijnlijk niet.
 - Snelheid op een echte telefoon, voor Mantyx, de nieuwe Voltide en de gevechtseffecten.
 - Het geluid van de gevechten is gemeten, maar nog door niemand beluisterd.
 - Als de Kaiju verliest, stopt de server de aanval meteen. Een val in beeld kan dus nog niet.
+- De mapnamen van de acht soorten (`Basalgor`, `Scarabrax`, …) zijn werknamen, maar staan nu in saves. Een andere naam op het scherm kan altijd via `Name`. De `Id` mag nooit meer veranderen.
 - Wie de rij `Tide` in `Looks.luau` aanpast, verandert ook Mantyx.
-- Het leger van de metropool is geüpload, maar het spel heeft nog geen metropool. Vliegtuigen zijn alleen voor het beeld en kunnen niet geraakt worden.
+- Vliegtuigen zijn alleen voor het beeld en kunnen niet geraakt worden.
 - Soldaten zijn naast een Evolved ongeveer 12 van de 650 beeldpunten hoog. Of dat op een telefoon werkt, is niet getest.
 - Mk3 past niet in een straat van 45 (36,9 studs nodig vanaf het draaipunt), Mk2 net wel (21,6 van 22,5). In Blender gemeten met `tools/army/reach.py`.
 - Het spel houdt 6 studs vrij rond de `Guardian`. Mk2 (13,5 tot zijn poten) schampt daardoor langs gevels en staat bij een vuistslag deels in de Kaiju.

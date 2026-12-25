@@ -4,11 +4,11 @@
 -- 999 h in the table of 60 players means: not within the 250 hours it looked at.
 -- It proves pacing and that nothing runs out. It cannot prove that people enjoy it.
 local home = Instance.new("Folder")
-for _, name in {"FeedingConfig", "RampageConfig", "DefenseConfig", "Lineage", "Research", "Threat", "Progression", "Kaiju"} do
+for _, name in {"FeedingConfig", "RampageConfig", "DefenseConfig", "Lineage", "Research", "Threat", "Progression", "Zones", "Kaiju"} do
     game.ReplicatedStorage.FeedYourKaijuShared[name]:Clone().Parent = home
 end
 local F, P = require(home.FeedingConfig), require(home.Progression)
-local L, S, T = require(home.Lineage), require(home.Research), require(home.Threat)
+local L, S, T, Z = require(home.Lineage), require(home.Research), require(home.Threat), require(home.Zones)
 local Generator, Profiles = require(home.Kaiju.Generator), require(home.Kaiju.GenerationProfiles)
 local Stats, Rarity = require(home.Kaiju.StatCalculator), require(home.Kaiju.RarityConfig)
 local Starter, Standard = Generator.compile(Profiles.ById.Starter), Generator.compile(Profiles.ById.Standard)
@@ -20,8 +20,13 @@ local Players = {
     typical = {Meals = 13, Raid = 3.8, Find = .7, Day = 45, Skill = 1.1},
     keen = {Meals = 19, Raid = 3.4, Find = .9, Day = 90, Skill = 1.25},
 }
--- One cleared zone, from the route in P-D03.1.
-local Full = {Village = {Scrap = 10, Cell = 7, Module = 0, Core = 1}, Town = {Scrap = 30, Cell = 11, Module = 8, Core = 1}}
+-- Everything that lies in the streets after one full attack: what a typical test player brings home (raids.py), divided
+-- by the share it finds.
+local Full = {
+    Village = {Scrap = 7, Cell = 10, Module = 0, Core = 1}, Town = {Scrap = 15, Cell = 10.6, Module = 7, Core = 1},
+    Palmshore = {Scrap = 20, Cell = 12, Module = 5, Core = 1}, Ironhaven = {Scrap = 23, Cell = 12, Module = 5.4, Core = 1},
+    NovaPrime = {Scrap = 21.6, Cell = 11.3, Module = 6.4, Core = 1},
+}
 
 local function run(who, seed, hours)
     local me, rng = Players[who], Random.new(seed)
@@ -30,7 +35,9 @@ local function run(who, seed, hours)
     local level, earned = {}, {Credits = 1500, Scrap = 12, Cell = 8, Module = 3, Core = 0}
     for _, t in S.Tracks do level[t.Id] = 0 end
     local function seed() return rng:NextInteger(0, 2 ^ 40) end
-    local log, threat, gen, pity, dna = {}, {Village = 1, Town = 1}, 1, 0, Generator.roll(Starter, seed(), 1, 1)
+    local threat = {}
+    for _, zone in Z.Order do threat[zone] = 1 end
+    local log, gen, pity, dna = {}, 1, 0, Generator.roll(Starter, seed(), 1, 1)
     local shops = {}
     local laps, buys, last, longest, dry = {}, 0, 0, 0, 0
     local function mark(name)
@@ -101,23 +108,28 @@ local function run(who, seed, hours)
             if since >= 6 then
                 since = 0
                 local power = best(math.min(3200, xp / eats), F.stage(xp / eats))
-                local zone = if power >= P.TownPower then "Town" else "Village"
-                local to = 1
-                local function hard(n) return T.power(zone, n) end
-                while to < threat[zone] and power >= hard(to + 1) do to += 1 end
-                local clear = power >= hard(to) * rng:NextNumber(.9, 1.1)
+                -- Of all places that are open: the level it can win that gives the best next egg.
+                local zone, to = "Village", 1
+                for _, key in Z.Order do
+                    if not Z.open(key, power >= P.TownPower, function(k) return threat[k] end) then continue end
+                    local n = 1
+                    while n < threat[key] and power >= T.power(key, n + 1) do n += 1 end
+                    if power >= T.power(key, n) and T.rank(key, n) >= T.rank(zone, to) then zone, to = key, n end
+                end
+                local clear = power >= T.power(zone, to) * rng:NextNumber(.9, 1.1)
                 clock += me.Raid * (clear and 1 or .7)
                 raids += 1
                 for k, n in Full[zone] do
                     local got = math.floor(n * me.Find * (clear and 1 or .5) * rng:NextNumber(.8, 1.2) + .5)
                     if k == "Core" then got = clear and 1 or 0 end
-                    got = math.floor(got * (clear and T.value(to, k) * S.bonus("Salvage", level.Salvage) or 1) + .5)
+                    got = math.floor(got * (clear and T.value(to, k, zone) * S.bonus("Salvage", level.Salvage) or 1) + .5)
                     have[k] += got
                     earned[k] += got
                 end
                 if clear then
                     hunt = math.max(hunt, T.rank(zone, to))
                     if to == threat[zone] then threat[zone] += 1 mark("Threat " .. zone .. threat[zone]) end
+                    if not first["Won " .. zone] then first["Won " .. zone] = clock end
                 end
                 shop()
             else
@@ -130,7 +142,7 @@ local function run(who, seed, hours)
                 shop()
             end
         end
-        table.insert(laps, {gen = gen, minutes = clock - begun, raids = raids, at = clock, rarity = dna.rarity, entries = L.entries(log), threat = threat.Town, growth = growth()})
+        table.insert(laps, {gen = gen, minutes = clock - begun, raids = raids, at = clock, rarity = dna.rarity, entries = L.entries(log), threat = table.clone(threat), growth = growth()})
         if gen % 20 == 0 then task.wait() end
     end
     return {laps = laps, first = first, level = level, log = log, threat = threat, longest = longest, have = have, earned = earned, buys = buys, day = me.Day, shops = shops}
@@ -138,6 +150,11 @@ end
 
 -- What a player waits for: rarities, mutations and the highest category.
 local Rare = {"Uncommon", "Rare", "Epic", "Legendary", "Mythical", "Titan", "Golden", "Crystal", "Cosmic", "Category V"}
+local function levels(threat)
+    local text = {}
+    for _, zone in Z.Order do table.insert(text, threat[zone]) end
+    return table.concat(text, "/")
+end
 local out = {}
 for _, who in {"casual", "typical", "keen"} do
     local r = run(who, 7, 600)
@@ -145,8 +162,8 @@ for _, who in {"casual", "typical", "keen"} do
     for _, i in {1, 2, 3, 5, 8, 12, 20, 40, 80, 160, 320, #r.laps} do
         local lap = r.laps[i]
         if lap then
-            table.insert(out, ("  Kaiju %4d  %5.1f min  %d attacks  at %6.1f h (day %d)  growth x%.2f  town threat %d  log %d/%d"):format(
-                lap.gen, lap.minutes, lap.raids, lap.at / 60, math.ceil(lap.at / r.day), lap.growth, lap.threat, lap.entries, L.Total))
+            table.insert(out, ("  Kaiju %4d  %5.1f min  %d attacks  at %6.1f h (day %d)  growth x%.2f  threat %s  log %d/%d"):format(
+                lap.gen, lap.minutes, lap.raids, lap.at / 60, math.ceil(lap.at / r.day), lap.growth, levels(lap.threat), lap.entries, L.Total))
         end
     end
     local text = {}
@@ -162,6 +179,9 @@ for _, who in {"casual", "typical", "keen"} do
     text = {}
     for _, id in Rare do if r.first[id] then table.insert(text, ("%s %.1f h"):format(id, r.first[id] / 60)) end end
     table.insert(out, "  first " .. table.concat(text, ", "))
+    text = {}
+    for _, zone in Z.Order do if r.first["Won " .. zone] then table.insert(text, ("%s %.0f min"):format(zone, r.first["Won " .. zone])) end end
+    table.insert(out, "  first Guardian beaten: " .. table.concat(text, ", "))
     text = {}
     for k, n in r.have do table.insert(text, ("%s %d of %d (%d%%)"):format(k, n, r.earned[k], n / r.earned[k] * 100)) end
     table.insert(out, "  left over " .. table.concat(text, ", "))

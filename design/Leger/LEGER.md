@@ -2,7 +2,7 @@
 
 Wat er op de Kaiju afkomt als hij een dorp, stad of metropool aanvalt: soldaten, voertuigen, vliegtuigen en als laatste een mech.
 
-**Status:** het leger van het dorp en de stad zit in het spel, met modellen, animaties, ragdolls, effecten en geluid. Het leger van de metropool is geüpload, maar wacht tot dat gebied bestaat. Niets is gepubliceerd en er is niet op een telefoon getest.
+**Status:** het leger vecht in alle vijf de gebieden, met modellen, animaties, ragdolls, effecten en geluid. Niets is gepubliceerd en er is niet op een telefoon getest.
 
 ![Het leger in het spel](in-het-spel.jpg)
 
@@ -26,14 +26,15 @@ De oranje auto en het gele poppetje geven de maat van een gewone auto en een men
 
 **Rol in het spel.** Het spel kent vier soorten vijanden. Zo zijn ze verdeeld, in de tabel `Zones` van [Army.luau](../../src/client/Army.luau):
 
-| Rol in het spel | Dorp | Stad | Metropool |
-| --- | --- | --- | --- |
-| `Light` (licht) | Terreinwagen | Terreinwagen | Drone |
-| `Heavy` (zwaar) | Tank | Raketwagen | Zware tank |
-| `Relay` (schild voor de rest) | – | Zendwagen | – |
-| `Guardian` (eindbaas) | Mk1 | Mk2 | Mk3 |
+| Rol in het spel | Harborfields | Willow Creek | Palmshore | Ironhaven | Nova Prime |
+| --- | --- | --- | --- | --- | --- |
+| `Light` (licht) | Terreinwagen | Terreinwagen | Terreinwagen | Terreinwagen | Drone |
+| `Heavy` (zwaar) | Tank | Raketwagen | Tank | Zware tank | Zware tank |
+| `Relay` (schild voor de rest) | – | Zendwagen | Zendwagen | Zendwagen | Zendwagen |
+| `Guardian` (eindbaas) | Mk1 | Mk2 | Mk2 | Mk2 | Mk3 |
+| In de lucht | – | Helikopter, straaljager | Helikopter, straaljager | Helikopter, straaljager | Gunship, straaljager |
 
-De metropool bestaat nog niet in het spel, dus die kolom is nog een voorstel.
+In Nova Prime stappen elitesoldaten uit.
 
 **Alleen voor het beeld.** Soldaten, helikopter en straaljagers doen geen schade, hebben geen leven en tellen niet mee voor buit of alarm. De server kent ze niet.
 - **Soldaten** stappen uit naast een terreinwagen, tank of raketwagen: vier per voertuig en hoogstens twaalf tegelijk (op een aanraakscherm twee en vijf). Ze rennen naar hun plek, vuren, en vliegen weg als de Kaiju ze raakt. Daarna staan ze op en vluchten.
@@ -194,8 +195,7 @@ Naast een Evolved is een soldaat ongeveer 12 van de 650 beeldpunten hoog. Op een
 
 **Nog niet gedaan**
 - Testen op een telefoon.
-- De schaalproeven S1 tot en met S7 met dit leger. Wel bekeken: de kleinste en grootste Voltide en Mantyx, en een aanval met terugkeer naar huis. Aan de Kaiju, zijn botsingen en de camera is niets veranderd.
-- Een metropool in het spel, met Mk3, de zware tank, elitesoldaten, drones en de gunship.
+- Mk3 in een smalle zijstraat van Nova Prime. Op de boulevard, 107 breed, heeft hij ruimte genoeg.
 - Een rol voor vliegtuigen: ze kunnen nu niet geraakt worden.
 
 ## Bestanden en licentie
