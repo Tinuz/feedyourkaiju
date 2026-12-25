@@ -23,7 +23,8 @@ local RC=require(game.ReplicatedStorage.FeedYourKaijuShared.RampageConfig)
 local p=game.Players:GetPlayers()[1]
 local old,oldf=A.escalate,Dyn.fighter
 -- The town is open for this session only; the save behind it is the empty one of the test.
-require(srv.Profile).active[p].town=true
+local prof repeat task.wait(.2) prof=require(srv.Profile).active[p] until prof
+prof.town=true for k in prof.threat do prof.threat[k]=5 end
 local seen={}
 Dyn.fighter=function(prof,pick)
  local b=p:GetAttribute("FxBody") if not b or not pick then return oldf(prof,pick) end
@@ -45,7 +46,8 @@ end)'''
 DRIVE = r'''
 local p=game.Players.LocalPlayer
 local B=require(game.ReplicatedStorage.FeedYourKaijuClient.Battle)
-local O=require(game.ReplicatedStorage.FeedYourKaijuShared.RampageConfig).Origin
+local RC=require(game.ReplicatedStorage.FeedYourKaijuShared.RampageConfig)
+p:SetAttribute("RaidFilm",false)
 local RS,remote=game:GetService("RunService"),game.ReplicatedStorage.Rampage
 local box=Instance.new("StringValue") box.Name="FxLog" box.Parent=p
 local log,errs={},{} local function say(f,...) table.insert(log,f:format(...)) box.Value=table.concat(log,"\n") end
@@ -65,13 +67,13 @@ remote.OnClientEvent:Connect(function(op,id,a,b,c,d)
    local w=last[a] if w and w.lands then table.insert(gaps,B.Current.battle.now-w.lands) w.lands=nil end end end end)
 RS.RenderStepped:Connect(function() if r.over or not B.Current then return end
  men=math.max(men,#B.Current.battle.troops.list)
- for _,m in B.Current.battle.troops.list do if m.state=="Down" and m.m.Parent then top=math.max(top,m.m.Rig.Hips.Position.Y-O.Y) end end
+ for _,m in B.Current.battle.troops.list do if m.state=="Down" and m.m.Parent then top=math.max(top,m.m.Rig.Hips.Position.Y-RC.Origin.Y) end end
  for id,u in B.Current.foes do local w=last[id] if w and u.salvo and u.salvo~=w.salvo then w.salvo=u.salvo salvos+=1 w.lands=u.salvo[1].lands end end end)
 for _,plan in {PLANS} do
  local body,foes,still,long,zone=table.unpack(plan)
  p:SetAttribute("FxBody",nil) remote:FireServer("FxSet",0,body,foes) task.wait(.4)
  r={} remote:FireServer("Deploy",0,zone,{threat=1,fighter="Current"})
- local t0=os.clock() while not r.pos and os.clock()-t0<5 do task.wait() end
+ local t0=os.clock() while not r.pos and os.clock()-t0<30 do task.wait() end t0=os.clock()
  if not r.pos then say("%s: no raid",body) continue end
  local n=0
  while os.clock()-t0<long and not r.over do
@@ -93,7 +95,7 @@ for _,plan in {PLANS} do
  if zone=="Town" then remote:FireServer("FxHP",0,0) task.wait(1.5) else
   for _=1,3 do if r.over then break end remote:FireServer("Return",r.id) local t=os.clock() while not r.over and os.clock()-t<5 do task.wait() end end task.wait(1) end
  ends[zone]=r.over
- say("  afterwards: over %s, camera %s, village left %s",tostring(r.over),workspace.CurrentCamera.CameraType.Name,tostring(workspace:FindFirstChild("VillageRampage")~=nil))
+ say("  afterwards: over %s, camera %s, world left %s",tostring(r.over),workspace.CurrentCamera.CameraType.Name,tostring(workspace:FindFirstChild("Raid")~=nil))
 end
 local ks={} for k,x in kinds do table.insert(ks,k.." "..x) end table.sort(ks)
 table.sort(gaps) local g={} for _,x in gaps do table.insert(g,("%.2f"):format(x)) end

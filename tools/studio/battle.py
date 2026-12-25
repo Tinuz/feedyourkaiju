@@ -47,7 +47,7 @@ SCENES = {
     "stad": (E, "Town", [("Light", 20, 40, 1), ("Heavy", 30, 22, 1), ("Relay", 8, 24, 1)], 'remote:FireClient(p,"Level",id,3) task.wait(1.9) shot(2,26)', .1),
     "mk2-raak": (E, "Town", [("Guardian", 22, 28, 1)], 'aim(1,1.8) task.wait(1.8) shot(1,30)', .1),
     "mk1-raak": (E, "Village", [("Guardian", 22, 28, 1)], 'aim(1,1.8) task.wait(1.8) shot(1,30)', .1),
-    "soldaten": (V, "Village", [("Light", 16, 74, 1), ("Heavy", 24, 62, 1)], 'task.wait(1.5) remote:FireClient(p,"Impact",id,2,{},0,home+Vector3.new(8,0,14))', .45),
+    "soldaten": (V, "Village", [("Light", 16, 74, 1), ("Heavy", 24, 62, 1)], 'task.wait(1.5) remote:FireClient(p,"Impact",id,2,{},0,at(8,72))', .45),
     "mk1-slaat": (E, "Village", [("Guardian", 11, 64, 1)], 'fist(1) task.wait(.98) shot(1,22)', .06),
     "mk2-slaat": (E, "Town", [("Guardian", 13, 62, 1)], 'fist(1) task.wait(.98) shot(1,22)', .06),
     "mk1-valt": (E, "Village", [("Guardian", 26, 58, .1)], 'kill(1)', 1.9),
@@ -58,28 +58,33 @@ SCENES = {
 
 SERVER = r'''
 local remote,p=game.ReplicatedStorage.Rampage,game.Players:GetPlayers()[1]
+local srv,key=game.ServerScriptService.FeedYourKaijuServer,"%s"
+local Field,arena=require(srv.Battlefield),require(game.ReplicatedStorage.FeedYourKaijuShared.AttackWorlds.Arena).of(key)
+local home=arena.Start
+-- Places are seen from the Kaiju: x to its right, and z runs from 58, where it stands, down to what lies in front of it.
+local ahead=Vector3.new(math.sin(arena.Yaw),0,-math.cos(arena.Yaw)) local right=Vector3.new(-ahead.Z,0,ahead.X)
+local function at(x,z) return home+right*x+ahead*(58-z) end
 local units,id={},%d
 local kinds=require(game.ReplicatedStorage.FeedYourKaijuShared.DefenseConfig).Kinds
 local function send() remote:FireClient(p,"Defense",id,units,%s,1) end
-local function unit(kind,x,z,part) local k=kinds[kind] table.insert(units,{id=#units+1,kind=kind,hp=math.ceil(k.HP*(part or 1)),max=k.HP,pos=Vector3.new(x,0,z),state="Approach",remaining=0,radius=k.Radius}) end
-local home=Vector3.new(0,0,58)
+local function unit(kind,x,z,part) local k=kinds[kind] table.insert(units,{id=#units+1,kind=kind,hp=math.ceil(k.HP*(part or 1)),max=k.HP,pos=at(x,z),state="Approach",remaining=0,radius=k.Radius}) end
 local function aim(i,left) local e=units[i] units[i]=table.clone(e) units[i].state="Aim" units[i].remaining=left units[i].target=home send() end
 local function fist(i) aim(i,.9) units[i].radius=8 units[i].state="Approach" send() units[i].state="Aim" send() end
-local function shot(i,damage,x,z) local e=units[i] local at=damage>0 and home or Vector3.new(x,0,z) remote:FireClient(p,"Shot",id,i,at,damage,e.kind) end
+local function shot(i,damage,x,z) local e=units[i] remote:FireClient(p,"Shot",id,i,damage>0 and home or at(x,z),damage,e.kind) end
 local function kill(i) local e=units[i] remote:FireClient(p,"Strike",id,i,0,60,e.pos) end
 local function strike(i,part,guarded) units[i]=table.clone(units[i]) units[i].guarded=guarded send() task.wait(.1) remote:FireClient(p,"Strike",id,i,20,30,units[i].pos) end
 local function spawn(kind,x,z) unit(kind,x,z) send() end
-local function drop() remote:FireClient(p,"Drop",id,1,"Cell",Vector3.new(14,0,44)) end
+local function drop() remote:FireClient(p,"Drop",id,1,"Cell",at(14,44)) end
 local function fall() -- the nearest real building in front of the Kaiju comes down
- local Z,C=require(game.ReplicatedStorage.FeedYourKaijuShared.Zones),require(game.ReplicatedStorage.FeedYourKaijuShared.RampageConfig)
- local best,near=nil,1e9 for i,b in Z.Village.Sites do local d=(Vector3.new(b[2],0,b[3])-home).Magnitude if C.Classes[b[1]][4]>7 and b[2]>8 and d<near then best,near=i,d end end
- remote:FireClient(p,"Impact",id,1,{{id=best,hp=0,sections={}}},1,home) end
+ local best,near=nil,1e9 for i,b in arena.Sites do local way=Vector3.new(b.x,0,b.z)-home if way:Dot(ahead)>0 and way.Magnitude<near and not b.guard then best,near=i,way.Magnitude end end
+ remote:FireClient(p,"Impact",id,1,{{id=best,hp=0}},1,home) end
 local function slam() remote:FireClient(p,"Impact",id,2,{},0,home) end
-p:SetAttribute("Deployed",true)
-p:AddReplicationFocus(workspace.RaidGround)
-remote:FireClient(p,"Begin",id,%s,%d,"%s","Tide/Wild",1,"%s")
-task.wait(.4)
-remote:FireClient(p,"Pose",id,home,.42)
+p:SetAttribute("Deployed",true) p:SetAttribute("RaidFilm",false)
+local stay={key=key,player=p,pos=home} Field.enter(stay)
+local ready=false local c c=remote.OnServerEvent:Connect(function(_,op,n) if op=="Ready" and n==id then ready=true end end)
+remote:FireClient(p,"Begin",id,%s,%d,key,"Tide/Wild",1,"%s")
+local t0=os.clock() while not ready and os.clock()-t0<30 do task.wait() end c:Disconnect()
+remote:FireClient(p,"Pose",id,home,arena.Yaw+.42)
 %s
 send()
 task.wait(1.6)
@@ -115,7 +120,7 @@ local p,remote,Run=game.Players.LocalPlayer,game.ReplicatedStorage.Rampage,game:
 local out,errors={},{}
 local log=game:GetService("LogService").MessageOut:Connect(function(m,t) if t==Enum.MessageType.MessageError then table.insert(errors,m) end end)
 local function check(ok,text,...) table.insert(out,(ok and "PASS " or "FAIL ")..text:format(...)) end
-local function ask(what) p:SetAttribute("BattleDone",nil) remote:FireServer("BattleTest",0,what) local t=os.clock() while p:GetAttribute("BattleDone")~=what and os.clock()-t<8 do task.wait() end end
+local function ask(what) p:SetAttribute("BattleDone",nil) remote:FireServer("BattleTest",0,what) local t=os.clock() while p:GetAttribute("BattleDone")~=what and os.clock()-t<30 do task.wait() end end
 local function rest(n) task.wait(n) end
 B.Speed,B.Calm=1,false
 local cam=workspace.CurrentCamera
@@ -186,7 +191,7 @@ rest(3) check(#b.sky.jets==0,"the jets have passed: %d left",#b.sky.jets)
 ask("end") rest(.4) check(heli~=nil and heli.m.Parent==nil,"the helicopter goes with the raid")
 -- leaving in the middle of a blast
 ask("leave") rest(1)
-check(not workspace:FindFirstChild("VillageRampage"),"leaving in the middle of a blast clears everything")
+check(not workspace:FindFirstChild("Raid"),"leaving in the middle of a blast clears everything")
 check(math.abs(cam.FieldOfView-lens)<.01 and cam.CameraType==kind,"the camera is given back: %.1f, was %.1f",cam.FieldOfView,lens)
 ask("begin") rest(.6) check(B.Current~=s and B.Current.battle.now<3,"a new raid starts clean") ask("end") rest(.3)
 log:Disconnect()
@@ -194,23 +199,36 @@ check(#errors==0,"no errors: %s",table.concat(errors," | "):sub(1,400))
 return table.concat(out,"\n")'''
 TESTSERVER = r'''
 local remote,id=game.ReplicatedStorage.Rampage,8000
-local home=Vector3.new(0,0,58)
+local Field,Arena=require(game.ServerScriptService.FeedYourKaijuServer.Battlefield),require(game.ReplicatedStorage.FeedYourKaijuShared.AttackWorlds.Arena)
+local home,at,stay,ready=nil,nil,nil,0
+remote.OnServerEvent:Connect(function(_,op,n) if op=="Ready" then ready=n end end)
+local function open(p,key)
+ if stay then Field.leave(stay) end
+ local arena=Arena.of(key) home=arena.Start
+ local ahead=Vector3.new(math.sin(arena.Yaw),0,-math.cos(arena.Yaw)) local right=Vector3.new(-ahead.Z,0,ahead.X)
+ at=function(x,z) return home+right*x+ahead*(58-z) end
+ id+=1 stay={key=key,player=p,pos=home} Field.enter(stay)
+ p:SetAttribute("Deployed",true) p:SetAttribute("RaidFilm",false)
+ remote:FireClient(p,"Begin",id,2,1.16,400,key,"Tide/Wild",1,"Voltide")
+ local t=os.clock() while ready~=id and os.clock()-t<30 do task.wait() end
+ remote:FireClient(p,"Pose",id,home,arena.Yaw)
+end
 local kinds=require(game.ReplicatedStorage.FeedYourKaijuShared.DefenseConfig).Kinds
 script.Name="BattleTest"
 local units={}
 local function send(p) remote:FireClient(p,"Defense",id,units,400,1) end
-local function unit(kind,x,z) table.insert(units,{id=#units+1,kind=kind,hp=kinds[kind].HP,max=kinds[kind].HP,pos=Vector3.new(x,0,z),state="Approach",remaining=0,radius=kinds[kind].Radius}) end
+local function unit(kind,x,z) table.insert(units,{id=#units+1,kind=kind,hp=kinds[kind].HP,max=kinds[kind].HP,pos=at(x,z),state="Approach",remaining=0,radius=kinds[kind].Radius}) end
 local acts={}
-function acts.begin(p) p:AddReplicationFocus(workspace.RaidGround) id+=1 units={} p:SetAttribute("Deployed",true) remote:FireClient(p,"Begin",id,2,1.16,400,"Village","Tide/Wild",1,"Voltide") remote:FireClient(p,"Pose",id,home,0) unit("Heavy",26,26) send(p) end
-function acts.sky(p) id+=1 units={} p:SetAttribute("Deployed",true) remote:FireClient(p,"Begin",id,2,1.16,400,"Town","Tide/Wild",1,"Voltide") remote:FireClient(p,"Pose",id,home,0) send(p) task.wait(.3) remote:FireClient(p,"Level",id,3) end
+function acts.begin(p) units={} open(p,"Village") unit("Heavy",26,26) send(p) end
+function acts.sky(p) units={} open(p,"Town") send(p) task.wait(.3) remote:FireClient(p,"Level",id,3) end
 function acts.hit(p) remote:FireClient(p,"Shot",id,1,home,26,"Heavy") end
-function acts.miss(p) remote:FireClient(p,"Shot",id,1,Vector3.new(-20,0,40),0,"Heavy") end
+function acts.miss(p) remote:FireClient(p,"Shot",id,1,at(-20,40),0,"Heavy") end
 function acts.kill(p) remote:FireClient(p,"Strike",id,1,0,60,units[1].pos) units={} send(p) unit("Heavy",26,26) units[1].id=77 send(p) remote:FireClient(p,"Shot",id,77,home,20,"Heavy") end
 function acts.storm(p) units={} for i,k in {"Guardian","Heavy","Light","Heavy","Relay"} do unit(k,-40+i*16,14+i*5) units[i].id=100+i end send(p)
  for r=1,14 do for i,e in units do remote:FireClient(p,"Shot",id,e.id,home,r%%3==0 and 0 or 20,e.kind) end remote:FireClient(p,"Impact",id,2,{},0,home) task.wait(.3) end
  for i,e in units do remote:FireClient(p,"Strike",id,e.id,0,60,e.pos) end end
 function acts.leave(p) units={} unit("Guardian",20,20) units[1].id=500 send(p) task.wait(.8) remote:FireClient(p,"Strike",id,500,0,60,units[1].pos) task.wait(1.2) remote:FireClient(p,"End",id) end
-acts["end"]=function(p) remote:FireClient(p,"End",id) p:SetAttribute("Deployed",nil) end
+acts["end"]=function(p) remote:FireClient(p,"End",id) p:SetAttribute("Deployed",nil) if stay then Field.leave(stay) stay=nil end end
 remote.OnServerEvent:Connect(function(p,op,_,what) if op=="BattleTest" then acts[what](p) p:SetAttribute("BattleDone",what) end end)'''
 
 
@@ -241,7 +259,7 @@ def main(a):
             # Its own script and not s.game: it has to live on after this call.
             s.lua('local x=Instance.new("LocalScript") x.Source=%s x.Parent=game.Players.LocalPlayer.PlayerScripts task.wait(.2)'
                   % studio.quote(CLIENT % ('"%s"' % event, still)), "Client")
-            s.game(SERVER % (9000 + i, 400, "%s,%s" % (form, scale), 400, zone, species.strip('"'),
+            s.game(SERVER % (zone, 9000 + i, 400, "%s,%s" % (form, scale), 400, species.strip('"'),
                              "\n".join('unit("%s",%s,%s,%s)' % f for f in foes), act), "Server")
             print(n, s.game(END, "Client"), flush=True)
             s.shot(os.path.join(a[0], n + ".jpg"))

@@ -25,11 +25,13 @@ for n = 1, 4 do
     plots:WaitForChild("Plot_" .. n):WaitForChild("Interaction").OnClientEvent:Connect(function(op, a) note(("plot%d:%s:%s"):format(n, tostring(op), type(a) == "string" and a or "")) end)
 end
 local shared = storage.FeedYourKaijuShared
-local RC, Z = require(shared.RampageConfig), require(shared.Zones)
+local RC, Arena = require(shared.RampageConfig), require(shared.AttackWorlds.Arena)
 local round
-raid.OnClientEvent:Connect(function(op, id, a, b, c, d)
+raid.OnClientEvent:Connect(function(op, id, a, b, c, d, _, _, species)
     note("raid:" .. op)
-    if op == "Begin" then round = {id = id, pos = RC.Start, yaw = 0, reach = RC.profile(a, b).Reach, hp = c, zone = Z[d], down = {}, first = {}, drops = {}, bag = {}, foreign = 0}
+    if op == "Begin" then
+        local arena = Arena.of(d)
+        round = {id = id, pos = arena.Start, yaw = arena.Yaw, reach = RC.profile(a, b, species).Reach, hp = c, arena = arena, down = {}, first = {}, drops = {}, bag = {}, foreign = 0}
     elseif round then
         if id ~= round.id then round.foreign += 1 return end
         if op == "Pose" then round.pos, round.yaw = a, b
@@ -49,9 +51,9 @@ local function fight(count, site, seconds)
         local target, best, drop = nil, math.huge, false
         for _, pos in s.drops do local d = (pos - s.pos).Magnitude if d < best then target, best, drop = pos, d, true end end
         if not target and downed() < count then
-            for i, e in s.zone.Sites do
-                local d = (Vector3.new(e[2], 0, e[3]) - s.pos).Magnitude
-                if not s.down[i] and (not e[4] or s.down[e[4]]) and (not site or i == site) and d < best then target, best = Vector3.new(e[2], 0, e[3]), d end
+            for i, e in s.arena.Sites do
+                local x, z, d = Arena.nearest(e, s.pos.X, s.pos.Z)
+                if not s.down[i] and (not e.guard or s.down[e.guard]) and (not site or i == site) and d < best then target, best = Vector3.new(x, 0, z), d end
             end
         end
         if not target then break end

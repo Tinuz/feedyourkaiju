@@ -102,10 +102,10 @@ function Scenes.mixed(q)
     q.say("rounds " .. q.round("Player1") .. " | " .. q.round("Player2"))
     q.say(q.look("Player1"))
     q.say(q.look("Player3"))
-    local town = require(game.ReplicatedStorage.FeedYourKaijuShared.Zones).Village.Sites
-    local start = v(0, 0, 66)
+    local arena = require(game.ReplicatedStorage.FeedYourKaijuShared.AttackWorlds.Arena).of("Village")
+    local start = arena.Start
     local nearest, least = 1, math.huge
-    for i, s in town do local d = (v(s[2], 0, s[3]) - start).Magnitude if d < least and s[1] == "Cottage" then nearest, least = i, d end end
+    for i, s in arena.Sites do local d = (v(s.x, 0, s.z) - start).Magnitude if d < least and s.class == "House" then nearest, least = i, d end end
     local fought
     task.spawn(function() fought = q.fight("Player1", 1, nearest, 25) end)
     -- Meanwhile C feeds and D buys.
