@@ -365,7 +365,7 @@ return function(send,plot)
         for i,b in buttons do
             local t=(s.cool[i] or 0)-workspace:GetServerTimeNow()
             b.BackgroundTransparency=t>0 and .37 or 0
-            b.Text=("[%d] %s\n%s"):format(i,C.Attacks[i].Name,t>0 and ("%.1fs"):format(t) or ({"Claw","Area slam","Lightning"})[i])
+            b.Text=("%s%s\n%s"):format(if kind==Enum.PreferredInput.KeyboardAndMouse then "["..i.."] " elseif kind==Enum.PreferredInput.Gamepad then ({"(R2) ","(X) ","(Y) "})[i] else "",C.Attacks[i].Name,t>0 and ("%.1fs"):format(t) or ({"Claw","Area slam","Lightning"})[i])
         end
     end,choose,back
 end

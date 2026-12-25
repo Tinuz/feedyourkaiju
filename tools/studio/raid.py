@@ -8,13 +8,14 @@ battle.py uses messages of its own; this shows that the effects also follow the 
   python3 tools/studio/studio.py play start
   python3 tools/studio/raid.py
   Afterwards: play stop, and set ProgressTest back to nil.
+  Other places: PLANS='{"Voltide 2 1.185","Light,Heavy,Guardian",12,60,"NovaPrime"}' python3 tools/studio/raid.py
 """
 import os, sys, time
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import studio
 
 # body and scale, who comes, seconds it stands still, longest time. After standing still it walks up, takes punches and fights back.
-PLANS = '{"Voltide 2 1.164","Relay,Heavy,Guardian",16,58,"Town"},{"Mantyx 1 .63","Light,Guardian",9,40,"Village"}'
+PLANS = os.environ.get("PLANS") or '{"Voltide 2 1.164","Relay,Heavy,Guardian",16,58,"Town"},{"Mantyx 1 .63","Light,Guardian",9,40,"Village"}'
 HOOK = r'''
 if not workspace:GetAttribute("ProgressTest") then return "Error: set the workspace attribute ProgressTest first, or this plays on the normal test save" end
 local srv=game.ServerScriptService.FeedYourKaijuServer

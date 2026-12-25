@@ -35,7 +35,8 @@ def main(a):
     name = a[1] if len(a) > 1 else "MULTI_%s_%d" % (a[0], time.time())
     s = Studio()
     try:
-        old = s.lua('return workspace:GetAttribute("ProgressTest") or ""', "Edit").strip()
+        # With a word in front: an empty answer comes back as two quotes, and any text at all means a test save.
+        old = s.lua('return "name:" .. (workspace:GetAttribute("ProgressTest") or "")', "Edit").strip()[5:]
         s.lua(CLEAN + "\n" + "\n".join(put) + '\nworkspace:SetAttribute("ProgressTest",%s) return "ready"' % quote(name), "Edit")
         s.lua("return (function()\n%s\nend)()(%s,%s)" % (saves, quote(a[0]), quote(name)), "Edit")
         try:

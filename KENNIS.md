@@ -171,7 +171,7 @@ python3 tools/army/install.py         # in Edit: zet ze in de open place en verg
 ```
 
 - De nummers van de uploads staan in `assets/upload/army/assets.json` (niet in Git). Wat al geüpload is, gaat niet nog een keer.
-- De modellen staan in de place, in `ReplicatedStorage.ArmyModels`. Alle eenheden doen nu mee, ook die van de metropool. Wie waar vecht, staat in `Army.Zones`. Bewaar de place daarna, anders zijn ze weg. Zonder model tekent het spel de oude blokken. Dat is getest in twee aanvallen; `raid.py` keurt dan wel de soldaten en animaties af, want die zijn er niet.
+- De modellen staan in de place, in `ReplicatedStorage.ArmyModels`. Alle eenheden doen nu mee, ook die van de metropool. Wie waar vecht, staat in `Army.Zones`. Bewaar de place daarna, anders zijn ze weg. Zonder model tekent het spel zonder waarschuwing de oude blokken. Kijk dus in `ReplicatedStorage.ArmyModels` of alle vijftien er staan. Dat is getest in twee aanvallen; `raid.py` keurt dan wel de soldaten en animaties af, want die zijn er niet.
 - **Een geïmporteerde mesh met een kleurplaatje negeert `Color`.** Wil je hem zwart blakeren, maak dan `TextureID` leeg. Lampen krijgen een `SurfaceAppearance`, die alles overschildert. `install.py` haalt die weg en maakt er Neon van.
 - **Zoveel ruimte een mech nodig heeft, zoveel kan hij ook vastlopen.** Simuleer een nieuwe `Size` voor de `Guardian` eerst: met 6 kwam hij in een ongeschonden stad in 75% van de gevallen binnen 14 seconden tot een aanval, met 4,5 in 90%.
 
@@ -289,6 +289,8 @@ nohup /Applications/RobloxStudio.app/Contents/MacOS/RobloxStudio -task EditPlace
   ```
 - **Vier spelers:** `multi.py` opent vijf extra vensters (server en vier spelers) en sluit ze weer. De spelers beginnen met de saves uit `_Saves.luau`. Elke regel van de scène staat ook in het logboek van de testserver, met `[Scene]` ervoor: zo zie je waar hij blijft hangen. Studio kapt een opdracht af na 300 seconden, tenzij je `timeout` meegeeft (hoogstens 900). De test loopt dan door en blokkeert de volgende.
 - **Een `LocalScript` in `ReplicatedStorage` draait niet.** Gebruik daar een `Script` met `RunContext` op Client, net als Rojo hier doet. De server wacht anders eindeloos op antwoord van zo'n speler.
+- **Wat een `studio.py game`-opdracht start, stopt als de opdracht eindigt**, ook `task.spawn`. Laat je de basis groeien, wacht dan in de opdracht tot de bouwrij leeg is.
+- **Elke Kaiju hoort bij één speler.** Kopieer je in een test de save van een ander, dan weigert de server die Kaiju, en dat is goed. Pas ook de eigenaar aan.
 - **Een ronde begint pas als de client de wereld heeft gemeld.** Tot die tijd neemt de server geen opdrachten aan, ook `Return` niet. Wacht in een proef op het eerste `Pose`-bericht. Terugkeren stopt ook als de Kaiju geraakt wordt. Een speler die net dood is, kan nog niet aanvallen.
 - **Eén testbestand:** `studio.py checks BESTAND`. Het mag een lijst, tekst, functie of tabel met `run()` teruggeven. Geen antwoord telt als fout, en de opdracht eindigt dan met code 1. Een module die nog niet in `src` staat, geef je mee met `--module BESTAND`.
 - **Basismodellen:** laat Blender eerst de juiste gewrichtsplekken uitrekenen en geef die map mee. Er hoeft niets in `src`:

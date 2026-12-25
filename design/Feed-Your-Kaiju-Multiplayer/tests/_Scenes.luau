@@ -310,7 +310,12 @@ function Scenes.storage(q)
     q.leave("Player1") q.leave("Player2")
     q.wait(15, function() return #Players:GetPlayers() == 2 and q.active() == 2 end)
     task.wait(1)
-    store:SetAsync("User_-6", (store:GetAsync("User_-2")))
+    -- Every Kaiju belongs to one player: the save of somebody else does not open.
+    local theirs = store:GetAsync("User_-2")
+    q.expect(not pcall(q.Profile.normalize, theirs, -6), "a save with the Kaiju of somebody else is refused")
+    theirs.kaiju.owner = -6
+    for _, titan in theirs.titans or {} do titan.owner = -6 end
+    store:SetAsync("User_-6", theirs)
     Service:AddPlayers(1)
     q.wait(60, function() local p = Players:FindFirstChild("Player6") return p and q.Profile.active[p] and p.Character end)
     task.wait(1)

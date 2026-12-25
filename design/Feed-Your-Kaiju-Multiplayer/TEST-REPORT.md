@@ -23,7 +23,7 @@ Uitwerking van [AI-CODER-MULTIPLAYER.md](AI-CODER-MULTIPLAYER.md). Getest op 22 
 
 Op 22 december was het scherm van de computer vergrendeld en tekende Studio niets. De tekencode draaide toen mee in een vervangende opzet, zie [Tekencode zonder beeld](#tekencode-zonder-beeld). Op 23 december liepen `mixed`, `storage` en `views` opnieuw, met echt beeld.
 
-Op 25 december liepen `mixed` (25 controles), `lineage` (40) en `views` (21) opnieuw, met de vijf nieuwe werelden, de tien soorten en het nieuwe eiland. Alle drie slaagden, zonder meldingen in het logboek van de server.
+Op 25 december liepen `mixed` (25 controles), `lineage` (40), `views` (21), `storage` (13) en `reuse` (8) opnieuw, met de vijf nieuwe werelden, de tien soorten en het nieuwe eiland. Alle vijf slaagden. Het logboek van de server had alleen in `storage` een melding: die van de save die met opzet onleesbaar is. Aan het eind van `storage` sloot de server terwijl twee spelers in een aanval zaten. Alle vier de saves klopten daarna en de buit telde één keer.
 
 ## Wat er is veranderd
 

@@ -8,6 +8,10 @@ Uitwerking van [RESEARCH_ISLAND.md](RESEARCH_ISLAND.md) met [Research-Island-Con
 
 ![Zes standpunten. Boven het goedgekeurde beeld, eronder het spel met een basis die nog leeg is](shots/look-pairs.jpg)
 
+Met een volledig uitgebouwde basis ziet het er in het spel zo uit:
+
+![De volle basis in het spel](shots/look-grown.jpg)
+
 De aankleding komt van de tweede ontwikkelaar (proefversie PV01) en is goedgekeurd door de eigenaar: rotsen met basaltzuilen, een grotere vulkaan met lava, dichte planten, palmen, watervallen, helder water en warm namiddaglicht. In PV01 maakte een script die vormen bij elke start. Dat mag in de game niet, dus staan dezelfde 83 vormen nu als gewone meshes in één upload.
 
 | Onderdeel | Uitwerking |
