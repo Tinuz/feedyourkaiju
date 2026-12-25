@@ -9,10 +9,11 @@ slowest frame, people thrown, crashes, soldiers, and whether everything is back 
 
 The plan is Luau. What it can use:
   round(zone, threat, seconds, standStill)   zone: Village Town Palmshore Ironhaven NovaPrime; it returns home by itself
-  body('Mantyx 4 1.16', hp)                  species, form 1-4, scale; body(nil) is the own Kaiju again
+  body('Mantyx 2 1.16', hp)                  species, 1 Adult or 2 Evolved, scale; body(nil) is the own Kaiju again
   foes('Heavy,Relay,Guardian')               only these enemies come, once per round; foes(nil) is the normal round
   scale(zone, 'Voltide 2 1.185', seconds)    scale test: walks to the furthest building, turns round on the way, and measures
                                              how deep visible parts stand in buildings (see play/scale.luau)
+  @edges                                     losing, dying and leaving while the world loads (play/edges.luau)
 All places are open while the plan runs. The save gets its own levels back afterwards. Environment: LONG = longest wait (45 s).
 """
 import os, sys, time
@@ -62,12 +63,13 @@ def sheet(files, out, w=900):
 
 def main(a):
     if not a or a[0] in ("-h", "--help"): return print(__doc__)
+    plan = read(a[0][1:] + ".luau") if a[0].startswith("@") else a[0]
     out = a[1] if len(a) > 1 else None
     count, gap, first = [float(a[i]) if len(a) > i else d for i, d in ((2, 0), (3, 3), (4, 0))]
     s = studio.Studio(True)
     hooked = s.lua(HOOK % studio.quote(read("hook.luau")), "Server")
     if "hooked" not in str(hooked): raise SystemExit(hooked)
-    s.lua(START % studio.quote(read("player.luau").replace("SCALE\nPLAN", read("scale.luau") + a[0])), "Client")
+    s.lua(START % studio.quote(read("player.luau").replace("SCALE\nPLAN", read("scale.luau") + plan)), "Client")
     time.sleep(first)
     files = []
     for i in range(int(count)):

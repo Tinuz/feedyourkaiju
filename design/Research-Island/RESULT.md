@@ -2,6 +2,29 @@
 
 Uitwerking van [RESEARCH_ISLAND.md](RESEARCH_ISLAND.md) met [Research-Island-Concept.png](Research-Island-Concept.png) als maatstaf voor compositie en licht. Getest op 22 december 2026 in Roblox Studio op een Windows-desktop. De place is opgeslagen als versie 17 en niet gepubliceerd.
 
+> **Bijgewerkt op 25 december 2026.** Het eiland heeft nu het goedgekeurde uiterlijk, zie hieronder. Beelden en prestaties verderop in dit verslag zijn van de versie daarvoor. Indeling, ankers en beweging zijn gelijk gebleven.
+
+## Het goedgekeurde uiterlijk
+
+![Zes standpunten. Boven het goedgekeurde beeld, eronder het spel met een basis die nog leeg is](shots/look-pairs.jpg)
+
+De aankleding komt van de tweede ontwikkelaar (proefversie PV01) en is goedgekeurd door de eigenaar: rotsen met basaltzuilen, een grotere vulkaan met lava, dichte planten, palmen, watervallen, helder water en warm namiddaglicht. In PV01 maakte een script die vormen bij elke start. Dat mag in de game niet, dus staan dezelfde 83 vormen nu als gewone meshes in één upload.
+
+| Onderdeel | Uitwerking |
+| --- | --- |
+| Modellen | `ReplicatedStorage.IslandArt`, uit asset `79678919446180` |
+| Wat waar staat | `src/shared/IslandShapes.json`, geplaatst door `src/client/Island/Dress.luau` op alle vier de eilanden |
+| Licht | `tools/island-art/light.luau`: 15.18 uur, helderheid 2,58, breedtegraad 49 |
+| Onderzoekers | Twee Synty-figuren uit de kit, een met scanner en een met tablet, met de bewegingen die er al waren |
+| Zwakke toestellen | Minder losse planten: 610 onderdelen in plaats van 1.318 |
+| Alleen beeld | Alles staat op de client en botst nergens mee. Routes en knoppen zijn gelijk gebleven |
+
+Vergeleken met het goedgekeurde beeld: 20 van de 23 camerastandpunten, zonder zichtbaar verschil van belang. Beeldsnelheid met een volle basis: 60 beelden per seconde, traagste beeld 19 milliseconden, op de pc en in de telefoonsimulatie.
+
+![De onderzoekers](shots/look-people.jpg)
+
+Opnieuw maken: `build.py` in Blender, uploaden, het nummer in `install.py` zetten en `install.py` draaien met de place open.
+
 ## Kort
 
 | Punt uit de opdracht | Uitkomst |
@@ -163,7 +186,7 @@ De place bevat ze als `ServerStorage.FacilityArchipelago`, `ServerStorage.Facili
 - **Stad op de telefoon:** in het zeebeeld valt de stad daar achter het vak met materialen. De opdracht vraagt alleen de krater vrij. Vanaf het uitkijkpunt op de kade is de stad ook op de telefoon te zien.
 - **Naamlabels op de telefoon:** `MACHINE ADD-ONS` en `FEED` zijn op het kleine scherm groot en vallen vanaf de steiger deels achter palmen. Dit was al zo en is niet aangepast.
 - **Processorbord:** vanaf de vergelijkingscamera hangt een cyaan ring van pers III voor het bord. Ook dit was al zo, zie het beeld ervoor.
-- **Torenvorm van de metropool:** de metropool bestaat nog niet. Neem de spits over zodra die er is, of andersom.
+- **Torenvorm van de metropool:** Nova Prime bestaat nu, met een gespleten toren. De verre stad bij het eiland heeft nog de oude spits.
 - **Palm in het kadebeeld:** in de vergelijking van de rechterkade staat een palm midden in beeld. Hij stond er al, maar was in het beeld ervoor doorzichtig omdat de speler erachter stond. Het uitkijkpunt heeft vrij zicht.
 - **Testopslag:** de testspelers staan nog in de Studio-DataStore, los van echte voortgang.
 
@@ -172,6 +195,6 @@ De place bevat ze als `ServerStorage.FacilityArchipelago`, `ServerStorage.Facili
 - Echte telefoon, met de streefwaarde van 30 fps. De Galaxy A06 is alleen gesimuleerd en rekent op de desktop, dus daar zegt de snelheid niets.
 - Echte controller.
 - Twee of meer echte spelers tegelijk. De buureilanden waren kopieën in één testsessie.
-- Schaalproeven voor andere soorten dan Voltide. Die bestaan nog niet in het spel.
+- Schaalproeven op het eiland voor elke nieuwe soort apart. In de aanvalswerelden zijn ze wel gedaan.
 - Reduced Motion. De code dempt de wind en de krater, maar de instelling is niet omgezet tijdens een test.
 - Speeltest met iemand die het spel niet kent.

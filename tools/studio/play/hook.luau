@@ -1,5 +1,5 @@
 -- Server side of play.py. Only on a test save: opens every place for this session and lets the attributes FxBody
--- ("Voltide 2 1.16": species, form, scale), FxHP, FxFoes ("Heavy,Relay") and FxQuiet of the player decide who fights.
+-- ("Voltide 2 1.16": species, 1 Adult or 2 Evolved, scale), FxHP, FxFoes ("Heavy,Relay") and FxQuiet of the player decide who fights.
 -- Stays in the game as a script: connections of a script that is removed stop working.
 local srv = game.ServerScriptService.FeedYourKaijuServer
 local Dynasty, Defense, Profile = require(srv.Dynasty), require(srv.Defense), require(srv.Profile)

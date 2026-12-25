@@ -147,6 +147,8 @@ De gids controleerde een vrije route nog langs de wereldassen. Dat klopte niet m
 
 ## Tests opnieuw draaien
 
+Het kortst: `python tools/studio/multi.py mixed`, zonder lopende speeltest. Dat zet de testscripts neer, speelt de scène met vier spelers, drukt het verslag af en ruimt alles weer op. Met de hand gaat het zo:
+
 De testscripts staan in [tests](tests), buiten Rojo, zodat ze nooit in het spel komen. Zet `_QA.server` en `_Scenes` tijdelijk bij de serverscripts, samen met een kopie van `design/P-D04/Checks.luau` als `_Checks`. `_QA.client` hoort bij de clientscripts, samen met `design/Core-Loop/Player.luau` als `_Player` en `Fight.luau` als `_Fight`. Zet daarna een naam in het Workspace-attribuut `ProgressTest` en start `StudioTestService:ExecuteMultiplayerTestAsync(4, "mixed")`. Andere scènes: `bots`, `reuse`, `storage`, `paths`, `cycles`, `views`, `fresh`, `lineage` (Titans en nieuwe eieren) en `mp` (blijft open om zelf rond te kijken). `_Run` is alleen nodig als het scherm vergrendeld is.
 
 ## Niet uitgevoerd

@@ -137,7 +137,9 @@ In de game-place in Studio, op een pc, met de echte server.
 | Eén hele aanval per wereld op niveau 1 tot en met 3 | Gewonnen en veilig thuis. 60 beelden per seconde, traagste beeld 44 milliseconden |
 | Echte aanvallen met `raid.py`, grootste Voltide en kleinste Mantyx | 7 van 7 controles. Geen fouten in het logboek |
 | Gevechtseffecten met `battle.py test` | 26 van 26 controles |
-| Schaalproef in de straten, grootste vorm van alle tien soorten, en de kleinste Voltide en Cyberox | Niemand loopt vast. Bij omkeren midden op straat blijft alles in vier werelden binnen 1,2 studs. Zie de tabel hieronder |
+| Randgevallen met `play.py @edges`: verslagen worden, doodgaan in een ronde, doodgaan tijdens het laden, meteen opnieuw aanvallen | 4 van 4. Elke keer is de speler thuis, met een gewone camera en het licht van het eiland |
+| De hele lus met de spelende bot, vanaf niveau 1 | Willow Creek, Palmshore, Ironhaven en Nova Prime gingen na elkaar open. De eerste drie duurden 67, 109 en 126 seconden |
+| Schaalproef in de straten, grootste vorm van alle tien soorten, en de kleinste Voltide en Cyberox | Niemand loopt vast. Bij omkeren midden op straat blijft alles in vier werelden binnen 3,0 studs. Zie de tabel hieronder |
 | Balans op een snelle klok, gemiddelde speler, niveau 1 | Overal gewonnen in 65 tot 87 seconden |
 
 Hoe diep een zichtbaar deel in een gebouw steekt dat nog staat, voor de grootste vorm (schaal 1,185):

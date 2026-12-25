@@ -281,11 +281,13 @@ nohup /Applications/RobloxStudio.app/Contents/MacOS/RobloxStudio -task EditPlace
   ```sh
   python3 tools/studio/play.py "round('Town',1,40)" uit.jpg 6 5      # één aanval, met plaatjes, beeldsnelheid en wat er thuis overblijft
   python3 tools/studio/play.py "scale('Town','Mantyx 2 1.185',25)"   # schaalproef in de echte straten, zie hieronder
+  LONG=100 python3 tools/studio/play.py @edges                       # verliezen, doodgaan, doodgaan tijdens het laden, meteen opnieuw
   python3 tools/studio/bot.py start BotMinutes=12                    # speelt de hele lus: voeren, kopen, aanvallen, nieuw ei
   python3 tools/studio/raids.py "zone=Town threat=1,3 xp=3200"       # honderden gevechten op een snelle klok, in Edit
   python3 tools/studio/multi.py mixed                                # vier spelers tegelijk, zonder lopende speeltest
   python3 tools/studio/studio.py lua design/Core-Loop/Simulate.luau  # 600 uur op papier
   ```
+- **Een ronde begint pas als de client de wereld heeft gemeld.** Tot die tijd neemt de server geen opdrachten aan, ook `Return` niet. Wacht in een proef op het eerste `Pose`-bericht. Terugkeren stopt ook als de Kaiju geraakt wordt. Een speler die net dood is, kan nog niet aanvallen.
 - **Eén testbestand:** `studio.py checks BESTAND`. Het mag een lijst, tekst, functie of tabel met `run()` teruggeven. Geen antwoord telt als fout, en de opdracht eindigt dan met code 1. Een module die nog niet in `src` staat, geef je mee met `--module BESTAND`.
 - **Basismodellen:** laat Blender eerst de juiste gewrichtsplekken uitrekenen en geef die map mee. Er hoeft niets in `src`:
   ```sh
