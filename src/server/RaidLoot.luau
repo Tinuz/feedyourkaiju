@@ -18,10 +18,10 @@ local function card(s)
     end
     return table.remove(s.deck)
 end
--- The very first attack of a player only finds the element of the place: one new thing at a time.
+-- Until the first Kaiju has an element, a player only finds that of the place: one new thing at a time.
 local function kind(s,what)
     if what~="Element" and what~="Main" then return what end
-    if s.zone.Main and (what=="Main" or s.profile.raids==0) then return s.zone.Main end
+    if s.zone.Main and (what=="Main" or s.profile.raids==0 or s.profile.gen==1 and not s.profile.element) then return s.zone.Main end
     return card(s)
 end
 -- pos: where it lies. For a building that is the side the Kaiju came from.

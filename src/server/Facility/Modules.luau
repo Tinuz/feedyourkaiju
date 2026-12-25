@@ -386,7 +386,8 @@ end
 -- The shapes come from tools/facility-art/build_station.py.
 function Modules.Station(b, tier)
     b.pave(-47, 6, -37.6, 22, .06)
-    for _, z in {6, 22} do b.rail(-44.6, z, -38.8, z, {thick = .6}) end
+    -- No rail on the north side: that is the way in from the Attack Gate and the field.
+    b.rail(-44.6, 22, -38.8, 22, {thick = .6})
     -- Low front rail: the Kaiju stays visible, and the light in it links the two pylons.
     b.rail(-37, 7.4, -37, 20.6, {scale = .66, height = 2.2, thick = .6})
     lit(b.part("Link", v(.24, .24, 13.2), v(-37.5, 2.05, 14), C.Bio, {neon = true, shadow = false}))
@@ -403,7 +404,8 @@ function Modules.Station(b, tier)
         local tip = cf(-37.4, 0, z) * rot(0, rad(turn), 0) * v(tall * .13, tall - .4, 0)
         lit(b.set("StationTip", tip.X, tip.Y, tip.Z, 0, knob, {color = C.Bio, neon = true, shadow = false, name = i == 1 and "TipNorth" or "TipSouth"}))
     end
-    -- The pipe: a glass tube with bands, and a joint in every corner. One post carries it, at the end of the rail.
+    -- The pipe: a glass tube with bands, and a joint in every corner. The pylon carries one end, a post under the corner
+    -- beside the press the other. Between those two everybody walks to the pad, so nothing stands there.
     local line = Layout.Pipe
     for i = 1, #line - 1 do
         local from, to = line[i], line[i + 1]
@@ -420,14 +422,14 @@ function Modules.Station(b, tier)
         end
     end
     b.set("PipeMouth", line[1].X, line[1].Y - .4, line[1].Z, 0, 1, {shadow = false})
-    b.set("PipePost", -45.6, 0, 6)
-    b.hull(-46.1, 0, 5.5, -45.1, 9, 6.5)
+    b.set("PipePost", line[3].X, 0, line[3].Z)
+    b.hull(line[3].X - .5, 0, line[3].Z - .5, line[3].X + .5, 9, line[3].Z + .5)
     -- On the low rail, beside the Kaiju and never in front of it.
     b.sign("CHARGE", cf(-37, 3, 17.6) * rot(0, -pi / 2, 0), 3.8, C.Charge, {height = 1.1})
     -- The converter comes with the first element: what goes in on one side comes out in another colour.
     if tier == 1 then return end
-    converter(b, -45.4, 19.4, 95)
-    b.sign("CONVERTER", cf(-45.4, 6.9, 19.4) * rot(0, pi / 2, 0), 3.2, C.Lab, {height = .8, both = true})
+    converter(b, -43.6, 19.4, 95)
+    b.sign("CONVERTER", cf(-43.6, 6.9, 19.4) * rot(0, pi / 2, 0), 3.2, C.Lab, {height = .8, both = true})
 end
 
 function Modules.Gate(b, tier)

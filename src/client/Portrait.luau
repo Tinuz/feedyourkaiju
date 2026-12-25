@@ -81,6 +81,8 @@ return function(parent)
             play(camera, .45, {FieldOfView = FOV})
         end
         local x, y = parent.Size.X.Offset + 8, plate.Position.Y.Offset + plate.Size.Y.Offset / 2 - 15
+        -- On a phone the attack button stands right beside the card.
+        if parent.Size.X.Offset < 300 then x, y = parent.Size.X.Offset - 64, parent.Size.Y.Offset + 2 end
         gain.Text, gain.TextColor3 = "+" .. amount, color
         gain.TextTransparency, line.Transparency = 0, 0
         gain.Position = UDim2.fromOffset(x, y)

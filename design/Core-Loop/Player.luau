@@ -40,7 +40,7 @@ local function go(point, reach)
         local root, hum = player.Character.HumanoidRootPart, player.Character.Humanoid
         local flat = (root.Position - goal) * Vector3.new(1, 0, 1)
         if flat.Magnitude < (reach or 2.2) then break end
-        local path = pathing:CreatePath({AgentRadius = 2, AgentHeight = 5, AgentCanJump = false, WaypointSpacing = 8})
+        local path = pathing:CreatePath({AgentRadius = 1.4, AgentHeight = 5, AgentCanJump = false, WaypointSpacing = 8})
         path:ComputeAsync(root.Position, goal)
         -- No route starts right against a wall: step aside first, like a player does.
         for _, step in {Vector3.new(-2.5, 0, 0), Vector3.new(2.5, 0, 0), Vector3.new(0, 0, 2.5), Vector3.new(0, 0, -2.5)} do

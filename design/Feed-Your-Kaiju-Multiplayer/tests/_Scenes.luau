@@ -411,24 +411,31 @@ function Scenes.storage(q)
     q.say(q.fight("Player4", 2, nil, 20))
     q.say("at closing:\n" .. q.dump())
 end
--- Walking routes between the pads, on every island.
+-- Walking routes between the pads, on an island of every stage. Radius 1 is what the arrows of the game use.
 function Scenes.paths(q)
     local service = game:GetService("PathfindingService")
     local pads = q.Layout.Pads
     local crop = q.Layout.Crops[2]
-    local routes = {{"spawn>supply", q.Layout.Spawn.Position, pads.Supply}, {"field>supply", crop, pads.Supply}, {"supply>charge", pads.Supply, pads.Charge}, {"charge>field", pads.Charge, crop},
-        {"charge>console", pads.Charge, pads.Console}, {"charge>deploy", pads.Charge, pads.Deploy}, {"deploy>upgrade", pads.Deploy, pads.Upgrade}, {"upgrade>field", pads.Upgrade, crop}}
-    for _, radius in {1.4, 2} do
-        for n = 1, 4 do
-            local origin, out = q.Layout.slot(n), {}
+    -- {name, from, to, the stage from which both ends are open}
+    local routes = {{"spawn>supply", q.Layout.Spawn.Position, pads.Supply, 1}, {"field>supply", crop, pads.Supply, 1}, {"supply>charge", pads.Supply, pads.Charge, 1}, {"charge>field", pads.Charge, crop, 1},
+        {"charge>console", pads.Charge, pads.Console, 1}, {"charge>hatch", pads.Charge, pads.Hatch, 1}, {"charge>deploy", pads.Charge, pads.Deploy, 3}, {"deploy>charge", pads.Deploy, pads.Charge, 3},
+        {"deploy>upgrade", pads.Deploy, pads.Upgrade, 3}, {"upgrade>field", pads.Upgrade, crop, 3}, {"charge>research", pads.Charge, pads.Research, 4}}
+    for n = 1, 4 do
+        local place = q.Plots.of(game.Players["Player" .. n])
+        local stage = place.get("Stage") or 1
+        for _, radius in {1, 1.4, 2} do
+            local origin, out, closed = q.Layout.slot(place.slot), {}, {}
             for _, r in routes do
                 local path = service:CreatePath({AgentRadius = radius, AgentHeight = 5, AgentCanJump = false, WaypointSpacing = 4})
                 path:ComputeAsync(origin:PointToWorldSpace(r[2] + v(0, 2, 0)), origin:PointToWorldSpace(r[3] + v(0, 2, 0)))
                 local far, points = 0, path:GetWaypoints()
                 for i = 2, #points do far += (points[i].Position - points[i - 1].Position).Magnitude end
-                table.insert(out, ("%s %s"):format(r[1], path.Status == Enum.PathStatus.Success and ("%.0f"):format(far) or "NONE"))
+                local found = path.Status == Enum.PathStatus.Success
+                if stage >= r[4] and not found then table.insert(closed, r[1]) end
+                table.insert(out, ("%s %s"):format(r[1], if found then ("%.0f"):format(far) elseif stage >= r[4] then "NONE" else "closed"))
             end
-            q.say(("radius %.1f  slot %d  %s"):format(radius, n, table.concat(out, "  ")))
+            q.say(("stage %d  radius %.1f  slot %d  %s"):format(stage, radius, place.slot, table.concat(out, "  ")))
+            if radius < 2 then q.expect(#closed == 0, ("stage %d, radius %.1f: every open pad can be reached %s"):format(stage, radius, table.concat(closed, ", "))) end
         end
     end
 end

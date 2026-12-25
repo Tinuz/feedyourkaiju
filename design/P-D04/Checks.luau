@@ -87,10 +87,10 @@ check("the next goal is always something the player can work on", function()
     -- An Adult that never fought has one goal, and the Workshop comes after it.
     local base = {Stage = 3, XP = 990, FieldTier = 1, Tier = 1, Speed = true, Storage = true, Raids = 0}
     assert(goal(base).Name == "Attack a city" and goal(base).Pad == "Deploy")
-    base.Raids = 1
-    assert(goal(base, function(k) return k == "Credits" and 240 or k == "Scrap" and 2 or 0 end).Which == "Field")
+    base.Raids, base.Element = 1, "Core"
+    assert(goal(base, function(k) return k == "Credits" and 240 or k == "Scrap" and 2 or k == "Core" and 5 or 0 end).Which == "Field")
     base.FieldTier = 2
-    assert(goal(base, function(k) return k == "Credits" and 240 or k == "Scrap" and 3 or 0 end).Which == "Processor")
+    assert(goal(base, function(k) return k == "Credits" and 240 or k == "Scrap" and 3 or k == "Core" and 5 or 0 end).Which == "Processor")
     -- What a city gave goes to the station first, then the base, and back to the city when it has run out.
     local lava = function(k) return k == "Core" and 12 or k == "Credits" and 500 or k == "Scrap" and 10 or 0 end
     local won = {Stage = 3, XP = 600, Raids = 1}
@@ -103,8 +103,8 @@ check("the next goal is always something the player can work on", function()
     assert(goal(won, function(k) return k == "Core" and 9 or 0 end).Name == "Get more elements")
     assert(goal({Stage = 2, XP = 60, Raids = 4, Generation = 2, Peak = 3200}, lava).Name == "Choose its element")
     -- There is always a next one, also when the whole base stands.
-    local done = {Stage = 4, XP = 3000, FieldTier = 3, Tier = 3, Speed = true, Storage = true, Raids = 9, Hunt = 0}
-    assert(goal(done).Name == "Titan")
+    local done = {Stage = 4, XP = 3000, FieldTier = 3, Tier = 3, Speed = true, Storage = true, Raids = 9, Hunt = 0, Element = "Core"}
+    assert(goal(done, function(k) return k == "Core" and 5 or 0 end).Name == "Titan")
     done.XP = F.limit(4)
     assert(goal(done).Name == "Win an attack" and goal(done).Pad == "Deploy")
     done.Hunt = 1

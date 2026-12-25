@@ -51,7 +51,7 @@ check("a save from before the Titan Log becomes the first Kaiju, nothing lost", 
     assert(s.balance == 900 and s.cargo.Scrap == 12 and s.cargo.Core == 1 and s.field == 3 and s.tier == 3)
     -- Every plant is the one plant now, and a cooked meal is worth its energy: one in the bag and three on the rack.
     assert(count(s.data.materials, "Organic") == 1 and count(s.data.input, "Organic") == 1 and count(s.data.stock, "Raw") == 4 and s.data.bag == nil)
-    assert(s.raids == 6 and s.lab and s.fought and s.element == nil and next(s.rest) == nil, "no building disappears")
+    assert(s.raids == 6 and s.lab and s.fought and s.element == "Cell" and next(s.rest) == nil, "no building disappears")
     assert(P.stats(s.xp, 4).Score == Dynasty.fighter(s).Score, "an old Kaiju is as strong as before")
 end)
 check("the long game survives a rejoin, also a look this version does not know", function()
@@ -96,6 +96,16 @@ check("a new player starts from nothing, a young one meets its mech", function()
     raw.xp, raw.stage, raw.field, raw.tier = 200, 2, 1, 1
     local young = open(raw)
     assert(young.stage == 2 and not young.fought and young.raids == 0)
+end)
+check("an evolved Kaiju from an old save starts with its own element, a younger one still chooses", function()
+    for strain, element in {Magma = "Core", Tide = "Cell", Rift = "Module", Aurora = "Mix"} do
+        local raw = table.clone(full)
+        raw.version, raw.xp, raw.stage, raw.strain = 3, 2300, 4, strain
+        assert(open(raw).element == element, strain)
+    end
+    local raw = table.clone(full)
+    raw.version, raw.xp, raw.stage, raw.strain = 3, 900, 3, nil
+    assert(open(raw).element == nil)
 end)
 check("a charge that is still in the pipe is not lost, and a rest goes on", function()
     local s, memory = open(table.clone(full))
@@ -266,6 +276,17 @@ check("there is always a next goal, and it can be reached", function()
         end
     end
     return states .. " states"
+end)
+check("goal: whoever loses the first attack with empty hands is sent back to the city", function()
+    local value = {Stage = 3, XP = 500, Peak = 500, FieldTier = 1, Tier = 1, Speed = true, Storage = false, Generation = 1, Hunt = 0, Power = 0, Raids = 1}
+    local facts = Config.facts(function(k) return value[k] end, false)
+    local have = {Credits = 60}
+    local goal = Config.goal(facts, function(k) return have[k] or 0 end, function() return 0 end)
+    assert(goal.Pad == "Deploy" and goal.Name == "Attack a city", goal.Name)
+    have.Credits = 900
+    assert(Config.goal(facts, function(k) return have[k] or 0 end, function() return 0 end).Which, "what can be bought comes first")
+    have.Core = 1
+    assert(Config.goal(facts, function(k) return have[k] or 0 end, function() return 0 end).Name == "Charge with Lava")
 end)
 check("research and building: prices rise, limits hold, never paid with an element", function()
     for _, track in S.Tracks do

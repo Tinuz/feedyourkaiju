@@ -8,6 +8,8 @@
 --   first     shows the very first egg of a new player. Set by the director.
 --   leave     ends a running film at once because an attack needs the camera. Set by the director.
 --   missed    told the stage when a reveal ended before its card was read, so the game says it in words. Set by Feeding.client.
+--   veil      told (part, on) when a film leaves a part of the base out of its picture. Set by Island/Dress, whose leaves
+--             and stones on that part then leave as well.
 --   feedView  set by FeedingCamera: the normal view on the Feeding Deck for a Kaiju of this height
 return {
     Plot = nil,
@@ -18,5 +20,6 @@ return {
     first = nil,
     leave = nil,
     missed = nil,
+    veil = nil,
     feedView = nil,
 }

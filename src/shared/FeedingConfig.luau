@@ -53,6 +53,8 @@ local Config = {
     Duel={XP=100,Hits=9,Swing=.42,Prize=100},
     -- The very first charge of a new Kaiju, free: a tenth of the way to Adult, so it grows before the eyes of the player.
     FirstCharge = adultXP*.1,
+    -- Energy that waits in the station for the very first element.
+    Primer = 3,
     -- Seconds from the press to the rack, and what the Turbo Press leaves of them.
     BeltTime = .88, TurboBelt = .6,
     -- One charge: seconds between two of them, and how long the energy is on its way through the pipe.

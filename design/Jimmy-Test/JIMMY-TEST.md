@@ -2,6 +2,8 @@
 
 23 december 2026 · Studio-place versie 26
 
+**Dit verslag gaat over het spel met voeren.** Sinds 25 december laadt de Kaiju zich op, zie [Jimmy-test 2](JIMMY-TEST-2.md).
+
 **Stand:** punten 1 tot en met 9 zijn hersteld, zie [Hersteld](#hersteld) en [Hersteld, tweede ronde](#hersteld-tweede-ronde). Alleen punt 10 is open. Oordeel, cijfers en tijdlijn hieronder zijn van vóór het herstel en zijn niet opnieuw gescoord. Het herstel zit in de code en nog niet in de opgeslagen place.
 
 ## Oordeel

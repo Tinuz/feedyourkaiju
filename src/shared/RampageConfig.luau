@@ -58,7 +58,7 @@ local C={
     Attacks={
         {Name="Claw Rift",Move=1,Damage=25,Range=14,Width=5,Wind=.18,Duration=.48,Cool=.49,Slow=.65},
         {Name="Quake Slam",Move=3,Damage=60,Range=6,Width=21,Wind=.46,Duration=.97,Cool=2.3,Slow=.18},
-        {Name="Stormbreuk",Move=4,Damage=100,Range=68,Width=3.3,Wind=.54,Duration=1.19,Cool=5,Slow=.25},
+        {Name="Storm Break",Move=4,Damage=100,Range=68,Width=3.3,Wind=.54,Duration=1.19,Cool=5,Slow=.25},
     },
 }
 

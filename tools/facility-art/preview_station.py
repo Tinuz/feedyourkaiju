@@ -117,7 +117,7 @@ def station(t):
     for p in PIPE[1:-1]: put("PipeJoint", p[0], p[1] - 1, p[2])
     for k in range(1, 4): put("PipeBand", PIPE[2][0] + 17.2 * k / 4, 9.6, 6)
     put("PipeMouth", PIPE[0][0], PIPE[0][1] - .4, PIPE[0][2])
-    put("PipePost", -45.6, 0, 6)
+    put("PipePost", -54.6, 0, 6)
     solid("box", (.6, 1.5, 14), (-37, .75, 14), color("20364C"))
     if t > 1: converter(-45.2, .1, 19.6, 180)
     h = (12, 20, 32)[t - 1]

@@ -78,11 +78,12 @@ Gekozen en gebouwd op 25 december 2026, nog niet gepubliceerd, zie [het plan](de
 
 Daarna, in deze volgorde:
 
-1. Publiceren. **Alle servers moeten tegelijk herstarten,** want de save heeft een nieuwe versie. Titel, icoon en beelden op Roblox tegelijk veranderen.
-2. Vijf kinderen laten spelen, zonder uitleg. De vragen staan in het plan.
-3. Nucleair als vijfde richting.
-4. Een tweede plek in het station.
-5. Uitbreidingen voor de drie aanvallen, en een betere beloning voor Nova Prime.
+1. De bevindingen uit [Jimmy-test 2](design/Jimmy-Test/JIMMY-TEST-2.md). Bovenaan: het lange stuk tussen de Turbo Press en Adult, en een teken als de rust voorbij is. De eigenaar kiest welke.
+2. Publiceren. **Alle servers moeten tegelijk herstarten,** want de save heeft een nieuwe versie. Titel, icoon en beelden op Roblox tegelijk veranderen.
+3. Vijf kinderen laten spelen, zonder uitleg. De vragen staan in het plan.
+4. Nucleair als vijfde richting.
+5. Een tweede plek in het station.
+6. Uitbreidingen voor de drie aanvallen, en een betere beloning voor Nova Prime.
 
 ## Aanvalswerelden
 

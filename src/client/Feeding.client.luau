@@ -232,9 +232,9 @@ local function arrange(small)
     hintCard.Size = UDim2.fromOffset(small and 480 or 420, 38)
     hint.Size = UDim2.fromOffset(small and 460 or 396, 38)
     hint.Position = UDim2.fromOffset(small and 10 or 12, 0)
-    toast.Size = UDim2.fromOffset(small and 296 or 400, 66)
-    put(toastTitle, small and 10 or 16, 8, small and 276 or 368, small and 22 or 26)
-    put(toastText, small and 10 or 16, small and 31 or 34, small and 276 or 368, small and 20 or 22, small and 14 or 16)
+    toast.Size = UDim2.fromOffset(small and 262 or 400, 66)
+    put(toastTitle, small and 8 or 16, 8, small and 246 or 368, small and 22 or 26)
+    put(toastText, small and 8 or 16, small and 31 or 34, small and 246 or 368, small and 20 or 22, small and 14 or 16)
     toastText.TextWrapped = small
 end
 local queue, telling = {}, false
@@ -251,9 +251,9 @@ announce = function(heading, text, color)
             fit(toastTitle, item[1], compact and 18 or 20, 14)
             toastText.Text = item[2]
             if compact then
-                local rows = math.min(2, math.ceil(Text:GetTextSize(item[2], 14, toastText.Font, Vector2.new(4000, 100)).X / 274))
-                toastText.Size = UDim2.fromOffset(276, 18 * rows)
-                toast.Size = UDim2.fromOffset(296, 38 + 18 * rows)
+                local rows = math.min(2, math.ceil(Text:GetTextSize(item[2], 14, toastText.Font, Vector2.new(4000, 100)).X / 238))
+                toastText.Size = UDim2.fromOffset(246, 18 * rows)
+                toast.Size = UDim2.fromOffset(262, 38 + 18 * rows)
             end
             toastTitle.TextColor3 = Color3.fromHex(item[3])
             task.wait(#queue > 0 and 1.9 or 2.8)
@@ -624,7 +624,7 @@ local function update()
                 i += 1
                 if tonumber(share) > most then most, element = tonumber(share), C.Resources[L.Strains[i].Element].Name end
             end
-            strainText.Text = ("Turning %s   •   %s"):format(strain, strain == "Aurora" and "an even mix" or most .. "% " .. element)
+            strainText.Text = if compact then "Turning " .. strain else ("Turning %s   •   %s"):format(strain, strain == "Aurora" and "an even mix" or most .. "% " .. element)
         else strainText.Text = L.Strain[strain].Trait end
     end
     if compact then
@@ -639,7 +639,7 @@ local function update()
     dollars.Text = C.money(owned("Credits"))
     vault.Visible = facts.Raids > 0
     -- Below the attack button, or at the top while that does not exist yet.
-    toast.Position = UDim2.new(.5, 0, 0, if facts.Stage >= 3 then 58 elseif compact and size.X < 720 then 60 else 8)
+    local top = if facts.Stage >= 3 then 58 elseif compact and size.X < 720 then 60 else 8
     local parts = {}
     for _, k in C.Cargo do table.insert(parts, ('<font color="#%s">%s %d</font>'):format(C.Resources[k].Color, C.Resources[k].Short, owned(k))) end
     loot.Text = if compact then parts[1] .. "   " .. parts[2] .. "\n" .. parts[3] .. "   " .. parts[4] else table.concat(parts, "   ")
@@ -715,7 +715,7 @@ local function update()
         tip = "Its first element from a city!"
         primary = {text = goal.Name, which = goal.Element, big = true}
     elseif pad == "Charge" and elements then
-        tip = if stage == 4 and facts.Full then "Fully grown" elseif stage == 4 then "Its own element makes the strongest charge" else "The element decides what it becomes"
+        tip = if stage == 4 and facts.Full then "Fully grown" elseif stock + input == 0 and not pressing then "The station is empty. Bring plants to the press" elseif stage == 4 then "Its own element makes the strongest charge" else "The element decides what it becomes"
         primary = {text = "Choose element", sub = element == "Mix" and "Now: a mix of all three" or resource and ("Now: %s   %d left"):format(resource.Name, owned(element)) or "Now: plain energy",
             open = function() panels.open("Charge") end}
     elseif fighting then tip = "A training mech! Go to the station"
@@ -738,6 +738,14 @@ local function update()
     paint(second, secondary, "Secondary")
     buttons.Visible = primary ~= nil
     buttons.Size = UDim2.fromOffset(420, primary and primary.big and 78 or 60)
+    -- On a phone a message up there hides the head of the Kaiju on the station. There it takes the place of the tip.
+    local low = compact and pad == "Charge"
+    if low then
+        if telling then hintCard.Visible = false end
+        top = (if buttons.Visible then buttons.AbsolutePosition.Y - 5 else dock.AbsolutePosition.Y + dock.AbsoluteSize.Y) - gui.AbsolutePosition.Y
+    end
+    toast.AnchorPoint = Vector2.new(.5, low and 1 or 0)
+    toast.Position = UDim2.new(.5, 0, 0, top)
     -- The attack zone and result screens own the lower half of a phone screen.
     local combat = player.PlayerGui:FindFirstChild("RampageUI")
     dock.Visible = not (combat and combat:GetAttribute("Modal")) and not panels.shown()

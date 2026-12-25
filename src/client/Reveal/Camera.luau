@@ -1,6 +1,7 @@
 -- The camera of a reveal: hard cuts between shots, every shot a function of story time. What stands between
 -- the lens and the Kaiju is taken out of the picture for as long as the shot lasts.
 local Ease = require(script.Parent.Ease)
+local Now = require(script.Parent.Now)
 local v = Vector3.new
 local Camera = {}
 local NORMAL = 62
@@ -116,6 +117,7 @@ function Camera.new(frame, shots, folders, calm, lens)
         for part, old in hidden do
             -- A half value belongs to the game camera, which fades what stands before the player. It sets it again itself.
             part.LocalTransparencyModifier = old < 1 and 0 or old
+            if Now.veil then Now.veil(part, false) end
         end
         table.clear(hidden)
     end
@@ -124,6 +126,8 @@ function Camera.new(frame, shots, folders, calm, lens)
         if hidden[part] or not part.Parent then return end
         hidden[part] = part.LocalTransparencyModifier
         part.LocalTransparencyModifier = 1
+        -- The leaves and stones that the island puts on it leave with it.
+        if Now.veil then Now.veil(part, true) end
     end
     -- What one shot hides, found moment by moment. This is done ahead of time, a little every frame.
     local plans = {}
@@ -231,6 +235,15 @@ function Camera.body(height)
         table.insert(points, v(p[1], p[2], p[3]) * height)
     end
     return points
+end
+
+-- Where the camera stands sideways, so that the player comes out `room` studs right of the line to the Kaiju. At the
+-- charging station the player stands straight in front of it: from anywhere else they would cover it.
+-- player: their feet in the frame of the reveal, back: how far the camera is behind them, aim: where on the Kaiju it looks.
+function Camera.beside(player, back, room, aim)
+    local deep = math.max(player.Z, 4)
+    local k = back / (back + deep)
+    return math.clamp((player.X - room - aim * k) / (1 - k), -34, 34)
 end
 
 -- From one framing to another, turning along the way.

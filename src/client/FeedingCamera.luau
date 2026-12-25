@@ -42,8 +42,10 @@ return function(plot,height,config)
         local onPad=(plot:GetAttribute("Stage") or 1)>1 and (root.Position-pad).Magnitude<config.Radius
         -- A fight, energy on its way or a Kaiju that is ready to grow up: then the player looks at the Kaiju.
         if onPad and (plot:GetAttribute("Duel") or plot:GetAttribute("Mood")=="Charging" or (MyPlot.value("Stored") or 0)>0) then
-            release=time()+1.3
+            release=math.max(release,time()+1.3)
         end
+        -- The very first charge: from its arrival until it has roared.
+        if onPad and plot:GetAttribute("XP")==0 then release=time()+3.4 end
         local active=onPad and (time()<release or height()>12)
         weight+=((active and 1 or 0)-weight)*(1-math.exp(-5*dt))
         local duel=plot:GetAttribute("Duel")

@@ -27,6 +27,11 @@ local Saves = {
         {xp = 0, stage = 1}, {xp = 60, stage = 2, credits = 5}, {xp = 470, stage = 2, credits = 33, storage = true, bag = {"Raw", "Raw", "Raw", "Raw"}},
         {xp = 3290, stage = 4, field = 3, tier = 3, credits = 50, speed = true, storage = true}, {xp = 640, stage = 3, credits = 11, speed = true, storage = true},
     },
+    -- One island of every size: the gate and the yard open at Adult.
+    paths = {
+        {xp = 0, stage = 1}, {xp = 300, stage = 2, credits = 5, speed = true}, {xp = 900, stage = 3, field = 2, tier = 2, speed = true, storage = true},
+        rich {xp = 3200, stage = 4, gen = 3, log = titans {["Tide/Wild"] = 2}, guard = "Tide/Wild"},
+    },
     lineage = {
         rich {xp = 0, stage = 1, gen = 2, gene = "Crystal", log = titans {["Tide/Wild"] = 1}, guard = "Tide/Wild"},
         rich {xp = 900, stage = 3, gen = 5, gene = "Golden", diet = {Raw = 200, Enhanced = 200, ThermalMeal = 200}, log = titans {["Rift/Crystal"] = 1, ["Tide/Wild"] = 3}, guard = "Rift/Crystal"},

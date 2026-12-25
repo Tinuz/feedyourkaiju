@@ -65,7 +65,9 @@ local function lineage(raw,d,owner,fresh)
     d.lab=if before then d.raids>0 and raw.SeenModule==true else raw.lab==true
     -- The training fight of the Kaiju at home, and what the station charges it with.
     d.fought=if before then d.stage>2 else raw.fought==true
-    d.element=if raw.element=="Mix" or F.element(raw.element) then raw.element else nil
+    -- Whoever comes from an older version never chose one. An evolved Kaiju knows what it is, so it starts with its own.
+    d.element=if raw.element=="Mix" or F.element(raw.element) then raw.element
+        elseif before and d.strain then L.Strain[d.strain].Element or "Mix" else nil
     -- Until when a Kaiju rests, by its id. Long over by the time a player comes back, so an odd value is dropped.
     d.rest={}
     for id,till in type(raw.rest)=="table" and raw.rest or {} do

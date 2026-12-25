@@ -70,7 +70,7 @@ check("mech: the hatchling stands ready at the station until the fight is over",
     s.stage, s.xp, s.mech, shown.Stage = 2, F.Duel.XP, {hits = 0, last = 0}, 2
     for t = 0, 30 do think(s, 1000 + t) end
     assert(shown.Mood == "Anticipation" and shown.Goal == Vector3.zero, "it waits as long as it takes")
-    s.mech, s.cheer = nil, 1031 + F.Behaviour.Cheer
+    s.mech, s.cheer, s.roar = nil, 1031 + F.Behaviour.Cheer, math.huge -- no second roar by chance
     think(s, 1031)
     assert(shown.Mood == "Roaring" and shown.Goal == Vector3.zero)
     think(s, 1031 + F.Behaviour.Cheer + .1)

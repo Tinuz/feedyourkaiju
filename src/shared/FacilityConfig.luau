@@ -243,8 +243,9 @@ function Config.goal(facts, have, level)
         for _, k in facts.Element == "Mix" and F.Elements or {facts.Element} do out = out or have(k) <= 0 end
         if out then return {Name = "Get more " .. name, Benefit = "Attack a city", Pad = "Deploy", Ratio = 1, Ready = true, Progress = "0 " .. name} end
     end
-    -- Growing comes from charging. The first attack is a goal of its own: it brings the first element.
-    if facts.Now >= 3 and facts.Raids == 0 then
+    -- Growing comes from charging. The first attack is a goal of its own: it brings the first element. Whoever lost it and
+    -- came home with nothing still has that goal.
+    if facts.Now >= 3 and (facts.Raids == 0 or facts.Element == "" and not (best and best.Ready)) then
         return {Name = "Attack a city", Benefit = "Cities are full of " .. F.Resources.Core.Name, Pad = "Deploy", Ratio = 1, Ready = true, Progress = "Your Kaiju is ready"}
     end
     local form = F.Forms[facts.Now]

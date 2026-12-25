@@ -320,6 +320,12 @@ local function request(s, action, batch, upgrade, expected)
         s.element = upgrade
         s.place.set("Element", upgrade)
         s.dirty = true
+        -- The first element of all shows at once what it does, also when the rack is empty after the attack. Once only.
+        if not s.primed and s.marks and s.marks.FirstElement == nil and #s.stock == 0
+            and C.next(upgrade, function(k) return s.cargo[k] end, s.diet, s.stage == 4) then
+            s.primed = true
+            for _ = 1, C.Primer do Processor.serve(s) end
+        end
     elseif (pad == "Console" or pad == "Upgrade") and type(upgrade) == "string" then
         purchase(s, pad, upgrade, expected)
     end

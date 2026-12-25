@@ -10,6 +10,7 @@ local Shapes = require(shared.Shapes)
 local Art = require(shared.ArtTokens).Color
 local Pieces = require(script.Parent.Pieces)
 local MyPlot = require(script.Parent.Parent.MyPlot)
+local Now = require(script.Parent.Parent.Reveal.Now)
 local v, cf, angle = Vector3.new, CFrame.new, CFrame.Angles
 local function yaw(a) return angle(0, math.rad(a), 0) end
 local function at(x, y, z, a) return cf(x, y, z) * yaw(a or 0) end
@@ -44,6 +45,7 @@ return function(ctx)
 
     local items, moving = {}, {}
     local active = {} -- parts of the server that have been dressed
+    local dressed, veiled = {}, {} -- the pieces of every such part, and the parts that a film leaves out of its picture
     local began = 0
     -- Where the worker is: the frame it builds in, the part it dresses and the distance at which the pieces appear.
     local current, owner, cutoff = cf(), nil, 302
@@ -60,11 +62,16 @@ return function(ctx)
         part.Transparency = math.max(part.Transparency, alpha or 0)
         local e = {part = part, base = base, pivot = pivot, kind = motion, phase = roll(0, 6.28), reach = cutoff, owner = owner, shadow = part.CastShadow, range = math.huge}
         table.insert(items, e)
+        if owner then
+            dressed[owner] = dressed[owner] or {}
+            table.insert(dressed[owner], part)
+            if veiled[owner] then part.LocalTransparencyModifier = 1 end
+        end
         return part, e
     end
 
     -- Groups of pieces ------------------------------------------------------------------------
-    local function rock(x, y, z, w, h, d, turn) return put("Basalt" .. pick(9), at(x, y, z, turn or roll(-30, 30)), v(w, h, d)) end
+    local function rock(x, y, z, w, h, d, turn, calm) return put("Basalt" .. pick(9), at(x, y, z, turn or roll(-30, 30) * (calm or 1)), v(w, h, d)) end
     local function garden(x, y, z, s, flowers)
         local dir = roll(0, 6.28)
         local t = cf(x, y, z) * angle(0, dir, 0)
@@ -254,12 +261,15 @@ return function(ctx)
     local function crag(name, _, key, part)
         local w, h, z = part.Size.X, part.Size.Y, part.Size.Z
         local bottom = math.max(0, -current.Position.Y - .08)
-        current = cf(part.Position) * yaw(roll(-14, 14)) * cf(0, -h * .5, 0)
+        -- A wide wall keeps its stones along its own face: turned freely, the one behind the Attack Gate came through the door.
+        local wide = w > z * 1.6
+        local calm = if wide then .15 else 1
+        current = cf(part.Position) * (if wide then current.Rotation else cf()) * yaw(roll(-14, 14) * calm) * cf(0, -h * .5, 0)
         cutoff = 255
         local rise = math.min(h * .89, roll(.48, .8) * h)
         local x = roll(-w * .36, w * .36)
-        rock(x, -.75, z * .29, w * roll(.6, 1.05), rise, z * .74)
-        rock(-x + w * .21, -.78, z * .42, w * .59, rise * .55, z * .6)
+        rock(x, -.75, z * .29, w * roll(.6, 1.05), rise, z * .74, nil, calm)
+        rock(-x + w * .21, -.78, z * .42, w * .59, rise * .55, z * .6, nil, calm)
         if name == "SeaStack" then put("Wash", cf(0, 1.3, 0), v(w * .59, 1, z * .52), "wash", false)
         elseif rise > bottom + 2 then
             local s = math.clamp(w / 9, .68, 1.91)
@@ -429,7 +439,11 @@ return function(ctx)
         end
     end))
     -- What is upgraded, or streams out, takes its details along. The check below clears them away.
-    ctx.keep(world.DescendantRemoving:Connect(function(part) active[part] = nil end))
+    ctx.keep(world.DescendantRemoving:Connect(function(part) active[part], dressed[part], veiled[part] = nil, nil, nil end))
+    function Now.veil(part, on)
+        veiled[part] = on or nil
+        for _, piece in dressed[part] or {} do piece.LocalTransparencyModifier = on and 1 or 0 end
+    end
     task.spawn(function()
         began = os.clock()
         for i = 1, Layout.Slots do
@@ -532,6 +546,7 @@ return function(ctx)
     end
     function Dress.destroy()
         over = true
+        Now.veil = nil
         for _, e in items do
             if e.replace and e.replace.Parent then e.replace.LocalTransparencyModifier = e.alpha end
             e.part:Destroy()

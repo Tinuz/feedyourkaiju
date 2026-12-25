@@ -42,7 +42,7 @@ return function(plot,C)
     local blows,blow,spar = 0,-100,0
     local drawn,cry
     local hatchedAt
-    local told = 0
+    local told, arrived = 0, nil
     local mech = frame:PointToObjectSpace(origin:PointToWorldSpace(Layout.Mech.Position))
     local motors = {}
     local connections = {}
@@ -175,11 +175,17 @@ return function(plot,C)
                 if u<0 then heading=0 end
             end
         end
-        -- Its owner's screen tells the server that it stands there: then its first charge comes.
-        if stage==2 and not hatchedAt and (plot:GetAttribute("XP") or 0)==0 and owner==Players.LocalPlayer and time-told>.6 then
-            told=time
-            remote:FireServer("Arrive")
-        end
+        -- Its owner's screen tells the server that it stands there: then its first charge comes. It waits a moment for a
+        -- player who is still on the way, because only from the pad do they see it grow.
+        if stage==2 and not hatchedAt and (plot:GetAttribute("XP") or 0)==0 and owner==Players.LocalPlayer then
+            arrived=arrived or time
+            local feet=owner.Character and owner.Character:FindFirstChild("HumanoidRootPart")
+            local near=feet and (feet.Position-origin:PointToWorldSpace(Layout.Pads.Charge)).Magnitude<C.Radius
+            if (near or time-arrived>7) and time-told>.6 then
+                told=time
+                remote:FireServer("Arrive")
+            end
+        else arrived=nil end
         local moving=hatchedAt~=nil and run<1 and run>0
         local blend=1-math.exp(-7*dt)
         -- Legs that step carry the body level. Without them the whole body bobs and rolls.

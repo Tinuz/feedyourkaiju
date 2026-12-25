@@ -84,8 +84,8 @@ return function(s)
     -- as the measure of its size. Every element ends here, so four roads lead to the same proud picture.
     local A = s.avatar
     table.insert(seq.shots, {from = T.F, to = T.End, player = true, still = .5, clear = s.body, view = function(_, u)
-        local side = mix(-9.5, -5.6, out(u * .9))
-        return v(A.X + side, 1 + u * .5, A.Z + 14.5 - u * 2), v(H * .01, H * kind.Aim, 0), 55 - 3 * u, (style.tilt or 0) * (1 - u * .6), .05
+        local back = 14.5 - u * 2
+        return v(Camera.beside(A, back, mix(9.5, 7.6, out(u * .9)), H * .01), 1 + u * .5, A.Z + back), v(H * .01, H * kind.Aim, 0), 55 - 3 * u, (style.tilt or 0) * (1 - u * .6), .05
     end})
 
     seq.cues = Genes.cues(gene, {night = T.S + .05, blow = T.E, thaw = T.E + 2.1, hero = T.F}, style.cues)
