@@ -5,6 +5,7 @@
 local Layout = require(game.ReplicatedStorage.FeedYourKaijuShared.Layout)
 local Build = require(script.Parent.Build)
 local Scenery = require(script.Parent.Scenery)
+local Resources = require(game.ReplicatedStorage.FeedYourKaijuShared.FeedingConfig).Resources
 local C = Build.Colors
 local v, cf, rot = Vector3.new, CFrame.new, CFrame.Angles
 local pi, rad = math.pi, math.rad
@@ -140,20 +141,15 @@ function Modules.Habitat(b, tier)
         return
     end
 
-    local style = {panels = tier >= 3 and C.Charge or nil}
-    local gap = tier >= 3 and 9 or nil
-    if gap then
-        b.wall(-33, edge, -gap - 2, edge, style)
-        b.wall(gap + 2, edge, 33, edge, style)
-        for _, x in {-gap - .6, gap + .6} do b.corner(x, edge, 1.25) end
-        b.hazard(cf(0, .16, edge), gap * 2 - 2, 1.8)
-        b.wall(37, edge + 3.4, 37, -6, style)
-        b.wall(37, 6, 37, south - 3, style)
-        for _, z in {-4.8, 4.8} do b.corner(37, z) end
-    else
-        b.wall(-34.6, edge, 34.6, edge, style)
-        b.wall(37, edge + 2, 37, south - 2, style)
-    end
+    -- The way out to the Attack Gate in the north and to the yard in the east stay open.
+    local style, gap = {panels = C.Charge}, 9
+    b.wall(-33, edge, -gap - 2, edge, style)
+    b.wall(gap + 2, edge, 33, edge, style)
+    for _, x in {-gap - .6, gap + .6} do b.corner(x, edge, 1.25) end
+    b.hazard(cf(0, .16, edge), gap * 2 - 2, 1.8)
+    b.wall(37, edge + 3.4, 37, -6, style)
+    b.wall(37, 6, 37, south - 3, style)
+    for _, z in {-4.8, 4.8} do b.corner(37, z) end
     b.wall(-37, edge + 2.4, -37, -6, style)
     b.wall(-37, 23.4, -37, south - 2.4, style)
     for _, z in {-4.8, 21.8} do b.corner(-37, z) end
@@ -161,11 +157,11 @@ function Modules.Habitat(b, tier)
     b.wall(14.6, south, 34.6, south, style)
     for _, x in {-10, 13} do b.corner(x, south) end
     for _, x in {-37, 37} do
-        for _, z in {edge, south} do b.corner(x, z, tier >= 3 and 1.25 or 1) end
+        for _, z in {edge, south} do b.corner(x, z, 1.25) end
     end
 
-    -- Planting stays along the walls. The middle belongs to Voltide, and the south-west
-    -- corner stays low because the feeding camera looks across it.
+    -- Planting stays along the walls. The middle belongs to the Kaiju, and the south-west
+    -- corner stays low because the camera of the charging station looks across it.
     b.set("Palm", -14, -.1, north + 4, 200, .85)
     b.set("Palm", 31, -.1, north + 6, 40, .9)
     b.plant("Fern", -26, 26.4, .8)
@@ -178,14 +174,6 @@ function Modules.Habitat(b, tier)
     b.plant("Agave", -21, north + 3.4, 1)
     b.plant("Tuft", 5, north + 4, 1.2)
     b.crystals(-33.6, north + 9.5, .8, C.Charge)
-    if tier == 2 then
-        b.disc("Pond", v(12, .06, -12), 4.6, .16, C.Lagoon, {shadow = false})
-        for i, p in {{7.4, -12.6, .5}, {9.4, -8.4, .4}, {15.4, -8.6, .55}, {16.8, -13, .7}} do b.set("RockB", p[1], -.3, p[2], i * 70, p[3], {solid = true}) end
-        b.set("RockC", 21, -.2, -13.4, 40, 1.1, {solid = true})
-        b.plant("Fern", 6, -15, .9)
-        b.plant("Agave", 18.6, -9.6, .8)
-        return
-    end
     b.plant("BigLeaf", -34, -13, .75)
     b.plant("Agave", -34, -8.6, .9)
     b.plant("RockA", -33.6, -18, .9)
@@ -202,7 +190,7 @@ function Modules.Habitat(b, tier)
     for i, p in {{16.8, -23, .7}, {16.6, -18.4, .5}, {19.4, -13.4, .65}, {25, -11.4, .5}, {31, -13.4, .7}} do
         b.set(i % 2 == 0 and "RockB" or "RockC", p[1], -.3, p[2], i * 77, p[3], {solid = true})
     end
-    if tier == 3 then
+    if tier == 2 then
         b.set("RockC", 30, -.3, -24.6, 20, 1.5, {solid = true})
         return
     end
@@ -258,12 +246,13 @@ end
 
 function Modules.Field(b, tier)
     b.room(-89, -37, -49, -4, {S = {-85, -53}}, {N = "wall", W = "wall", E = "rail", S = "rail"},
-        {panels = tier == 3 and C.Feed or tier == 2 and C.Lab or nil})
+        {panels = tier == 3 and C.Charge or tier == 2 and C.Bio or nil})
     for i = 1, ({6, 8, 10})[tier] do
         local p = Layout.Crops[i]
         b.set("Bed", p.X, .05, p.Z, 0, v(.95, .62, .97), {solid = true, floor = true, shadow = false})
     end
-    b.board("PLANT FIELD", -69, -3.4, 0, 13, C.Bio, {y = 6.2})
+    -- Behind the beds, so it never stands between the player and the camera.
+    b.board("PLANT FIELD", -69, -35.4, 0, 13, C.Bio, {y = 6.2})
     -- Growth tank and planting along the north wall.
     b.vat(-84.4, .05, -32.6, 1.05, C.Bio, {inside = "Bush"})
     b.set("PipeArch", -81.8, 0, -34.4, 0, v(1, 1.5, 1))
@@ -276,34 +265,26 @@ function Modules.Field(b, tier)
         b.plant("Agave", -72, -31.4, .8)
         return
     end
-    -- Second terrace: irrigation arches over the rows and glowing plants.
-    local glow = tier == 3 and C.Feed or C.Lab
+    -- Second terrace: irrigation arches over the rows and glowing plants. Purple and orange light stay away from
+    -- here: those colours belong to the elements of the charging station.
+    local glow = tier == 3 and C.Charge or C.Bio
     for _, z in {-13.5, -21.6} do
         for i, x in {-85, -69} do b.set("PipeArch", x, 0, z, 0, v(16 / 6, 3, 1.1), {solid = false}) end
         b.part("GrowLight", v(30, .22, .4), v(-69, 7.7, z), glow, {neon = true, shadow = false})
         if tier == 2 then b.steam(v(-69, 7.4, z), C.Foam, 5, .7).Speed = NumberRange.new(-2, -1) end
     end
     b.set("PowerBank", -65.5, .05, -33.4, 0, 1, {solid = true})
-    b.crystals(-58.6, -33, .9, C.Lab)
-    -- What this field grows is the player's choice from here on.
-    b.board("SEEDS", -51, -5.2, 0, 5.6, C.Bio, {name = "SeedScreen", height = 2.4, y = 5.6, ink = C.Sunleaf})
-    b.pad("Seeds", Pads.Seeds, C.Bio, 2.5)
+    b.crystals(-58.6, -33, .9, C.Bio)
     b.plant("Agave", -72, -32.4, 1.1)
     b.plant("Agave", -86.4, -21.6, .8)
     if tier == 2 then
-        b.crystals(-76, -32.8, .8, C.Lab)
+        b.crystals(-76, -32.8, .8, C.Bio)
         return
     end
-    -- Thermal garden: vents, hot pipes and a boiler.
-    for _, x in {-81, -57} do
-        b.set("RockC", x, -.2, -26, x * 3 % 360, .8, {solid = true})
-        b.disc("Vent", v(x, .8, -26), 1.5, 1.7, C.Basalt, {shadow = false})
-        b.disc("Lava", v(x, 1.6, -26), 1.15, .3, C.Feed, {neon = true, shadow = false})
-        b.steam(v(x, 2, -26), C.Peach, 4)
-    end
-    for _, x in {-69, -61, -77} do b.part("HeatPipe", v(.4, .4, 19), v(x, .32, -17.5), C.Feed, {neon = true, shadow = false}) end
-    b.set("PressThree", -75.6, .4, -33.4, 90, .8)
-    b.hull(-78, 0, -35.6, -73, 6, -31)
+    -- Power garden: growth tanks between the rows and light in the floor.
+    for i, x in {-81, -57} do b.vat(x, .05, -26.6, .8, i == 1 and C.Bio or C.Charge, {inside = i == 1 and "Agave" or "Fern"}) end
+    for _, x in {-69, -61, -77} do b.part("LightLine", v(.4, .4, 19), v(x, .32, -17.5), C.Bio, {neon = true, shadow = false}) end
+    b.set("PowerBank", -76, .05, -33.4, 0, 1, {solid = true})
 end
 
 function Modules.Processor(b, tier)
@@ -318,12 +299,12 @@ function Modules.Processor(b, tier)
     b.hull(-72.2, 0, 10.4, -63.2, 7.4, 17.6)
     b.part("Press", v(1.8, .7, 4.4), Layout.PressRest, C.Build)
     b.part("Lamp", v(.4, .4, 4.4), v(-62.9, 5.2, 14), C.Charge, {neon = true})
-    b.sign(({"BASIC", "ADVANCED", "THERMAL"})[tier], cf(-62.75, 6.5, 14) * rot(0, pi / 2, 0), 5.6, ({C.Build, C.Charge, C.Feed})[tier], {height = 1.3})
+    b.sign(({"BASIC", "STRONG", "POWER"})[tier], cf(-62.75, 6.5, 14) * rot(0, pi / 2, 0), 5.6, ({C.Build, C.Charge, C.Bio})[tier], {height = 1.3})
     -- Off here: the client releases one burst each time the press really finishes a portion.
     local burst = b.steam(v(-70, 8.4, 14), C.Paper, 3)
     burst.Enabled = false
     burst.Parent.Name = "PressSteam"
-    -- Belt and output tray, low and aimed at the feeding deck.
+    -- Belt and energy rack, low and aimed at the charging station. The pipe of the station starts above the rack.
     b.set("Belt", -59.6, .05, 14)
     b.hull(-62.4, 0, 11.8, -56.8, 1.2, 16.2)
     b.set("Tray", -54.5, .05, 14, 0, v(.95, 1, .95))
@@ -331,14 +312,13 @@ function Modules.Processor(b, tier)
     -- One tank behind the press from the first second.
     b.vat(-68.4, .05, 23.6, .95, C.Charge)
     b.set("PipeArch", -68.4, 7.4, 23.6, 90, v(1.02, .7, 1))
-    -- Terminal for the two machine add-ons that Research Credits pay for.
+    -- Terminal for the two machine add-ons.
     b.set("Kiosk", -64, .05, 32.4, 90, v(.9, .9, 1.15))
     b.hull(-68, 0, 30.6, -60, 4.6, 34.6)
     b.sign("MACHINE ADD-ONS", cf(-64, 4.9, 31.7) * rot(0, pi, 0), 6.2, C.Charge, {name = "ConsoleScreen", height = 2.4})
     b.pad("Supply", Pads.Supply, C.Bio)
-    b.pad("Collect", Pads.Collect, C.Feed, 2.8)
     b.pad("Console", Pads.Console, C.Charge, 2.8)
-    b.board("FOOD PROCESSOR", -72, 37.6, 0, 14, C.Feed, {both = true, y = 6.4})
+    b.board("ENERGY PRESS", -72, 37.6, 0, 14, C.Charge, {both = true, y = 6.4})
     b.set("Crate", -85.4, .05, 33, 0, 1, {solid = true})
     if tier == 1 then
         b.set("Drum", -86, .05, 8, 0, 1, {solid = true})
@@ -348,17 +328,17 @@ function Modules.Processor(b, tier)
     -- Reactor bank built into the north wall. The aisle between input and output stays open.
     b.set("PressTwo", -67.6, 7.3, 14)
     for i, x in {-68.4, -62.6, -56.8} do
-        b.vat(x, .05, 4, .85, tier == 3 and i == 2 and C.Feed or C.Charge)
+        b.vat(x, .05, 4, .85, tier == 3 and i == 2 and C.Bio or C.Charge)
         if i < 3 then b.set("PipeArch", x, 6.6, 4, 0, v(5.8 / 6, .75, .85)) end
     end
     b.set("PowerBank", -85.4, .05, 21, 90, .94, {solid = true})
     b.set("PowerBank", -85.4, .05, 27, 90, .95, {solid = true})
     if tier == 2 then return end
-    -- Thermal core next to the press.
+    -- Power core next to the press.
     b.set("PressThree", -77, .4, 27, 0, 1.15)
     b.hull(-81, 0, 23.6, -73.6, 8, 30.4)
-    b.part("HeatPipe", v(.6, .6, 8), v(-76, 2.2, 20.4), C.Feed, {neon = true, shadow = false})
-    b.steam(v(-78.2, 9.4, 27), C.Peach, 5, 1.3).Parent.Name = "CoreSteam"
+    b.part("PowerPipe", v(.6, .6, 8), v(-76, 2.2, 20.4), C.Bio, {neon = true, shadow = false})
+    b.steam(v(-78.2, 9.4, 27), C.Paper, 5, 1.3).Parent.Name = "CoreSteam"
 end
 
 function Modules.Storage(b)
@@ -383,30 +363,77 @@ function Modules.Turbo(b)
     for _, z in {12, 16} do b.part("Coil", v(5.4, .22, .22), v(-59.6, 1.95, z), C.Charge, {neon = true, shadow = false}) end
 end
 
-function Modules.Deck(b, tier)
+-- Light of the station that takes the colour of whatever flows through it. The client does the colouring.
+local function lit(part)
+    part:AddTag("StationGlow")
+    return part
+end
+-- What goes into the converter, from left to right.
+local Flasks = {{-.95, "Cell"}, {0, "Core"}, {.95, "Module"}}
+local function converter(b, x, z, turn)
+    local at = cf(x, .1, z) * rot(0, rad(turn), 0)
+    b.set("StationConverter", x, .1, z, turn, 1, {name = "Converter"})
+    b.set("StationRack", x, .1, z, turn)
+    b.hull(x - 1.9, 0, z - 1.9, x + 1.9, 6, z + 1.9)
+    for _, e in Flasks do
+        local p = at * v(1.86 * math.cos(e[1]), .72, 1.86 * math.sin(e[1]))
+        b.set("StationFlask", p.X, p.Y, p.Z, 0, 1, {color = Resources[e[2]].Color, neon = true, shadow = false})
+        b.set("StationCork", p.X, p.Y + 1.28, p.Z)
+    end
+end
+-- Open platform where the Kaiju charges: a plate in the lawn, two pylons at the edge of the deck and the pipe that
+-- brings the energy from the rack. Nothing stands around the Kaiju itself, so it walks off whenever it likes.
+-- The shapes come from tools/facility-art/build_station.py.
+function Modules.Station(b, tier)
     b.pave(-47, 6, -37.6, 22, .06)
-    for _, z in {6, 22} do b.rail(-44.6, z, -37.6, z, {thick = .6}) end
-    -- Low front rail: food flies over it and Voltide stays visible.
-    b.rail(-37, 7, -37, 21, {scale = .66, height = 2.2, thick = .6})
-    b.pad("Feed", Pads.Feed, C.Feed, 3)
-    if tier == 1 then
-        b.sign("FEED", cf(-37, 3, 20) * rot(0, -pi / 2, 0), 3.4, C.Feed, {height = 1.1})
-        return
+    -- No rail on the north side: that is the way in from the Attack Gate and the field.
+    b.rail(-44.6, 22, -38.8, 22, {thick = .6})
+    -- Low front rail: the Kaiju stays visible, and the light in it links the two pylons.
+    b.rail(-37, 7.4, -37, 20.6, {scale = .66, height = 2.2, thick = .6})
+    lit(b.part("Link", v(.24, .24, 13.2), v(-37.5, 2.05, 14), C.Bio, {neon = true, shadow = false}))
+    b.pad("Charge", Pads.Charge, C.Charge, 3)
+    local plate = Layout.Plates[tier]
+    b.set("StationPlate" .. tier, plate.X, .02, plate.Z, 0, 1, {floor = true, shadow = false})
+    lit(b.set("StationHalo" .. tier, plate.X, .23, plate.Z, 0, 1, {name = "Ring", color = C.Bio, neon = true, shadow = false}))
+    -- The pylons lean towards the Kaiju and grow along with it. The client draws the energy from their tips.
+    local tall, knob = Layout.Pylon[tier], ({1, 1.35, 1.9})[tier]
+    for i, z in {6, 22} do
+        local turn = i == 1 and -34 or 34
+        b.set("StationPylon" .. tier, -37.4, 0, z, turn)
+        b.hull(-38.3 - .3 * tier, 0, z - .7 - .3 * tier, -36.5 + .3 * tier, math.min(tall, 11), z + .7 + .3 * tier)
+        local tip = cf(-37.4, 0, z) * rot(0, rad(turn), 0) * v(tall * .13, tall - .4, 0)
+        lit(b.set("StationTip", tip.X, tip.Y, tip.Z, 0, knob, {color = C.Bio, neon = true, shadow = false, name = i == 1 and "TipNorth" or "TipSouth"}))
     end
-    for _, z in {6, 22} do
-        b.corner(-37.4, z, 1.15)
-        b.part("Tower", v(1, 6, 1), v(-37.4, 7.6, z), C.Hull)
-        b.part("Beacon", v(1.4, 1, 1.4), v(-37.4, 11.4, z), C.Charge, {neon = true, shadow = false})
-        b.part("Strip", v(6.8, .16, .3), v(-41.1, 2.15, z), C.Charge, {neon = true, shadow = false})
+    -- The pipe: a glass tube with bands, and a joint in every corner. The pylon carries one end, a post under the corner
+    -- beside the press the other. Between those two everybody walks to the pad, so nothing stands there.
+    local line = Layout.Pipe
+    for i = 1, #line - 1 do
+        local from, to = line[i], line[i + 1]
+        local long = (to - from).Magnitude
+        local flat = math.abs((to - from).Unit.Y) < .5
+        local at = CFrame.lookAt(from, to, if flat then Vector3.yAxis else Vector3.xAxis) * cf(0, 0, -long / 2) * rot(0, pi / 2, 0)
+        local tube = b.part("Tube", v(long, 1.1, 1.1), at, C.Ice, {alpha = .5, shadow = false})
+        tube.Shape = Enum.PartType.Cylinder
+        if i > 1 then b.set("PipeJoint", from.X, from.Y - 1, from.Z, 0, 1, {shadow = false}) end
+        local bands = flat and math.floor(long / 5) or 0
+        for k = 1, bands do
+            local p = from:Lerp(to, k / (bands + 1))
+            b.set("PipeBand", p.X, p.Y, p.Z, math.abs((to - from).Unit.X) > .5 and 0 or 90, 1, {shadow = false})
+        end
     end
-    -- Beside the feeding view, never across it: between the towers it hid the head of a hatchling, the belly of
-    -- an Adult and the figure of light that shows what the food is for.
-    b.board("FEEDING DECK", -41.1, 6, 0, 6.6, C.Feed, {height = 1.5})
-    b.set("PowerBank", -45, .1, 20, 90, .74, {solid = true})
+    b.set("PipeMouth", line[1].X, line[1].Y - .4, line[1].Z, 0, 1, {shadow = false})
+    b.set("PipePost", line[3].X, 0, line[3].Z)
+    b.hull(line[3].X - .5, 0, line[3].Z - .5, line[3].X + .5, 9, line[3].Z + .5)
+    -- On the low rail, beside the Kaiju and never in front of it.
+    b.sign("CHARGE", cf(-37, 3, 17.6) * rot(0, -pi / 2, 0), 3.8, C.Charge, {height = 1.1})
+    -- The converter comes with the first element: what goes in on one side comes out in another colour.
+    if tier == 1 then return end
+    converter(b, -43.6, 19.4, 95)
+    b.sign("CONVERTER", cf(-43.6, 6.9, 19.4) * rot(0, pi / 2, 0), 3.2, C.Lab, {height = .8, both = true})
 end
 
 function Modules.Gate(b, tier)
-    -- Opening for Voltide: 26 x 28 as an Adult, 38 x 43 once the second zone is open.
+    -- Opening for the Kaiju: 26 x 28 for an Adult, 38 x 43 for an evolved one.
     local w, h, p = 26, 28, 7
     if tier == 2 then w, h, p = 38, 43, 9 end
     local side = tier == 1 and 22 or 30
@@ -430,9 +457,9 @@ function Modules.Gate(b, tier)
     b.part("Sill", v(w - 1, .24, .5), v(0, .24, -52.6), color, {neon = true, shadow = false})
     b.light(seam, color, 26, .8)
     b.collider(-side, -52, side, -52, 14, 1)
-    b.sign("DEPLOYMENT GATE", cf(0, h + p * .5, tier == 1 and -48 or -46.9), tier == 1 and 14 or 20, C.Build, {height = tier == 1 and 2.6 or 3.6})
+    b.sign("ATTACK GATE", cf(0, h + p * .5, tier == 1 and -48 or -46.9), tier == 1 and 14 or 20, C.Build, {height = tier == 1 and 2.6 or 3.6})
     b.set("Kiosk", 12, .05, -38, 0, .9, {solid = true})
-    b.sign("ATTACK ZONES", cf(11.1, 4.5, -38) * rot(0, -pi / 2, 0), 5, C.Charge, {height = 2})
+    b.sign("CITIES", cf(11.1, 4.5, -38) * rot(0, -pi / 2, 0), 5, C.Charge, {height = 2})
     b.pad("Deploy", Pads.Deploy, C.Build, 3.6)
     if tier == 1 then return end
     for _, s in {-1, 1} do
@@ -475,7 +502,7 @@ function Modules.Workshop(b, tier)
     b.pad("Upgrade", Pads.Upgrade, C.Build, 3.4)
     b.set("Shed", 76, 0, -1, 0, v(1, 1, 1))
     b.hull(66.6, 0, -10.4, 85.6, 9, 8.4)
-    b.sign("FACILITY WORKSHOP", cf(65.8, 8.4, -1) * rot(0, -pi / 2, 0), 12.4, C.Build, {height = 1.9})
+    b.sign("WORKSHOP", cf(65.8, 8.4, -1) * rot(0, -pi / 2, 0), 12.4, C.Build, {height = 1.9})
     b.set("Drum", 62.6, .05, -8.6, 0, 1, {solid = true})
     b.set("Crate", 63, .05, 8, 0, .94, {solid = true})
     if tier == 1 then return end
@@ -497,7 +524,7 @@ function Modules.Lab(b, tier)
     b.set("LabBase", x, 0, z)
     for i = 0, 2 do b.part("Collider", v(20.6, 8, 8.6), cf(x, 4, z) * rot(0, i * pi / 3, 0), C.Hull, {solid = true, alpha = 1, shadow = false}) end
     b.hull(x - 12.4, 0, z - 3, x - 8, 6.4, z + 3)
-    b.sign("RESEARCH LAB", cf(x - 12.7, 8.2, z) * rot(0, -pi / 2, 0), 9.6, C.Lab, {height = 2})
+    b.sign("LABORATORY", cf(x - 12.7, 8.2, z) * rot(0, -pi / 2, 0), 9.6, C.Lab, {height = 2})
     b.vat(52, .02, 17, .95, C.Lab, {inside = "Agave"})
     b.vat(52, .02, 32, .95, C.Charge, {inside = "Fern"})
     b.set("Desk", 58.6, .02, 33.6, 180, 1, {solid = true})
@@ -544,7 +571,7 @@ Modules.Site = {
 -- Pivot of each module: templates keep it, so a hand-made replacement lands on the same spot.
 Modules.Anchors = {
     Grounds = v(0, 0, 0), Habitat = v(0, 0, 0), Hatchery = v(24, 0, 19.5), Field = v(-69, 0, -20.5), Processor = v(-70, 0, 20.5),
-    Storage = v(-55.6, 0, 14), Turbo = v(-67.5, 0, 14), Deck = v(-42, 0, 14), Gate = v(0, 0, -40), Intake = v(65, 0, -26),
+    Storage = v(-55.6, 0, 14), Turbo = v(-67.5, 0, 14), Station = v(-42, 0, 14), Gate = v(0, 0, -40), Intake = v(65, 0, -26),
     Workshop = v(65, 0, -1.5), Lab = v(65, 0, 23.5),
 }
 return Modules

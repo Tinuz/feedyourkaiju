@@ -42,7 +42,10 @@ return function(s)
     -- The match cut: exactly the same framing before and after, with the player as the measure on the right.
     -- A big meal can make it larger than the smallest Adult: then the camera steps back.
     local more = a - 1
-    local function shoulder(u) return v(A.X - 5, 4.4, A.Z + 9.4 + 10 * more - .8 * u), v(.4, 7.2 * a + 1.5 * more, 0), 46 + 11 * more end
+    local function shoulder(u)
+        local back = 11 + 10 * more - .8 * u
+        return v(Camera.beside(A, back, 5.2, .4), 4.4, A.Z + back), v(.4, 7.2 * a + 1.5 * more, 0), 46 + 11 * more
+    end
     local body = Camera.body(H)
     seq.shots = {
         {from = 0, to = T.Feet, player = true, clear = body, view = function(t, u)
@@ -72,7 +75,8 @@ return function(s)
             return v(mix(2, 12, k), mix(8, 13, k), mix(20, 42, k)) * a, v(0, mix(11, 8, k), 0) * a, mix(44, 60, k), .04 * (1 - k), 2 * hit(t, T.E, 1)
         end},
         {from = T.F, to = T.End, player = true, still = .5, clear = body, view = function(t, u)
-            return v(A.X - mix(9, 5.4, out(u * .9)), .95 + .3 * u, A.Z + 13 - 1.6 * u), v(H * .02, H * .47, 0), 46 - 2 * u, 0, .04 + 1.2 * hit(t, T.F + .3, .55)
+            local back = 13 - 1.6 * u
+            return v(Camera.beside(A, back, mix(7.4, 6, out(u * .9)), H * .02), .95 + .3 * u, A.Z + back), v(H * .02, H * .47, 0), 46 - 2 * u, 0, .04 + 1.2 * hit(t, T.F + .3, .55)
         end},
     }
     seq.cues = {

@@ -105,8 +105,8 @@ task.wait(4)
 for i, place in built do
     local p = presets[place.state:GetAttribute("Preview")]
     local broken, length = reachable(place)
-    print(("[Reach] %-18s %s   supply>collect %s, field>supply %s, collect>feed %s, spawn>feed %s, deploy>upgrade %s"):format(p.name,
-        #broken == 0 and "ALL PADS OK" or "BLOCKED " .. table.concat(broken, " "), tostring(length["Collect>Supply"]), tostring(length["Field>Supply"]),
-        tostring(length["Collect>Feed"]), tostring(length["Feed>Spawn"]), tostring(length["Deploy>Upgrade"])))
+    print(("[Reach] %-18s %s   supply>charge %s, field>supply %s, spawn>charge %s, deploy>upgrade %s"):format(p.name,
+        #broken == 0 and "ALL PADS OK" or "BLOCKED " .. table.concat(broken, " "), tostring(length["Charge>Supply"]), tostring(length["Field>Supply"]),
+        tostring(length["Charge>Spawn"]), tostring(length["Deploy>Upgrade"])))
 end
 print("[Reach] done")

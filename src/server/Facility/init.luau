@@ -119,9 +119,7 @@ function Facility.foundation(place)
     place.spawn = spawn
 end
 
-local function facts(s)
-    return Config.facts(s.place.get, s.place.get("SeenModule"))
-end
+local function facts(s) return Config.facts(s.place.get) end
 Facility.facts = facts
 
 -- silent: a returning player gets the finished base at once, without construction moments.

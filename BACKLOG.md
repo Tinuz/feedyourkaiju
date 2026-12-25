@@ -2,10 +2,10 @@
 
 ## Spelverloop uit het schema
 
-**Kaiju Research Island** · Hatch → Feed → Evolve → Deploy  
-**Coastal City** · Destroy → Fight Mech → Collect Rewards → Extract  
-**Kaiju Research Island** · Return → Upgrade → volgende inzet  
-**Hatchery** · volgroeid → Titan → nieuw ei → Feed
+**Kaiju Base** · ei → laden → eerste gevecht tegen een mech → Adult  
+**Stad** · slopen → Guardian → elementen, Alloy en dollars → veilig vertrekken  
+**Kaiju Base** · rusten en laden met het element → uitbreiden → zwaardere stad  
+**Hatchery** · volgroeid en één aanval gewonnen → Titan → nieuw ei
 
 ## Kaiju DNA en basismodellen
 
@@ -42,7 +42,7 @@ Klaar wanneer:
 - Idle, Walk en Attack werken in de drie fasen na het ei, met echte modellen in Studio.
 - Schaalproeven S1 tot en met S7 zijn uitgevoerd voor het kleinste en het grootste lichaam. Uitslag: S1, S5, S6 en S7 geslaagd, S2 alleen de poort, S3 en S4 afgekeurd op een straat van 45 breed.
 - De soort staat in het soortenregister met archetype, origins, elementen en kans. Bestaande Kaiju veranderen niet.
-- Voeren, groeien, de vier reveals en alle aanvalszones werken met de maten van deze soort zelf.
+- Laden, groeien, de vier reveals en alle aanvalszones werken met de maten van deze soort zelf.
 - De modellen zijn geladen voordat ze in beeld komen. Bij de eerste keer ontbraken er kort onderdelen.
 - Het eerste ei van een nieuwe speler blijft Voltide, zolang de introductie daarop gebouwd is.
 
@@ -53,10 +53,10 @@ Speelbaar en getest met bots en simulaties, zie [kernlus](design/Core-Loop/CORE_
 | Onderdeel | Nu | Volgende toets |
 | --- | --- | --- |
 | Titan en nieuw ei | De volgroeide Kaiju blijft als wachter en vechter | Kiezen spelers zelf voor een tweede ei? |
-| Vier strains, zeven zeldzaamheden | Voeding bepaalt de strain, dreigingsniveau het geluk | Begrijpen spelers zonder uitleg waarom hun Kaiju Magma werd? |
+| Vier strains, zeven zeldzaamheden | Het element uit de stad bepaalt de strain, dreigingsniveau het geluk | Begrijpen spelers zonder uitleg waarom hun Kaiju Magma werd? |
 | Dreigingsniveaus | Zonder einde, vijf wisselende regels | Welk niveau kiezen echte spelers, en stoppen ze na verlies? |
-| Onderzoek | Zeven lijnen, vijf zonder einde | Volgorde van aankopen. Na 600 uur blijft 40 tot 71% van de buit liggen |
-| Night Kitchen | Maaltijden na een pauze, zonder straf | Terugkeer op dag 1 en dag 7 |
+| Onderzoek | Negen lijnen, vijf zonder einde | Volgorde van aankopen. In de berekening blijft na 300 uur bijna niets liggen |
+| Night Charger | Energie na een pauze, zonder straf | Terugkeer op dag 1 en dag 7 |
 
 Daarna, in deze volgorde:
 
@@ -65,14 +65,25 @@ Daarna, in deze volgorde:
 3. Nieuwe inhoud. In simulatie zijn 24 van de 28 vakjes in het Titan Log vol na 94 uur en gaat het daarna traag. De vijf gebieden en tien soorten zijn er. Het log telt soorten nog niet apart, dus daar ligt de eerste uitbreiding.
 4. Samen spelen: een gezamenlijke aanval of Titans van vrienden bekijken.
 
-### Voeren, trainen en verdienen
+### Het laadstation
 
-Gekozen op 24 en 25 december 2026, nog niet gebouwd, zie [het plan](design/Core-Loop/VOEREN-TRAINEN-VERDIENEN.md). Voeren maakt groter, trainen sterker, slopen geeft dollars en onderdelen. Het nieuwe ei komt na één gewonnen aanval met een volgroeide Kaiju. De titel wordt "Grow Your Kaiju, Destroy Cities".
+Gekozen en gebouwd op 25 december 2026, nog niet gepubliceerd, zie [het plan](design/Core-Loop/VOEREN-TRAINEN-VERDIENEN.md). Aanvallen geeft elementen, daarmee laadt de Kaiju zich op, hij groeit en kan een zwaardere stad aan. Na een aanval rust hij.
 
-1. Bedragen opnieuw berekenen voor vijf gebieden, met `Simulate.luau`.
-2. Fase 1: de basis los van het voeren.
-3. Fase 2: trainen tegen de eerste mech, dollars uit slopen, lengte in plaats van XP. De mech zelf heeft een [eigen opdracht](design/Core-Loop/HATCHLING-MECH.md).
-4. Titel, icoon en beelden op Roblox samen met die versie veranderen.
+| Onderdeel | Nu | Volgende toets |
+| --- | --- | --- |
+| Laadstation | Open station in drie maten, leiding vanaf de pers, omzetter met drie flessen | Begrijpt een kind dat de Kaiju vanzelf laadt? |
+| Elementen | Volt, Lava, Slime en een mix. Elke stad geeft vooral één element | Kiezen spelers een stad om het element? |
+| Eerste gevecht | Een mech bij 100 groei, negen klappen, $100 | Willen kinderen het nog een keer? |
+| Rusten | 1:00 met één Kaiju, tot 5:00 met zes of meer | Hoeveel spelers stoppen tijdens de rust? |
+
+Daarna, in deze volgorde:
+
+1. De bevindingen uit [Jimmy-test 2](design/Jimmy-Test/JIMMY-TEST-2.md). Bovenaan: het lange stuk tussen de Turbo Press en Adult, en een teken als de rust voorbij is. De eigenaar kiest welke.
+2. Publiceren. **Alle servers moeten tegelijk herstarten,** want de save heeft een nieuwe versie. Titel, icoon en beelden op Roblox tegelijk veranderen.
+3. Vijf kinderen laten spelen, zonder uitleg. De vragen staan in het plan.
+4. Nucleair als vijfde richting.
+5. Een tweede plek in het station.
+6. Uitbreidingen voor de drie aanvallen, en een betere beloning voor Nova Prime.
 
 ## Aanvalswerelden
 
@@ -96,12 +107,12 @@ Daarna, in deze volgorde:
 | Verre stad | Skyline met één spits | Dezelfde torenvorm in de latere metropool |
 | Aanvalsgebieden in dezelfde stijl | Vijf werelden in de game | Zie [aanvalswerelden](#aanvalswerelden) |
 | Stuk tussen veld III en Evolved | Kraan bij het Loot Intake op 1.400 XP | Of deze acht minuten nog te lang voelen |
-| Eerste minuut | Spawn bij het ei, eerste hap bij het nest na 13 s, pijlen tot de eerste upgrade, gestalte van de volwassen Voltide bij het voerdek | Stille test met iemand die het spel niet kent |
-| Upgrades vóór gevecht | Turbo Press (100 RC), daarna Bulk Storage (200 RC) | Tijd tot de eerste aankoop bij echte spelers |
+| Eerste minuut | Spawn bij het ei, eerste lading na 12 s, mech na 41 s, eerste $100 na 54 s (testscript), pijlen tot de eerste upgrade | Stille test met iemand die het spel niet kent |
+| Upgrades vóór de eerste stad | Turbo Press met de $100 van de mech | Tijd tot de eerste aankoop bij echte spelers |
 | Meerdere spelers (P-M01 t/m P-M04) | Vier eilanden rond één lagune, buren en hun wachters zichtbaar, vier aanvallen tegelijk, getest met vier Studio-clients en op beeld bekeken | Klein scherm en beeldsnelheid met vier volle bases. Daarna vier echte spelers op echte toestellen |
 | Telefoon en controller | Gesimuleerde Galaxy A06, controllerbediening in code | Echte telefoon en echte controller |
 | Meetpunten | Zeventien eerste keren via AnalyticsService, twee trechters: Onboarding en Attack | Funnel na publicatie |
-| Research Laboratory (F105) | Zeven onderzoekslijnen sinds de kernlus | Zie de tabel hierboven |
+| Laboratory (F105) | Negen onderzoekslijnen | Zie de tabel hierboven |
 
 Zie [facility](design/P-D04/FACILITY.md), [vier eilanden](design/Feed-Your-Kaiju-Multiplayer/TEST-REPORT.md), [testverslag](design/P-D04/TEST-REPORT.md) en [Research Island in beweging](design/Research-Island/RESULT.md).
 
@@ -115,7 +126,7 @@ Zie [facility](design/P-D04/FACILITY.md), [vier eilanden](design/Feed-Your-Kaiju
 | F107 | Voortgang, kosten, ontbrekende materialen en nieuwe doelen | Begrip zonder uitleg |
 | F108–109 | Profiel, sessiecontrole, herstel en migratie | Productietest en uitvalproef |
 
-DEC-012 vervangt F99. Alleen biologische grondstoffen gaan de pers in. F105 Research Laboratory heeft sinds P-D04 een gebouw en sinds de kernlus een functie. De labs in Breakwater zijn sloopdoelen. Zie [testverslag](design/P-D03.1/TEST-REPORT.md) en [economie](design/P-D03.1/PROGRESSION-ECONOMY.md).
+DEC-012 verving F99: alleen biologische grondstoffen gingen de pers in. **DEC-012 is op 25 december 2026 vervallen** door het laadstation: elementen uit aanvallen laden de Kaiju. In de pers gaan nog steeds alleen planten. F105 Research Laboratory heeft sinds P-D04 een gebouw en sinds de kernlus een functie. De labs in Breakwater zijn sloopdoelen. Zie [testverslag](design/P-D03.1/TEST-REPORT.md) en [economie](design/P-D03.1/PROGRESSION-ECONOMY.md).
 
 ## P-D02.2 · Combat, Resistance & Loot (historisch)
 

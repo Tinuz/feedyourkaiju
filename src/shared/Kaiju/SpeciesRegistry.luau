@@ -14,7 +14,7 @@ local function beast(row)
     row.SupportedCategories = {1, 2, 3, 4, 5}
     row.SupportedMutations = {"None", "Golden", "Crystal", "Shadow", "Radioactive", "Magma", "Frost", "Cosmic", "Prismatic"}
     row.Models, row.AnimationSet = row.Id .. "Forms", "BeastMotion"
-    row.AbilitySet = {"Claw Rift", "Quake Slam", "Stormbreuk"}
+    row.AbilitySet = {"Claw Rift", "Quake Slam", "Storm Break"}
     row.BaseStats = {Health = 1, Attack = 1, Element = 1, Defense = 1, Speed = 1, Mass = row.Mass}
     row.Mass = nil
     return row
@@ -30,7 +30,7 @@ Species.List = {
         -- Folder in ReplicatedStorage with one model per growth stage; Stages gives name, height and growth.
         Models = "VoltideForms", Stages = F.Forms,
         AnimationSet = "VoltideMotion",
-        AbilitySet = {"Claw Rift", "Quake Slam", "Stormbreuk"},
+        AbilitySet = {"Claw Rift", "Quake Slam", "Storm Break"},
         BaseStats = {Health = 1, Attack = 1, Element = 1, Defense = 1, Speed = 1, Mass = 9000},
         -- Of the largest form at rest: 35.9 x 24.9 x 45.3 studs at scale 1. Factors on that are kept within Min and Max.
         SizeProfile = {Height = 35.9, Width = 24.88, Length = 45.27, Min = .82, Max = 1.03},
@@ -51,7 +51,7 @@ Species.List = {
             {Model = "Evolved", Label = "Evolved", Height = 28.94, Min = 1, Max = 1.15, From = F.Forms[4].From, Goal = F.Forms[4].Goal},
         },
         AnimationSet = "MantyxMotion",
-        AbilitySet = {"Claw Rift", "Quake Slam", "Stormbreuk"},
+        AbilitySet = {"Claw Rift", "Quake Slam", "Storm Break"},
         -- As strong as Voltide: which one hatches is luck, and luck must not decide a fight.
         BaseStats = {Health = 1, Attack = 1, Element = 1, Defense = 1, Speed = 1, Mass = 5200},
         SizeProfile = {Height = 28.94, Width = 24.13, Length = 37.37, Min = .82, Max = 1.03},

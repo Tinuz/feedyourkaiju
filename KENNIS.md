@@ -248,13 +248,28 @@ Het plan staat in [KAARTEN.md](design/Kaiju-Cards/KAARTEN.md). Een kaart bestaat
 
 ## Groei, kracht en geld
 
-- **Gebouwen volgen uit XP en fase,** niet uit aankopen: de `When`-regels in [FacilityConfig.luau](src/shared/FacilityConfig.luau). Elke hap roept `Facility.sync` aan. RC uit het voeren halen stopt de automatische upgrades dus niet.
-- **Het level komt alleen uit XP** (`Progression.stats`). Vechten geeft buit, geen level. Daarnaast verkoopt het lab kracht (Might en Armor).
-- **[money.py](tools/economy/money.py) rekent 600 uur spelen na** in ongeveer 12 seconden, zonder Studio. Het is een vereenvoudigde kopie van [Simulate.luau](design/Core-Loop/Simulate.luau): vergelijk varianten onderling en bevestig bedragen altijd met het origineel. Het kent alleen de eerste twee gebieden en laat de buit meelopen met het nummer van het niveau. Het spel heeft er nu vijf en rekent met `Threat.even`. `Simulate.luau` doet dat al wel.
-- Het gekozen plan om voeren, trainen en geld te scheiden staat in [VOEREN-TRAINEN-VERDIENEN.md](design/Core-Loop/VOEREN-TRAINEN-VERDIENEN.md). Nog niet gebouwd. De opdracht voor de eerste trainingsmech staat in [HATCHLING-MECH.md](design/Core-Loop/HATCHLING-MECH.md). Het geld heet daarin dollars. In het spel heet het nog RC.
-- **Rond en oranje betekent voer.** Geef iets anders dat rond is dus een andere kleur. De bokshandschoenen van de trainingsmech waren eerst oranje en leken op eten.
+De lus is aanvallen, laden, groeien. Het plan met alle afspraken staat in [VOEREN-TRAINEN-VERDIENEN.md](design/Core-Loop/VOEREN-TRAINEN-VERDIENEN.md).
+
+- **Alle groei komt uit ladingen** en uit de eerste gratis lading en de mech. [Feeding.server.luau](src/server/Feeding.server.luau) doet het laden, `Processor.luau` maakt de energie. Bedragen staan in [FeedingConfig.luau](src/shared/FeedingConfig.luau).
+- **Elementen zijn de oude buit met een nieuwe naam:** `Cell` is Volt, `Core` is Lava, `Module` is Slime. `Scrap` is Alloy en dient alleen om te bouwen. In code en saves staan de oude namen.
+- **Gewone energie telt niet mee voor de soort lading,** alleen elementen. Zonder elementen wordt het Tide.
+- **Gebouwen volgen niet meer uit groei.** De `When`-regels in [FacilityConfig.luau](src/shared/FacilityConfig.luau) kijken naar fase, aanvallen en aankopen. `Config.goal` in hetzelfde bestand bepaalt waar pijl, kaart en grote knop naartoe wijzen. Wijst niets naar de volgende stap van de lus, dan staat een speler stil, ook als alles werkt.
+- **Speel ook een verloren aanval na.** Jimmy en de bots winnen altijd, en juist na verlies met lege handen verdween het doel "Attack a city". `play.py @edges` verliest echt. `play.py` slaat de rusttijd over, anders kan het geen twee rondes achter elkaar spelen.
+- **Kracht** komt uit groei (`Progression.stats`) en uit het lab (Might en Armor). Vechten geeft buit, geen groei.
+- **[Simulate.luau](design/Core-Loop/Simulate.luau) speelt 300 uur na** met de echte bedragen, in ongeveer 15 seconden: eerste keren, wachten, wat er blijft liggen. [money.py](tools/economy/money.py) en de schetsen in [tools/loop-sketch](tools/loop-sketch) horen bij het vorige plan.
+- **De save heeft versie 5.** Een oude server weigert die. Publiceren kan dus alleen met herstart van alle servers.
 - **Ruimte in de Habitat:** 74 studs van west naar oost. De nieuwe Voltide op zijn grootst en in vechthouding is 13 (Hatchling), 41 (Adult) en 56 (Evolved) lang. Een Evolved past daar naast een mech, maar kan niet omdraaien.
-- **Schermschetsen** maak je zonder Studio: `scenes.py` in [tools/loop-sketch](tools/loop-sketch) rendert een scène in ongeveer 15 seconden, `screens.py` legt knoppen en balken eroverheen. Groene briefjes verdwijnen voor palmbladeren: zet ze tegen de lucht.
+
+### Het laadstation
+
+- **De modellen** maakt [build_station.py](tools/facility-art/build_station.py) in Blender uit de kits, de mech uit niets. `preview_station.py` rendert ze. `compose_island.py` schrijft de botsvormen naar `Shapes.json`. [install_kit.luau](tools/facility-art/install_kit.luau) zet het geüploade bestand klaar: `ServerStorage.FacilityStation` en `ReplicatedStorage.FacilityStation.Mech`.
+- **De Kaiju staat bij elke maat recht voor de laadplek** (`CenterX` in FeedingConfig), tussen de twee palen. Stond hij opzij, dan stak de noordelijke paal door de snuit van een Evolved. Alle tien soorten passen er op hun kleinst en op hun grootst.
+- **De camera kijkt recht over de speler.** Van opzij staan een paal en de omzetter in beeld. Alleen bij een kleine Hatchling stapt hij opzij, anders zit die achter de rug van de speler.
+- **Zet iets nieuws nooit op de lijn van de camera naar de Kaiju.** De mech stond eerst aan de kant van de leiding en was vanaf de laadplek niet te zien.
+- **`s.stock` bevat echte onderdelen,** geen tekst. Zet er in een test niets zelf in, maar roep `Processor.serve(s)` aan. Een fout in de laadlus stopt het laden voor de hele speeltest.
+- **Portret in een `ViewportFrame`:** onze modellen kijken naar +Z, dus de camera hoort daar te staan. Een donkere huid heeft een lichtere achtergrond nodig.
+- **Houd de weg van de Attack Gate en het veld naar de laadplek helemaal vrij.** Dat is de drukste route van de lus. De leidingpaal en een hekje stonden er eerst in: een speler met een straal van 1,4 liep 134 studs om, en na het verplaatsen botste het testscript er nog tegenaan. Nu staat de paal bij de pers en is het 69 studs. De scène `paths` in `multi.py` meet elf routes in alle vier de fasen en valt om als een open plek onbereikbaar is.
+- **Het station laadt vanzelf zodra er energie in het rek ligt,** ook als de speler er niet bij staat. Een testsave met twintig ladingen is dus zestien seconden na de start leeg. Fotografeer het laden meteen, of je ziet "The station is empty".
 
 ## Studio
 
@@ -284,6 +299,11 @@ nohup /Applications/RobloxStudio.app/Contents/MacOS/RobloxStudio -task EditPlace
 - Een kopie van een model om te fotograferen zet je tijdens een speeltest neer. Dan is hij weg na `play stop`. `compare` kijkt alleen naar scripts en ziet een achtergebleven model niet.
 - Een mesh uit een bestand tonen zonder upload (`EditableMesh`) kan alleen in Edit, om te bekijken. In Play staat het uit in de beveiligingsinstellingen van het spel. Alleen de eigenaar kan dat veranderen.
 - Draait `rojo serve` en is het venster verbonden, dan staan wijzigingen in `src` meteen in de place. Controleer met `compare`. Een lopende speeltest krijgt ze pas na opnieuw starten.
+- **Schermafdrukken laten geen zwevende tekens zien die altijd bovenop staan** (`BillboardGui` met `AlwaysOnTop`). De meter van de mech en de naambordjes ontbreken dan op je plaatje, terwijl de speler ze ziet. Zet `AlwaysOnTop` in de speeltest even uit om ze te controleren.
+- **De gameplaycamera beslist.** Wil je in een speeltest een ander standpunt proberen, zet je eigen stand dan met `BindToRenderStep` ná de camera (`Camera.Value + 6`). `Scriptable` wordt teruggezet.
+- **Telefoon nabootsen:** `StudioDeviceSimulatorService:SetDeviceAsync("samsung_galaxy_a06")` in Edit, vóór de speeltest. `"default"` zet het uit. De toestellen staan in `GetDeviceListAsync()`.
+- **Jimmy laten spelen:** [Legs.luau](design/Jimmy-Test/tests/Legs.luau) speelt als een kind en [Recorder.luau](design/Jimmy-Test/tests/Recorder.luau) schrijft mee. De recorder telt alleen pijlen die in beeld zijn. Springt `Arrows` elke seconde van `shown` naar `none`, dan ligt het doel achter de camera en knippert er niets.
+- **`play start` doet niets als er al een speeltest loopt.** Je kijkt dan naar de oude, met een andere testsave. Stop dus altijd eerst.
 - `sync` slaat `.json`-modules over. Voor nieuwe animaties: `sync --json Motion/Mantyx`.
 
 **Modellen uploaden en installeren.** Zo ging het bij Mantyx:
@@ -295,7 +315,7 @@ nohup /Applications/RobloxStudio.app/Contents/MacOS/RobloxStudio -task EditPlace
     "files": [{"name": "fileContent", "path": "/volledig/pad/Naam.glb", "contentType": "model/gltf-binary"}]}
    ```
 2. Vraag het nummer op met `GET /assets/v1/operations/<id>` en scope `asset:read`.
-3. Haal het binnen met `game:GetObjects("rbxassetid://<nummer>")`. Kijk of er geen scripts in zitten.
+3. Haal het binnen met `game:GetObjects("rbxassetid://<nummer>")`. Geeft Roblox een HTTP 500, probeer dan `InsertService:LoadAsset(<nummer>)`. Kijk of er geen scripts in zitten.
 4. Zet het klaar als `ServerStorage.SpeciesImport`, met het manifest als `StringValue`, en draai [install.luau](tools/kaiju-species/install.luau). Die vergelijkt elke mesh met het manifest.
 5. Bewaar met `studio.py save`. Dat maakt een versie en publiceert niets. Bekijk de versies met `GET /assets/v1/assets/87330118156307/versions?maxPageSize=5`.
 
@@ -309,13 +329,17 @@ nohup /Applications/RobloxStudio.app/Contents/MacOS/RobloxStudio -task EditPlace
   - Kansen in een gewoon ei: Voltide 100, elke andere soort 60. Dat is 15,6% voor Voltide en 9,4% voor elk van de negen andere. Een soort zonder modellen in `ReplicatedStorage` komt niet uit een ei.
 - **Modellen koppelen in een andere place:** `couple.py` verplaatst de mappen uit `ServerStorage.KaijuNew` naar `ReplicatedStorage` en bewaart de oude Voltide. `install.py` doet hetzelfde vanaf de uploads, maar heeft `assets/upload/kaiju/assets.json` nodig, en die staat niet in Git.
 - **Aanvallen aanpassen:** wijzig `tools/kaiju-species/strikes.py` en draai `game_build.py -- <Archetype>` in Blender. Met een `.jpg` erachter maakt het alleen een plaatje van alle aanvallen.
-- **`films.py`** speelt de films van een soort af in een speeltest en maakt er plaatjes van.
+- **`films.py`** speelt de films van een soort af in een speeltest en maakt er plaatjes van. De look is stam én afwerking (`Tide/Wild`). Lanthorn is de breedste en laagste soort, Razorok de smalste. Controleer een andere camera in elk geval met die twee.
+- **De basis groeit tijdens een film.** De server vervangt dan een gebouw door een groter gebouw. De filmcamera zoekt daarom opnieuw wat in de weg staat zodra er iets bijkomt (`Reveal/Camera.luau`). Machines verdwijnen als één geheel, anders blijven er losse stukken hangen. Film na elk nieuw hoog bouwwerk de Evolved-film opnieuw.
+- **Verbergt een film een deel van de basis, dan moet de aankleding mee.** Bladeren en stenen van het eiland zet `Island/Dress.luau` er op elk scherm los overheen. `Now.veil` koppelt die twee. Zonder dat stond er een halve palm voor de lens.
+- **Een voetsteen van een brede rotswand draait mee met die wand** (`crag` in `Island/Dress.luau`). De eilanden liggen 45 graden gedraaid. Een steen van 44 studs die vrij draaide, stak door de rechterdeur van de Attack Gate, en alleen bij sommige worpen van het toeval. Kijk bij zulke aankleding dus op alle vier de eilanden, en vaker dan één keer.
+- **De eigen speler hoort naast de Kaiju in beeld, niet ervoor.** `Camera.beside` in `Reveal/Camera.luau` rekent uit hoeveel de camera opzij moet.
 - **Studio onthoudt in Edit wat een module de eerste keer gaf.** Wil je een gewijzigde module lezen, kloon hem dan naast het origineel en `require` de kloon.
 
 ## Testen
 
 - **Voortgang van spelers blijft buiten schot.** Een speeltest in Studio gebruikt een eigen opslag (`FYK_Studio_v3`). Voor een lege testsave zet je vóór de start op `workspace` het attribuut `ProgressTest` met een naam. Haal het weg vóór je bewaart.
-- **Typecontrole:** `sh tools/studio/typecheck.sh` toont alleen meldingen die nieuw zijn sinds de laatste commit. De bestaande code geeft er al 162. Een verkeerd type ziet hij alleen in bestanden met `--!strict`, en dat zijn er drie. In de rest vindt hij wel schrijffouten en onbekende namen. Lange typebeschrijvingen laat het script weg, want die zijn elke keer anders genummerd. Zo'n melding telt daardoor alleen als er een bij komt.
+- **Typecontrole:** `sh tools/studio/typecheck.sh` toont alleen meldingen die nieuw zijn sinds de laatste commit. Op Windows wijs je de hulpbestanden zelf aan met `LUAU_LSP` en `LUAU_TYPES`. De bestaande code geeft er al 162. Een verkeerd type ziet hij alleen in bestanden met `--!strict`, en dat zijn er drie. In de rest vindt hij wel schrijffouten en onbekende namen. Lange typebeschrijvingen laat het script weg, want die zijn elke keer anders genummerd. Zo'n melding telt daardoor alleen als er een bij komt.
 - **Bestaande controles:** start een speeltest en draai `studio.py checks`. Dat doet DNA, kernlus, basis en eerste minuten. In Edit geven ze soms de uitslag van oude code. 
 - **Het spel zelf laten spelen.** Zet eerst `ProgressTest`, en start dan een speeltest:
   ```sh
@@ -327,7 +351,7 @@ nohup /Applications/RobloxStudio.app/Contents/MacOS/RobloxStudio -task EditPlace
   python3 tools/studio/multi.py mixed                                # vier spelers tegelijk, zonder lopende speeltest
   python3 tools/studio/studio.py lua design/Core-Loop/Simulate.luau  # 600 uur op papier
   ```
-- **Vier spelers:** `multi.py` opent vijf extra vensters (server en vier spelers) en sluit ze weer. De spelers beginnen met de saves uit `_Saves.luau`. Elke regel van de scène staat ook in het logboek van de testserver, met `[Scene]` ervoor: zo zie je waar hij blijft hangen. Studio kapt een opdracht af na 300 seconden, tenzij je `timeout` meegeeft (hoogstens 900). De test loopt dan door en blokkeert de volgende.
+- **Vier spelers:** `multi.py` opent vijf extra vensters (server en vier spelers) en sluit ze weer. De spelers beginnen met de saves uit `_Saves.luau`. Elke regel van de scène staat ook in het logboek van de testserver, met `[Scene]` ervoor: zo zie je waar hij blijft hangen. Studio kapt een opdracht af na 300 seconden, tenzij je `timeout` meegeeft (hoogstens 900). De test loopt dan door en blokkeert de volgende. **Wacht twaalf seconden tussen twee scènes.** Start je meteen de volgende, dan geeft die `nil` en blijven zijn vijf vensters open staan. De scène daarna krijgt haar spelers dan niet. Sluit zulke vensters ("Server" en "Place1") voordat je iets concludeert.
 - **Een `LocalScript` in `ReplicatedStorage` draait niet.** Gebruik daar een `Script` met `RunContext` op Client, net als Rojo hier doet. De server wacht anders eindeloos op antwoord van zo'n speler.
 - **Wat een `studio.py game`-opdracht start, stopt als de opdracht eindigt**, ook `task.spawn`. Laat je de basis groeien, wacht dan in de opdracht tot de bouwrij leeg is.
 - **Elke Kaiju hoort bij één speler.** Kopieer je in een test de save van een ander, dan weigert de server die Kaiju, en dat is goed. Pas ook de eigenaar aan.

@@ -54,7 +54,7 @@ local ok,answer=xpcall(function()
         local who={xp=row.xp,might=row.might,armor=row.armor,salvage=0,strain=row.strain,dna=Raids.dna(row.category or 1,row.species)}
         local text
         for _,name in SKILLS do
-            local wins,seconds,dead,kills,level,bag,left=0,{},0,0,0,{},0
+            local wins,seconds,dead,kills,level,bag,left,cash=0,{},0,0,0,{},0,0
             local score
             for i=1,FIGHTS do
                 math.randomseed(i*77+row.threat)
@@ -66,10 +66,12 @@ local ok,answer=xpcall(function()
                 table.insert(seconds,time)
                 dead+=result.dead kills+=result.kills level+=result.level
                 for k,n in result.base do bag[k]=(bag[k] or 0)+n end
+                cash+=result.cash+result.extraCash
             end
             table.sort(seconds)
             local loot={}
             for _,k in {"Scrap","Cell","Module","Core"} do table.insert(loot,("%s %.1f"):format(k,(bag[k] or 0)/FIGHTS)) end
+            table.insert(loot,"$"..cash//FIGHTS)
             text=("%-10s threat %d  %s xp %d might %d armor %d power %d  %-8s won %3d%%  %3.0f s (%.0f-%.0f)  ruins %.1f  kills %.1f  level %.1f  %s%s"):format(row.zone,row.threat,row.species or "Voltide",row.xp,row.might,row.armor,score,name,
                 wins/FIGHTS*100,seconds[#seconds//2+1] or 0,seconds[1] or 0,seconds[#seconds] or 0,dead/FIGHTS,kills/FIGHTS,level/FIGHTS,table.concat(loot," "),left>0 and "  NO END "..left or "")
             table.insert(out,text)

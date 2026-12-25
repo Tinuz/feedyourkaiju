@@ -20,6 +20,8 @@ Dynasty.fighter = function(s, pick)
     f.HP, f.Resist, f.Level, f.Score, f.Access, f.Next = p:GetAttribute("FxHP") or 4000, .1, 1, 0, 1, 1
     return f, "Tide/Wild", tonumber(form), "Current", species
 end
+-- Rounds follow each other at once: nobody rests here.
+function Dynasty.rested() return true end
 local met = {}
 Defense.escalate = function(s, t)
     local list = p:GetAttribute("FxFoes")

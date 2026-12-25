@@ -14,7 +14,7 @@ local function check(name, fn)
     table.insert(report, (ok and "PASS  " or "FAIL  ") .. name .. (message and "  |  " .. tostring(message) or ""))
 end
 local function world(state)
-    return Config.facts(function(k) return state[k] end, state.chip)
+    return Config.facts(function(k) return state[k] end)
 end
 
 check("save format: migration, optional marks, unknown version refused", function()
@@ -27,7 +27,7 @@ check("save format: migration, optional marks, unknown version refused", functio
     assert(again.marks.FirstHatch == 4.5 and again.marks.Broken == nil and again.playtime == 12.5 and again.version == Profile.Version)
     assert(not pcall(Profile.normalize, {version = Profile.Version + 1, xp = 0}) and not pcall(Profile.normalize, {version = Profile.Version, xp = 0}) and not pcall(Profile.normalize, {version = 3, xp = 0}))
 end)
-check("save: retry, lease, crash-safe bite and job, marks survive a rejoin", function()
+check("save: retry, lease, crash-safe charge and job, marks survive a rejoin", function()
     local memory = {}
     function memory:UpdateAsync(_, fn)
         if self.fail then self.fail = false error("injected save fault") end
@@ -40,11 +40,11 @@ check("save: retry, lease, crash-safe bite and job, marks survive a rejoin", fun
     assert(not Profile.open(fake, memory), "second session must be locked out")
     s.xp, s.stage, s.storage, s.balance = 200, 2, true, 30
     s.marks, s.playtime, s.joined = {FirstHatch = 3}, 40, os.clock()
-    s.bite, s.job = "Raw", {input = "Organic"}
+    s.flow, s.job = "Raw", {input = "Organic"}
     memory.fail = true
     assert(Profile.save(s, true))
     local back = assert(Profile.open(fake, memory))
-    assert(back.xp == 200 and back.storage and back.balance == 30 and back.bag[1] == "Raw" and back.data.input[1] == "Organic")
+    assert(back.xp == 200 and back.storage and back.balance == 30 and back.data.stock[1] == "Raw" and back.data.input[1] == "Organic")
     assert(back.data.marks.FirstHatch == 3 and back.data.playtime >= 40)
     local stale = table.clone(s)
     stale.closed, stale.xp = false, 8888
@@ -64,57 +64,51 @@ check("save: leaving while loading gives the save back untouched", function()
     while next(Profile.active) and Profile.active[s.player] and os.clock() < limit do task.wait() end
     local d = memory.value
     assert(d.owner == nil and d.expires == 0, "the lease must be free")
-    assert(d.xp == 700 and d.credits == 40 and d.cargo.Scrap == 3 and #d.stock == 2 and #d.input == 1 and #d.bag == 1, "nothing may get lost")
+    assert(d.xp == 700 and d.credits == 40 and d.cargo.Scrap == 3 and #d.stock == 3 and #d.input == 1, "nothing may get lost")
     -- An unreadable save is refused and stays as it was.
-    memory.value = {version = 4, xp = 5}
-    assert(not pcall(Profile.normalize, memory.value) and memory.value.version == 4 and memory.value.xp == 5)
+    memory.value = {version = 5, xp = 5}
+    assert(not pcall(Profile.normalize, memory.value) and memory.value.version == 5 and memory.value.xp == 5)
 end)
-check("resources stay separated", function()
-    for _, k in F.Cargo do for t = 1, 3 do assert(not F.recipe(k, t)) end end
-    for t, r in F.Fields do assert(F.recipe(r.Name, t) and not F.recipe(r.Name, t - 1)) end
+check("resources stay separated: the press takes plants, building takes dollars and alloy", function()
+    for _, k in F.Cargo do assert(not F.Recipes[k]) end
     for _, which in {"Speed", "Storage"} do
         for k in P.offer(which, 1, 1, false, false).Cost do assert(k == "Credits") end
     end
     for tier = 1, 2 do
-        for _, which in {"Field", "Processor"} do for k in P.offer(which, tier, tier, true, true).Cost do assert(table.find(F.Cargo, k)) end end
+        for _, which in {"Field", "Processor"} do for k in P.offer(which, tier, tier, true, true).Cost do assert(k == "Credits" or k == "Scrap") end end
     end
 end)
 check("the next goal is always something the player can work on", function()
     local none = function() return 0 end
     local function goal(state, have) return Config.goal(world(state), have or none) end
-    assert(goal({Stage = 2, XP = 20}).Name == "Bigger Habitat")
-    assert(goal({Stage = 2, XP = 150}, function(k) return k == "Credits" and 75 or 0 end).Which == "Speed", "the Turbo Press comes first")
-    local first = goal({Stage = 3, XP = 990, FieldTier = 1, Tier = 1, Speed = true, Storage = true})
-    assert(first.Which == "Processor", "an Adult works towards the Workshop first")
-    assert(goal({Stage = 3, XP = 990, FieldTier = 1, Tier = 2, Speed = true, Storage = true}, function(k) return k == "Scrap" and 1 or 0 end).Which == "Field")
-    -- Between the last field tier and Evolved the crane is the visible step in between.
-    local late = {Stage = 3, XP = Config.IntakeXP - 1, FieldTier = 3, Tier = 2, Speed = true, Storage = true}
-    assert(goal(late).Name == "Automated Intake" and Config.tier("Intake", world(late)) == 1)
-    late.XP = Config.IntakeXP
-    assert(goal(late).Name == "Evolved Kaiju" and Config.tier("Intake", world(late)) == 2)
-    -- Since the core loop there is always a next one, also when the whole base stands.
-    assert(goal({Stage = 4, XP = 3000, FieldTier = 3, Tier = 3, Speed = true, Storage = true}).Name == "Raise a Titan")
-end)
-check("a field ahead of the processor never fills the hands with useless plants", function()
-    local Field = require(game.ServerScriptService.FeedYourKaijuServer.Field)
-    for field = 1, #F.Fields do
-        for tier = 1, #F.Machines do
-            local spec = F.Fields[field]
-            local s = {field = field, tier = tier, materials = {}, crops = {}, first = spec.Unlock}
-            local grown = {}
-            for turn = 1, 600 do
-                local slot = (turn - 1) % spec.Count + 1
-                local old = s.crops[slot]
-                if old and not F.recipe(old.Name, tier) then table.insert(s.materials, old.Name) end
-                s.crops[slot] = nil
-                s.crops[slot] = {Name = Field.pick(s, slot, spec)}
-                s.first = nil
-                grown[s.crops[slot].Name] = (grown[s.crops[slot].Name] or 0) + 1
-                assert(#s.materials <= F.WaitingPlants, ("field %d processor %d"):format(field, tier))
-            end
-            if tier >= field then assert((grown[spec.Name] or 0) > 600 / 2, "matching tiers keep their own mix") end
-        end
-    end
+    assert(goal({Stage = 2, XP = 20}).Name == "Adult Kaiju")
+    assert(goal({Stage = 2, XP = 150}, function(k) return k == "Credits" and 100 or 0 end).Which == "Speed", "the Turbo Press comes first")
+    assert(goal({Stage = 2, XP = F.limit(2)}).Name == "Grow up!" and goal({Stage = 3, XP = F.limit(3), Raids = 3}).Name == "Evolve!")
+    -- An Adult that never fought has one goal, and the Workshop comes after it.
+    local base = {Stage = 3, XP = 990, FieldTier = 1, Tier = 1, Speed = true, Storage = true, Raids = 0}
+    assert(goal(base).Name == "Attack a city" and goal(base).Pad == "Deploy")
+    base.Raids, base.Element = 1, "Core"
+    assert(goal(base, function(k) return k == "Credits" and 240 or k == "Scrap" and 2 or k == "Core" and 5 or 0 end).Which == "Field")
+    base.FieldTier = 2
+    assert(goal(base, function(k) return k == "Credits" and 240 or k == "Scrap" and 3 or k == "Core" and 5 or 0 end).Which == "Processor")
+    -- What a city gave goes to the station first, then the base, and back to the city when it has run out.
+    local lava = function(k) return k == "Core" and 12 or k == "Credits" and 500 or k == "Scrap" and 10 or 0 end
+    local won = {Stage = 3, XP = 600, Raids = 1}
+    assert(goal(won, lava).Name == "Charge with Lava" and goal(won, lava).Pad == "Charge" and goal(won, lava).Element == "Core")
+    won.Element = "Core"
+    assert(goal(won, lava).Ready and goal(won, lava).Which, "something can be bought")
+    assert(goal(won, function(k) return k == "Core" and 1 or 0 end).Name ~= "Get more Lava")
+    assert(goal(won).Name == "Get more Lava" and goal(won).Pad == "Deploy" and goal(won).Ready)
+    won.Element = "Mix"
+    assert(goal(won, function(k) return k == "Core" and 9 or 0 end).Name == "Get more elements")
+    assert(goal({Stage = 2, XP = 60, Raids = 4, Generation = 2, Peak = 3200}, lava).Name == "Choose its element")
+    -- There is always a next one, also when the whole base stands.
+    local done = {Stage = 4, XP = 3000, FieldTier = 3, Tier = 3, Speed = true, Storage = true, Raids = 9, Hunt = 0, Element = "Core"}
+    assert(goal(done, function(k) return k == "Core" and 5 or 0 end).Name == "Titan")
+    done.XP = F.limit(4)
+    assert(goal(done).Name == "Win an attack" and goal(done).Pad == "Deploy")
+    done.Hunt = 1
+    assert(goal(done).Name == "Start the next egg" and goal(done).Pad == "Hatch")
 end)
 check("module tiers never go down while a player progresses", function()
     local last = {}
@@ -126,13 +120,13 @@ check("module tiers never go down while a player progresses", function()
             last[def.Id] = tier
         end
     end
-    local state = {Stage = 1, XP = 0, FieldTier = 1, Tier = 1, Speed = false, Storage = false}
+    local state = {Stage = 1, XP = 0, FieldTier = 1, Tier = 1, Speed = false, Storage = false, Raids = 0}
     step(state)
-    for xp = 10, 5000, 10 do
+    for xp = 10, 3200, 10 do
         state.XP, state.Stage = xp, F.stage(xp)
-        if xp == 200 then state.Storage = true elseif xp == 420 then state.Speed = true
-        elseif xp == 620 then state.Tier = 2 elseif xp == 640 then state.FieldTier = 2
-        elseif xp == 2500 then state.chip = true elseif xp == 2700 then state.Tier = 3 elseif xp == 2800 then state.FieldTier = 3 end
+        if xp == 200 then state.Speed = true elseif xp == 420 then state.Storage = true
+        elseif xp == 600 then state.Raids = 1 elseif xp == 620 then state.Tier = 2 elseif xp == 640 then state.FieldTier = 2
+        elseif xp == 1500 then state.Raids = 6 elseif xp == 2700 then state.Tier = 3 elseif xp == 2800 then state.FieldTier = 3 end
         step(state)
     end
     for _, def in Config.Modules do assert(last[def.Id] == #def.Tiers, def.Id .. " never reaches its last tier") end
@@ -145,6 +139,7 @@ check("a new player sees no combat, workshop or research", function()
     assert(Config.goal(facts, function() return 0 end) == nil)
     local adult = world({Stage = 3, XP = 480, FieldTier = 1, Tier = 1})
     assert(Config.tier("Gate", adult) == 1, "the first attack may not need loot")
+    for _, id in {"Intake", "Workshop", "Lab"} do assert(Config.tier(id, adult) == 0, id .. " comes with the first attack") end
 end)
 
 -- Geometry: every tier is built once in an isolated WorldModel.
@@ -181,29 +176,28 @@ check("all pads stay free to stand on, at every tier of every module", function(
         end
     end
 end)
-check("no solid part inside the Kaiju at its feeding spot", function()
+check("no solid part inside the Kaiju at the charging station", function()
     -- Body boxes measured from the rigs, per unit of height, in the feeding frame.
-    local cases = {{2, 0, 1}, {2, 100, 2}, {2, 470, 2}, {3, 480, 3}, {3, 1690, 3}, {4, 1700, 4}, {4, 3200, 4}}
+    local cases = {{2, 0}, {2, 100}, {2, 479}, {3, 480}, {3, 1699}, {4, 1700}, {4, 3200}}
     for _, case in cases do
-        local stage, xp, habitat = table.unpack(case)
+        local stage, xp = table.unpack(case)
         local form = F.Forms[stage]
         local _, scale = F.growth(stage, xp)
         local h = form.Height * scale
         local wide, front, back = h * .34, h * (stage == 2 and .4 or .36), h * .6
-        local base = Layout.FeedFrame * CFrame.new(F.centerX(h), h * .5 + 1, -3.15 - h * .42 + (front - back) / 2)
-        for _, id in {"Habitat", "Hatchery"} do
-            local tier = id == "Habitat" and habitat or math.max(1, stage - 1)
+        local base = Layout.FeedFrame * CFrame.new(F.CenterX, h * .5 + 1, -3.15 - h * .42 + (front - back) / 2)
+        for _, id in {"Habitat", "Hatchery", "Station"} do
+            local tier = math.max(1, stage - 1)
             local hit = solids(templates[id][tier], base, v(wide * 2, h * .9, front + back))
             assert(#hit == 0, ("%s T%d, stage %d, %d XP: %s"):format(id, tier, stage, xp, table.concat(hit, ",")))
         end
     end
 end)
-check("feeding loop stays compact", function()
+check("the loop at home stays compact", function()
     local pads = Layout.Pads
-    local field = (Layout.Crops[2] - pads.Supply).Magnitude
-    local out = (pads.Collect - pads.Feed).Magnitude
-    assert(field < 24 and out < 12)
-    return ("plants to input %.0f, output to deck %.0f studs"):format(field, out)
+    local field, station = (Layout.Crops[2] - pads.Supply).Magnitude, (pads.Supply - pads.Charge).Magnitude
+    assert(field < 24 and station < 40)
+    return ("plants to press %.0f, press to station %.0f studs"):format(field, station)
 end)
 check("four islands, turned towards the lagoon and clear of each other", function()
     assert(Layout.Slots == 4 and Layout.slot(0) == nil and Layout.slot(5) == nil)
@@ -257,7 +251,7 @@ check("combat: shields, one receipt per raid, relay armor, no loot in the proces
     local Z, D, L, A = require(shared.Zones), require(src.Destruction), require(src.RaidLoot), require(src.Defense)
     local arena = require(shared.AttackWorlds.Arena).of("Town")
     local s = {zone = Z.ById.Town, key = "Town", arena = arena, threat = 1, rules = require(shared.Threat).rules(1), twist = {}, sites = {}, pos = arena.Start, dead = 0, level = 5,
-        profile = {data = {}, cargo = {Scrap = 0, Cell = 0, Core = 0, Module = 0}, known = {}, research = {Salvage = 0}, threat = {Village = 1, Town = 1}, hunt = 0}, ticket = "session_1", bag = {Scrap = 2, Module = 1}, player = Instance.new("Folder")}
+        profile = {data = {}, cargo = {Scrap = 0, Cell = 0, Core = 0, Module = 0}, known = {}, balance = 0, raids = 1, research = {Salvage = 0}, threat = {Village = 1, Town = 1}, hunt = 0}, cash = 40, ticket = "session_1", bag = {Scrap = 2, Module = 1}, player = Instance.new("Folder")}
     D.populate(s)
     -- A building behind a shield takes nothing until its grid is down.
     local hall
@@ -269,7 +263,7 @@ check("combat: shields, one receipt per raid, relay armor, no loot in the proces
     s.settled = false
     assert(not L.settle(s, "Extracted") and s.profile.cargo.Module == 1)
     s.ticket = "session_2"
-    assert(L.settle(s, "Extracted").total.Scrap == 4 and not L.settle(s, "Extracted"))
+    assert(L.settle(s, "Extracted").total.Scrap >= 2 and not L.settle(s, "Extracted") and s.profile.balance == 80, s.profile.balance)
     s.player:Destroy()
     s.units, s.serial, s.pos, s.yaw, s.form = {}, 0, arena.Start, arena.Yaw, P.stats(2400, 4)
     local ahead = require(shared.RampageConfig).forward(s.yaw)
@@ -287,11 +281,10 @@ check("combat: shields, one receipt per raid, relay armor, no loot in the proces
     A.strike(s, 1, ahead)
     assert(not s.units[1].guarded and 116 - s.units[1].hp > 2 * reduced)
     local place = {set = function() end, get = function() end, origin = CFrame.identity, bufferFolder = Instance.new("Folder"), modules = {}}
-    local fake = {place = place, materials = table.clone(F.Cargo), tier = 3, field = 1, input = {}, spec = F.machine(3)}
+    local fake = {place = place, materials = {"Organic", "Organic"}, tier = 3, field = 1, input = {}, stock = {}, spec = F.machine(3)}
     local Processor = require(src.Processor)
-    assert(Processor.deposit(fake, true) == 0 and #fake.input == 0)
-    fake.materials, fake.tier = {"Thermal", "Mutated", "Organic"}, 1
-    assert(Processor.deposit(fake, true) == 1 and fake.input[1].Name == "Organic")
+    for _, k in F.Cargo do assert(not Processor.receive(fake, k)) end
+    assert(#fake.input == 0 and Processor.deposit(fake, true) == 2 and fake.input[1].Name == "Organic" and #fake.materials == 0)
 end)
 local function total(tiers)
     local n = 0
@@ -299,9 +292,9 @@ local function total(tiers)
     return n
 end
 table.insert(report, ("INFO  parts: outpost %d, operations %d, complete %d"):format(
-    total({Grounds = 1, Habitat = 1, Hatchery = 1, Field = 1, Processor = 1, Deck = 1}),
-    total({Grounds = 2, Habitat = 3, Hatchery = 2, Field = 1, Processor = 1, Deck = 2, Storage = 1, Turbo = 1, Gate = 1, Intake = 1, Workshop = 1}),
-    total({Grounds = 3, Habitat = 4, Hatchery = 3, Field = 3, Processor = 3, Deck = 2, Storage = 1, Turbo = 1, Gate = 2, Intake = 2, Workshop = 3, Lab = 2})))
+    total({Grounds = 1, Habitat = 1, Hatchery = 1, Field = 1, Processor = 1, Station = 1}),
+    total({Grounds = 2, Habitat = 2, Hatchery = 2, Field = 1, Processor = 1, Station = 2, Storage = 1, Turbo = 1, Gate = 1, Intake = 1, Workshop = 1}),
+    total({Grounds = 3, Habitat = 3, Hatchery = 3, Field = 3, Processor = 3, Station = 3, Storage = 1, Turbo = 1, Gate = 2, Intake = 2, Workshop = 3, Lab = 2})))
 for _, tiers in templates do for _, model in tiers do model:Destroy() end end
 room:Destroy()
 table.insert(report, failures == 0 and "ALL PASS" or failures .. " FAILED")

@@ -1,8 +1,17 @@
 # Opdracht: de trainingsmech voor de Hatchling
 
-**Maak één kleine, vriendelijke boksrobot waar een jonge Kaiju tegen oefent, met skelet en zes animaties.** Dit is de eerste van drie trainingsmechs. De andere twee, voor de Adult en de Evolved, volgen alleen als kinderen dit duel leuk vinden.
+**Maak één kleine, vriendelijke boksrobot waar een jonge Kaiju tegen oefent, met skelet en zes animaties.**
 
-Status op 24 december 2026: nog niet begonnen. Waarom deze mech er komt, staat in het [plan voor de core loop](VOEREN-TRAINEN-VERDIENEN.md#trainen-tegen-een-mech).
+> **Status op 25 december 2026: er staat een eerste versie in het spel.** Hij is eigen werk en volgt het ontwerp hieronder, maar is eenvoudiger dan de opdracht. Deze opdracht blijft geldig voor een mooiere versie. Alleen de Hatchling vecht nog tegen een mech. De mechs voor Adult en Evolved zijn vervallen, zie [het plan](VOEREN-TRAINEN-VERDIENEN.md#het-eerste-gevecht-de-mech).
+
+| | Deze opdracht | Versie in het spel |
+| --- | --- | --- |
+| **Opkomst** | Uit een luik in de vloer | Valt uit de lucht en landt met een klap. Dat kan zonder gat in de Habitat |
+| **Duur** | 30 seconden | Negen keer drukken, ongeveer 13 seconden |
+| **Beweging** | Skelet en zes animaties | Zes losse delen die een script beweegt |
+| **Losse platen** | Zes die aan zijn lijf zitten | Er vliegen gele plaatjes weg bij een klap, maar zijn lijf zelf blijft heel |
+| **Meshes en driehoeken** | Hoogstens 24 en 6.000 | 6 en 2.136 |
+| **Bestanden** | Eigen map `design/Trainingsmech` | [build_station.py](../../tools/facility-art/build_station.py) maakt hem |
 
 **Vast** betekent: niet afwijken zonder overleg. **Voorstel** betekent: weet je iets beters, doe dat en schrijf op waarom.
 

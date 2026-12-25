@@ -5,11 +5,12 @@ local studio = game:GetService("RunService"):IsStudio()
 local Milestones = {}
 -- Roblox counts every earlier step of a funnel as done once a later one arrives. A funnel therefore only
 -- holds steps nobody can skip. Upgrades, victories and research come in any order and are only sent as a
--- Milestone event. After the first release: append only, the step number is part of the report.
+-- Milestone event, and so are FirstFight, FirstElement, FirstConvert and FirstRest from the charging station.
+-- After the first release: append only, the step number is part of the report.
 Milestones.Funnels = {
     Onboarding = {
         "PlayerReady", "FirstEggInteraction", "FirstHatch", "FirstFeeding", "FirstResource", "FirstProcessorInput",
-        "FirstFood", "FirstAdult", "FirstEvolved", "FirstTitan", "SecondHatch",
+        "FirstFood", "FirstFight", "FirstAdult", "FirstEvolved", "FirstTitan", "SecondHatch",
     },
     Attack = {"FirstDeployment", "FirstLoot", "FirstCombatExpansion"},
 }
@@ -32,18 +33,21 @@ function Milestones.start(s, data)
     local function past(name, done)
         if done and s.marks[name] == nil then s.marks[name] = 0 end
     end
+    -- Until the charging station the first growth came from a bite, and the names of the steps are older than it.
     local bitten = s.xp > 0
     past("PlayerReady", bitten or s.stage > 1)
     past("FirstEggInteraction", s.stage > 1)
     past("FirstHatch", s.stage > 1)
-    -- The first bite comes out of the egg. Whoever left right after it still has to pick a first plant.
+    -- The first charge is free. Whoever left right after it still has to pick a first plant.
     local before = bitten and s.marks.FirstFeeding == nil
     for _, name in {"FirstFeeding", "FirstResource", "FirstProcessorInput", "FirstFood"} do past(name, before) end
     past("FirstFacilityUpgrade", s.speed or s.storage or s.field > 1 or s.tier > 1)
+    past("FirstFight", s.fought or s.stage >= 3)
     past("FirstAdult", s.stage >= 3)
     past("FirstEvolved", s.stage >= 4)
     local looted = false
     for key, value in data.cargo or {} do looted = looted or value > 0 or data["Seen" .. key] == true end
+    past("FirstElement", s.gen > 1 or s.strain ~= nil and looted)
     past("FirstDeployment", looted)
     past("FirstLoot", looted)
     past("FirstCombatExpansion", s.field > 1 or s.tier > 1)

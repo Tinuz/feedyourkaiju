@@ -39,6 +39,7 @@ local function build()
         local P = {active = {}}
         function P.discover(s, k) local new = not s.known[k] s.known[k] = true return new end
         function P.cargo(s, k, n) s.cargo[k] += n end
+        function P.money(s, n) s.balance += n return true end
         return P]])
     module("Facility", "return {sync = function() end}")
     module("Milestones", "return {mark = function() end, count = function() end}")
@@ -73,7 +74,7 @@ end
 
 -- One Kaiju as a session: xp of the one at home, its look, and the research that counts in a fight.
 local function session(who, player)
-    local s = {player = player, token = "sim", place = {set = function() end}, known = {}, cargo = {}, data = {},
+    local s = {player = player, token = "sim", place = {set = function() end}, known = {}, cargo = {}, data = {}, balance = 0, raids = who.raids or 1, rest = {},
         xp = who.xp, stage = F.stage(who.xp), gen = 1, kaiju = {id = "sim", owner = 1, created = 0, dna = who.dna or Raids.plain}, titans = {}, strain = who.strain or "Tide", diet = {}, log = {}, town = true,
         research = {Might = who.might or 0, Armor = who.armor or 0, Salvage = who.salvage or 0}, threat = {}, hunt = 0}
     for _, k in F.Cargo do s.cargo[k] = 0 end

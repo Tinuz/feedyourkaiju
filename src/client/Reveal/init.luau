@@ -46,7 +46,7 @@ local active, last
 
 -- The place of the Kaiju at the Feeding Deck, facing the pad, as FeedingMotion has it.
 local function deck(origin, height, stage)
-    return origin * Layout.FeedFrame * CFrame.new(C.centerX(height), .22, -3.15 - height * Bodies.room(Bodies.of(plot:GetAttribute("Species")), "Stand", stage))
+    return origin * Layout.FeedFrame * CFrame.new(C.CenterX, .22, -3.15 - height * Bodies.room(Bodies.of(plot:GetAttribute("Species")), "Stand", stage))
 end
 local function heightNow(stage)
     return Bodies.height(Bodies.of(plot:GetAttribute("Species")), stage, plot:GetAttribute("XP") or 0, plot:GetAttribute("Size"))
@@ -91,13 +91,13 @@ local function card(s, kind)
         known("Archetype", "Archetype")
         known("Origin", "Origin")
         if view.Mutation and view.Mutation ~= "None" then known("Mutation", "Mutation") end
-        info.Note = "It is hungry already"
+        info.Note = "It runs to the charging station"
     elseif kind == "Awakening" then
         info.Over, info.Name, info.Accent = "ADULT", mutated, accent
         info.Facts = stats(3)
         table.insert(info.Facts, {"Size", ("%.1fx since birth"):format(s.height / Bodies.height(Bodies.of(s.species), 2, 0))})
         if view.Potential then table.insert(info.Facts, {"Can reach", Category.label(view.Potential)}) end
-        info.Note = s.generation == 1 and "Attack zones are opening" or "Its food now decides its strain"
+        info.Note = s.generation == 1 and "Now it can attack cities" or "Its elements now decide what it becomes"
     else
         info.Over, info.Facts = "EVOLVED", stats(4)
         -- What the new form alone is worth, at the same growth.

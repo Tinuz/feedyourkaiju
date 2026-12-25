@@ -86,7 +86,6 @@ local function home(stage, xp, long)
     if not plot then return say("home: no plot") end
     local was = plot:GetAttributes()
     if was.Stage ~= 1 then return say("home: this save has no egg") end
-    plot:SetAttribute("Nest", false) plot:SetAttribute("Busy", false)
     plot:SetAttribute("XP", xp) plot:SetAttribute("Goal", Vector3.zero) plot:SetAttribute("Mood", "Roaming")
     plot:SetAttribute("Stage", stage)
     task.wait(if stage == 2 then 7 else 2.5)
@@ -122,5 +121,5 @@ local function home(stage, xp, long)
         local pick = function(k) return off[math.max(1, math.ceil(#off * k))] or -1 end
         say("  home %-9s %-20s %.1f studs, %d steps, foot on the ground moves: half of the time under %.2f, 90%% under %.2f studs/s (%d samples)", form, trip[1], metres, steps, pick(.5), pick(.9), #off)
     end
-    for _, k in {"Goal", "Mood", "XP", "Nest", "Busy", "Stage"} do plot:SetAttribute(k, was[k]) end
+    for _, k in {"Goal", "Mood", "XP", "Stage"} do plot:SetAttribute(k, was[k]) end
 end

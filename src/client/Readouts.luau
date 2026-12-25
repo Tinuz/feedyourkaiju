@@ -57,12 +57,8 @@ return function(plot)
         local tier, field, speed, storage = get("Tier") or 1, get("FieldTier") or 1, get("Speed") == true, get("Storage") == true
         write(plot, "Processor", "InputScreen", ("INPUT %d/%d"):format(get("Input") or 0, C.machine(tier, speed, storage).Input))
         write(plot, "Processor", "ConsoleScreen", speed and storage and "ADD-ONS COMPLETE"
-            or ("ADD-ONS\n%s\n%s"):format(speed and "TURBO OK" or ("TURBO %d RC"):format(C.SpeedCost.Credits), storage and "STORAGE OK" or ("STORAGE %d RC"):format(C.StorageCost.Credits)))
-        write(plot, "Workshop", "UpgradeScreen", ("FIELD %s\nPROCESSOR %s"):format(("I"):rep(field), ("I"):rep(tier)))
-        local seeds = C.seeds(field, tier)
-        local seed = get("Seed")
-        if not table.find(seeds, seed) then seed = seeds[1] end
-        write(plot, "Field", "SeedScreen", #seeds > 1 and "GROWS\n" .. seed:upper() or "SEEDS\nPROCESSOR II")
+            or ("ADD-ONS\n%s\n%s"):format(speed and "TURBO OK" or "TURBO " .. C.money(C.SpeedCost.Credits), storage and "STORAGE OK" or "STORAGE " .. C.money(C.StorageCost.Credits)))
+        write(plot, "Workshop", "UpgradeScreen", ("FIELD %s\nPRESS %s"):format(("I"):rep(field), ("I"):rep(tier)))
         write(plot, "Hatchery", "TitanScreen", ("TITAN HATCHERY\n%d / %d TITANS"):format(L.entries(Roster.log()), L.Total))
         local built = (get("ModuleIntake") or 0) > 0
         local text = {}

@@ -4,6 +4,7 @@ Prints every fault, and per shot where the head and the body stand in the pictur
 Saves one picture per shot when a folder is given. Nothing is saved in the game: the species is only changed on this client.
 
   STUDIO_ID=... python3 tools/kaiju-species/films.py SPECIES LOOK STAGE [FOLDER]       STAGE 2 hatching, 3 adult, 4 evolved
+  LOOK is strain and finish together: Tide/Wild, Magma/Glowing. A strain alone does not start the film.
 """
 import os, sys
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "studio"))

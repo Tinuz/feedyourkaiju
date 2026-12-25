@@ -4,7 +4,7 @@
 --   local stage = Panic.new(world, data, life, tokens, judged)     judged: the buildings wait for the server, see Wreck:Judge
 --   stage:Begin(now)                               the attack starts, the alarm follows a moment later
 --   stage:SetKaiju(x, y, z, yaw, radius, speed)    every frame
---   stage:Impact(1..3, from, dir, reach, damage)   when a blow lands: Claw Rift, Quake Slam, Stormbreuk
+--   stage:Impact(1..3, from, dir, reach, damage)   when a blow lands: Claw Rift, Quake Slam, Storm Break
 --   stage:Stomp(x, z, height) / stage:Roar(at)     a foot lands / a roar
 --   stage:Step(dt, camera)                         every frame, before the picture is drawn
 --   stage:Reset()                                  the whole street as it was

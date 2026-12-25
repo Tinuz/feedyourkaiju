@@ -14,12 +14,10 @@ local Layout = {
     Pads = {
         Hatch = v(15.5, .2, 19.5),
         Supply = v(-78, .2, 7),
-        Collect = v(-49.5, .2, 14),
-        Feed = v(-40.5, .2, 14),
+        Charge = v(-40.5, .2, 14),
         Console = v(-64, .2, 25),
         Deploy = v(0, .2, -37),
         Upgrade = v(54, .2, 0),
-        Seeds = v(-51.5, .2, 0),
         Research = v(55.5, .2, 24.5),
     },
     -- A new player stands eleven studs from the egg, which fills a quarter of the opening view.
@@ -29,13 +27,23 @@ local Layout = {
     Spawn = CFrame.lookAt(v(5, 0, 41), v(-8, 0, 12)),
     Egg = CFrame.new(24, 1.3, 19.5),
 
-    -- Food Processor line: hopper -> press -> belt -> output rack.
+    -- The press line: hopper -> press -> belt -> energy rack. From there a pipe runs overhead to the station.
     Hopper = v(-78, 5.1, 14),
     PressIn = v(-67.5, 2, 14),
     PressRest = v(-62.9, 4.3, 14),
     PressDown = v(-62.9, 2.9, 14),
     BeltStart = v(-62.6, 1.95, 14),
     BeltEnd = v(-57.4, 1.95, 14),
+
+    -- The pipe from the energy rack to the north pylon of the station. High enough to walk under, and never between
+    -- the player on the pad and the Kaiju.
+    Pipe = {v(-54.6, 4.6, 14), v(-54.6, 9.6, 14), v(-54.6, 9.6, 6), v(-37.4, 9.6, 6), v(-37.4, 7.4, 6)},
+    -- Per tier of the station: the charging plate in the lawn (x, radius, z) and the height of the pylons.
+    Plates = {v(-30.4, 5, 14), v(-27, 8.6, 14), v(-22, 13, 14)},
+    Pylon = {7.4, 12.5, 19},
+    -- Where the training mech stands: beside the young Kaiju, so the player on the pad sees both from the side. On the
+    -- south side, because the pipe and its pylon would hide it on the other one. Its front looks at the Kaiju.
+    Mech = CFrame.new(-26, .2, 24.6) * CFrame.Angles(0, math.rad(202.5), 0),
 
     -- Where a harvest slot can grow. A field tier uses the first Count entries.
     Crops = {
@@ -65,7 +73,7 @@ local Layout = {
     Lookout = {Eye = v(93, 7.5, 32), Focus = v(120, 9, -6.5)},
 
     -- Usable habitat for the Kaiju per Habitat tier: north and south limits (z).
-    HabitatNorth = {-6, -18, -29, -29},
+    HabitatNorth = {-6, -29, -29},
     HabitatSouth = 29,
 
     -- Camera marks for the future hatching, maturation and evolution reveals.
@@ -78,12 +86,12 @@ local Layout = {
     Overview = {Eye = v(0, 84, 96), Focus = v(0, 0, 4)},
 }
 
--- The feeding code works in the frame it was tuned in: the pad at (5, 0, 3)
--- with the Kaiju towards -Z. This maps that frame onto the Feeding Deck.
-Layout.FeedFrame = CFrame.new(Layout.Pads.Feed * v(1, 0, 1))
+-- The code of the Kaiju at home works in the frame it was tuned in: the pad at (5, 0, 3)
+-- with the Kaiju towards -Z. This maps that frame onto the charging station.
+Layout.FeedFrame = CFrame.new(Layout.Pads.Charge * v(1, 0, 1))
     * CFrame.Angles(0, -math.pi / 2, 0) * CFrame.new(-5, 0, -3)
 
--- Output rack position of finished portion i (1-based), two columns of five, stacked.
+-- Rack position of energy i (1-based), two columns of five, stacked.
 function Layout.rack(i)
     i -= 1
     return v(-55.6 + 1.92 * (math.floor(i / 5) % 2), 1.42 + 1.24 * math.floor(i / 10), 11 + 1.5 * (i % 5))

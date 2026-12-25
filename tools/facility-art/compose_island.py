@@ -9,7 +9,7 @@
 #   Far     volcano, islands and city, world coordinates around the middle of the lagoon
 #   Stream, Crater  marks for the lava and the smoke, world coordinates
 #   Reef, Beach, Rocks, Hole  rocks and corals under water and marks for the waves, plot coordinates
-# src/shared/Shapes.json: size and centre of every mesh in both sets.
+# src/shared/Shapes.json: size and centre of every mesh in all sets, the charging station included.
 # Heights come from rays on the real meshes, so palms and vines always sit on the rock.
 import json, math, os, random, struct, sys
 
@@ -54,6 +54,8 @@ for path in SETS:
         cx, cy, cz = info["center"]
         MESH[name] = [[(x + cx, y + cy, z + cz) for x, y, z in triangle] for triangle in MESH[name]]
         shapes[name] = {"Size": info["size"], "Center": info["center"]}
+for name, info in json.load(open("assets/upload/station/facility-station.json")).items():
+    shapes[name] = {"Size": info["size"], "Center": info["center"]}
 MESH["Dune"], shapes["Dune"] = MESH["RockC"], shapes["RockC"]  # a sandbank is that rock, flat and in the colour of sand
 INFO = json.load(open(SETS[1].replace(".glb", "-info.json")))
 solid = []  # world triangles of everything that can carry a plant

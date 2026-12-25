@@ -1,11 +1,11 @@
 -- What four players have when a scene of _Scenes begins. multi.py writes it to a new test save before the round.
--- These are saves of version 3 on purpose: every run also shows that an old save still loads.
+-- These are saves of version 3 on purpose, with food in the hands (bag): every run also shows that an old save still loads.
 local function titans(list) local log = {} for look, n in list do log[look] = {n = n, xp = 3200} end return log end
 local mixed = {
     {xp = 640, stage = 3, credits = 11, speed = true, storage = true, cargo = {Scrap = 1}, materials = {"Organic", "Organic"}, bag = {"Raw", "Raw"}},
     {xp = 640, stage = 3, credits = 22, speed = true, storage = true, cargo = {Scrap = 2}, stock = {"Raw", "Raw", "Raw"}},
     {xp = 470, stage = 2, credits = 33, storage = true, bag = {"Raw", "Raw", "Raw", "Raw"}, stock = {"Raw", "Raw", "Raw"}},
-    {xp = 900, stage = 3, credits = 444, speed = true, storage = true, cargo = {Scrap = 30, Cell = 20, Module = 6, Core = 2}, bag = {"Raw"}},
+    {xp = 900, stage = 3, credits = 4440, speed = true, storage = true, cargo = {Scrap = 30, Cell = 20, Module = 6, Core = 2}, bag = {"Raw"}},
 }
 local function rich(d) d.speed, d.storage, d.field, d.tier, d.credits, d.cargo = true, true, 3, 3, 100, {Scrap = 5} return d end
 local Saves = {
@@ -26,6 +26,11 @@ local Saves = {
     views = {
         {xp = 0, stage = 1}, {xp = 60, stage = 2, credits = 5}, {xp = 470, stage = 2, credits = 33, storage = true, bag = {"Raw", "Raw", "Raw", "Raw"}},
         {xp = 3290, stage = 4, field = 3, tier = 3, credits = 50, speed = true, storage = true}, {xp = 640, stage = 3, credits = 11, speed = true, storage = true},
+    },
+    -- One island of every size: the gate and the yard open at Adult.
+    paths = {
+        {xp = 0, stage = 1}, {xp = 300, stage = 2, credits = 5, speed = true}, {xp = 900, stage = 3, field = 2, tier = 2, speed = true, storage = true},
+        rich {xp = 3200, stage = 4, gen = 3, log = titans {["Tide/Wild"] = 2}, guard = "Tide/Wild"},
     },
     lineage = {
         rich {xp = 0, stage = 1, gen = 2, gene = "Crystal", log = titans {["Tide/Wild"] = 1}, guard = "Tide/Wild"},

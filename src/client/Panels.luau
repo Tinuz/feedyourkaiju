@@ -1,6 +1,6 @@
--- The screens of the long game: the Research Laboratory, the Titan Log at the Hatchery and the Kaiju Profile. The
--- first two only open when the player asks for them on the pad, and close with the same button, B on a controller,
--- or by walking off. The profile opens anywhere, from the growth card.
+-- The larger screens: the elements of the charging station, the laboratory, the Titan Log at the Hatchery and the Kaiju
+-- Profile. The first three only open when the player asks for them on the pad, and close with the same button, B on a
+-- controller, or by walking off. The profile opens anywhere, from the growth card.
 local player = game.Players.LocalPlayer
 local Input = game:GetService("UserInputService")
 local Gui = game:GetService("GuiService")
@@ -16,7 +16,11 @@ local Discovery = require(kaiju:WaitForChild("Discovery"))
 local Profiles = require(kaiju:WaitForChild("GenerationProfiles"))
 local Generator = require(kaiju:WaitForChild("Generator"))
 local Art = require(shared:WaitForChild("ArtTokens")).Color
+local Zones = require(shared:WaitForChild("Zones"))
+local P = require(shared:WaitForChild("Progression"))
+local model = require(shared:WaitForChild("Biomass"))
 local Looks = require(script.Parent.Looks)
+local Bodies = require(script.Parent.Bodies)
 local Roster = require(script.Parent.Roster)
 local get = require(script.Parent.MyPlot).value
 local ink, paper, mist, lab, build, bio = Art.Ink, Art.Paper, Art.Mist, Art.Lab, Art.Build, Art.Bio
@@ -112,9 +116,8 @@ return function(send, choose)
         local y = 22 + (j - 1) * (TALL + 2)
         text(book, 4, y + 3, LEFT - 6, 22, 16, Color3.fromHex(strain.Color)).Text = strain.Id
         local how = text(book, 4, y + 24, LEFT - 6, 18, 14, mist)
-        -- The name of the plant, because that is what the player chooses.
-        how.Text = "Even mix"
-        for plant, food in C.Recipes do if food == strain.Food then how.Text = plant end end
+        -- The name of the element, because that is what the player chooses.
+        how.Text = strain.Element and C.Resources[strain.Element].Name or "Even mix"
         for i, rarity in Rarity.List do
             local id = L.cell(strain.Id, rarity.Id)
             local cell = button(book, LEFT + (i - 1) * (CELL + GAP), y, CELL, TALL, Art.Hull, function()
@@ -129,6 +132,44 @@ return function(send, choose)
             cells[id] = {button = cell, edge = edge, rarity = rarity, strain = strain}
         end
     end
+    -- Charging station: one card for every element and one for the mix. The whole card chooses it, the button below makes
+    -- more of it out of another element.
+    local CARD = (WIDTH - 24 - 30) / 4
+    local station = make("Frame", frame, 12, 42, WIDTH - 24, HEIGHT - 106)
+    local choices = {}
+    for i, id in {C.Elements[1], C.Elements[2], C.Elements[3], "Mix"} do
+        local strain, resource = L.ByElement[id], C.Resources[id]
+        local tint = Color3.fromHex(resource and resource.Color or strain.Color)
+        local plate = round(make("TextButton", station, (i - 1) * (CARD + 10), 0, CARD, 176, Art.Hull), 14)
+        plate.Text, plate.AutoButtonColor = "", true
+        plate.Activated:Connect(function() send(id) end)
+        local edge = Instance.new("UIStroke")
+        edge.ApplyStrokeMode, edge.Thickness, edge.Color = Enum.ApplyStrokeMode.Border, 3, tint
+        edge.Parent = plate
+        -- The real thing, the same model that falls out of a building.
+        local window = make("ViewportFrame", plate, 0, 6, CARD, 82)
+        window.Ambient, window.LightColor = Color3.fromRGB(190, 200, 215), Color3.new(1, 1, 1)
+        local eye = Instance.new("Camera")
+        eye.FieldOfView = 30
+        eye.CFrame = CFrame.lookAt(Vector3.new(0, 1, 5.4), Vector3.zero)
+        eye.Parent, window.CurrentCamera = window, eye
+        for k, kind in resource and {id} or C.Elements do
+            local item = model(kind)
+            item:ScaleTo(resource and 1.15 or .62)
+            item:PivotTo(CFrame.new(resource and 0 or (k - 2) * 1.05, resource and 0 or (k == 2 and .35 or -.2), 0) * CFrame.Angles(.15, .5, 0))
+            item.Parent = window
+        end
+        local name = text(plate, 6, 88, CARD - 12, 26, 21, tint, Enum.TextXAlignment.Center)
+        name.Text = resource and resource.Name:upper() or "MIX"
+        local count = text(plate, 6, 112, CARD - 12, 24, 19, paper, Enum.TextXAlignment.Center)
+        local gives = text(plate, 6, 138, CARD - 12, 32, 14, mist, Enum.TextXAlignment.Center)
+        gives.TextWrapped = true
+        local convert = resource and button(station, (i - 1) * (CARD + 10), 182, CARD, 50, tint, function() send("Convert", id) end)
+        if convert then convert.TextSize, convert.LineHeight = 15, 1 end
+        choices[id] = {plate = plate, edge = edge, count = count, gives = gives, make = convert, strain = strain, tint = tint}
+    end
+    local advice = text(station, 3 * (CARD + 10), 182, CARD, 50, 14, mist, Enum.TextXAlignment.Center)
+    advice.TextWrapped = true
     -- Beside it: the next egg with its luck and its real odds, or the Titan that was tapped.
     local SIDE = LEFT + 7 * (CELL + GAP) + 5
     local WIDE = WIDTH - 24 - SIDE
@@ -201,20 +242,44 @@ return function(send, choose)
     -- The same pool the server rolls from, so the odds on the wall are the real ones.
     local pool = Generator.compile(Profiles.ById.Standard)
     local function owned(k) return get(k == "Credits" and k or "Cargo" .. k) or 0 end
-    local function price(cost)
-        local list = {}
-        for _, k in {"Credits", table.unpack(C.Cargo)} do
-            if cost[k] then table.insert(list, cost[k] .. " " .. (k == "Credits" and "RC" or C.Resources[k].Short)) end
-        end
-        return table.concat(list, "  +  ")
-    end
+    -- The places this player can attack now.
+    local function open(key) return Zones.open(key, (get("Power") or 0) >= P.TownPower, function(k) return get("Threat" .. k) or 1 end) end
     local drawers = {}
+    function drawers.Charge()
+        heading.Text = heading.Position.X.Offset > 60 and "ELEMENTS" or "CHOOSE AN ELEMENT"
+        local stage, element = get("Stage") or 1, get("Element")
+        local shares = (get("Diet") or ""):split("/")
+        local strain = L.read(get("Look"))
+        note.Text = if stage == 4 then "Its own element charges " .. C.Own .. "x as strong. The others " .. C.Boost .. "x."
+            else "A charge with an element is " .. C.Boost .. "x as strong. What it gets most decides what it becomes when it evolves."
+        balance.Text = "Energy " .. (get("Stored") or 0)
+        for id, choice in choices do
+            local using = element == id
+            choice.edge.Enabled = using
+            choice.plate.BackgroundColor3 = using and Art.Ocean or Art.Hull
+            if id == "Mix" then
+                choice.count.Text = "1 of each"
+            else
+                choice.count.Text = "×" .. owned(id)
+                local from, take, give = C.convert(owned, id, get("ResearchConvert") or 0)
+                choice.make.Text = if from then ("Make %d\nfrom %d %s"):format(give, take, C.Resources[from].Short) else ("Make %d\nneeds %d others"):format(give, take)
+                choice.make.BackgroundColor3 = if from then choice.tint else Art.Steel
+                choice.make.TextColor3 = if from then ink else paper
+                choice.make.AutoButtonColor = from ~= nil
+            end
+            local place = id ~= "Mix" and Zones.source(id, open)
+            choice.gives.Text = if using then "CHARGING NOW" elseif place and owned(id) == 0 then "Find it in\n" .. Zones.ById[place].Name else (choice.strain.Kind:find("^[AEIOU]") and "Makes an " or "Makes a ") .. choice.strain.Kind:lower() .. " Kaiju"
+            choice.gives.TextColor3 = using and choice.tint or mist
+        end
+        local most = 0
+        for _, share in shares do most = math.max(most, tonumber(share) or 0) end
+        advice.Text = if stage == 4 then L.Strain[strain].Id .. "\n" .. L.Strain[strain].Kind elseif stage == 3 and get("DietKnown") then ("Turning %s\n%s"):format(strain, strain == "Aurora" and "an even mix" or most .. "%") else ""
+        advice.TextColor3 = strain and stage >= 3 and Color3.fromHex(L.Strain[strain].Color) or mist
+    end
     function drawers.Research()
-        heading.Text = heading.Position.X.Offset > 18 and "RESEARCH" or "RESEARCH LABORATORY"
-        local list = {owned("Credits") .. " RC"}
-        for _, k in C.Cargo do table.insert(list, C.Resources[k].Short .. " " .. owned(k)) end
-        balance.Text = table.concat(list, "    ")
-        note.Text = "Counts for every Kaiju you raise and every Titan you own. Credits come from feeding, materials from attacks."
+        heading.Text = heading.Position.X.Offset > 18 and "RESEARCH" or "LABORATORY"
+        balance.Text = C.money(owned("Credits")) .. "    " .. C.Resources.Scrap.Short .. " " .. owned("Scrap")
+        note.Text = "Counts for every Kaiju you raise and every Titan you own. Paid with dollars and alloy from cities."
         for _, track in S.Tracks do
             local level = get("Research" .. track.Id) or 0
             local row, cost = rows[track.Id], S.cost(track.Id, level)
@@ -223,7 +288,7 @@ return function(send, choose)
                 else S.effect(track.Id, level) .. "   >   " .. S.effect(track.Id, level + 1):match("^%S+ ?%S*")
             local ready = cost ~= nil
             for k, n in cost or {} do ready = ready and owned(k) >= n end
-            row.buy.Text = cost and price(cost) or "Complete"
+            row.buy.Text = cost and C.price(cost) or "Complete"
             row.buy.BackgroundColor3 = if ready then lab else Art.Steel
             row.buy.TextColor3 = if ready then ink else paper
             row.buy.AutoButtonColor = ready
@@ -281,9 +346,9 @@ return function(send, choose)
         local left = L.Pity - pity
         hint.Text = (if hunt == 0 then "Beat a Guardian to raise your luck." else "Beat a higher threat for more luck.")
             .. "\n" .. (if left <= 1 then "This egg is Epic or better." else ("Epic or better within %d eggs."):format(left))
-        local xp, eats = get("XP") or 0, get("Appetite") or L.appetite(generation)
-        local ready = xp >= L.TitanXP
-        go.Text = ready and "Start the next egg" or ("Next egg at %d / %d XP"):format(xp * eats, L.TitanXP * eats)
+        local xp = get("XP") or 0
+        local ready = xp >= L.TitanXP and hunt > 0
+        go.Text = if ready then "Start the next egg" elseif xp >= L.TitanXP then "Win an attack first" else ("Next egg: %d%% grown"):format(math.floor(xp / L.TitanXP * 100))
         go.BackgroundColor3 = ready and build or Art.Steel
         go.TextColor3 = ready and ink or paper
         go.AutoButtonColor = ready
@@ -297,13 +362,14 @@ return function(send, choose)
             line.Text = words
             line.TextColor3 = if not known then Art.Rim elseif id == "Rarity" then Rarity.ink(view.Rarity) elseif color then Color3.fromHex(color) else paper
         end
-        local stage, xp, eats = get("Stage") or 1, get("XP") or 0, get("Appetite") or 1
+        local stage, xp = get("Stage") or 1, get("XP") or 0
         local spec = C.Forms[stage]
         form.Text = spec.Label
         for i, bar in steps do bar.BackgroundColor3 = if i <= stage then Art.Charge else Art.Steel end
         local ratio = if stage == 1 then 0 else math.clamp((xp - spec.From) / (spec.Goal - spec.From), 0, 1)
         fill.Size = UDim2.fromScale(ratio, 1)
-        progress.Text = if stage == 1 then "Ready to hatch" elseif xp >= L.TitanXP then "Fully grown" else ("%d / %d XP"):format(xp * eats, spec.Goal * eats)
+        progress.Text = if stage == 1 then "Ready to hatch" elseif xp >= L.TitanXP then "Fully grown"
+            else ("%.1f m   •   %d%%"):format(Bodies.height(Bodies.of(get("Species")), stage, xp, get("Size")), math.floor(ratio * 100))
         best.Text = view.Genes and Discovery.best(view.Genes) or "Shown as Evolved"
         best.TextColor3 = view.Genes and paper or Art.Rim
     end
@@ -312,18 +378,19 @@ return function(send, choose)
         if current == name then hide() return end
         current, chosen = name, nil
         gui.Enabled = true
-        tracks.Visible, note.Visible = name == "Research", name == "Research"
+        tracks.Visible, note.Visible = name == "Research", name == "Research" or name == "Charge"
+        station.Visible = name == "Charge"
         sheet.Visible = name == "Kaiju"
         for _, part in {book, go, film, flashes} do part.Visible = name == "Titans" end
         drawers[name]()
         if Input.PreferredInput == Enum.PreferredInput.Gamepad then
-            Gui.SelectedObject = if name == "Research" then rows.Growth.buy elseif name == "Kaiju" then shut else go
+            Gui.SelectedObject = if name == "Research" then rows.Growth.buy elseif name == "Kaiju" then shut elseif name == "Charge" then choices[C.Elements[1]].plate else go
         end
     end
-    -- pad: the pad the player stands on. The two big screens belong to theirs.
+    -- pad: the pad the player stands on. Every screen but the profile belongs to one.
     function Panels.step(pad)
         if not current then return end
-        if player:GetAttribute("Deployed") or current ~= "Kaiju" and pad ~= (current == "Research" and "Research" or "Hatch") then hide() return end
+        if player:GetAttribute("Deployed") or current ~= "Kaiju" and pad ~= (current == "Titans" and "Hatch" or current) then hide() return end
         local size = gui.AbsoluteSize
         scale.Scale = math.clamp(math.min((size.X - 12) / WIDTH, (size.Y - 8) / HEIGHT), .5, 1.25)
         -- On a low screen the title moves aside for the Roblox buttons in the corner.

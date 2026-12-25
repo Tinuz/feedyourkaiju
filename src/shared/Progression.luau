@@ -4,7 +4,7 @@ local D=require(script.Parent.DefenseConfig)
 local L=require(script.Parent.Lineage)
 local S=require(script.Parent.Research)
 local Species=require(script.Parent.Kaiju.SpeciesRegistry)
-local P={First=60,Step=12,TownPower=715}
+local P={First=60,Step=12,TownPower=640}
 -- A plain Kaiju: what counts where nobody's genetics are known.
 P.Traits={"HP","Attack","Arc","Defense","Speed","Size"}
 P.Plain={HP=1,Attack=1,Arc=1,Defense=1,Speed=1,Size=1}

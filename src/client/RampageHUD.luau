@@ -6,6 +6,7 @@ local Art=require(game.ReplicatedStorage.FeedYourKaijuShared.ArtTokens).Color
 local navy=Art.Ink:ToHex()
 local aqua=Art.Charge:ToHex()
 local yellow=Art.Build:ToHex()
+local cash=Art.Safe:ToHex()
 local shared=game.ReplicatedStorage.FeedYourKaijuShared
 local L=require(shared.Lineage)
 local T=require(shared.Threat)
@@ -54,13 +55,21 @@ return function(send,plot)
     end
     local Z=require(game.ReplicatedStorage.FeedYourKaijuShared.Zones)
     local ROW=92 -- one zone in the list, with the space under it
+    -- What a place is good for, in the colours of the elements.
+    local function finds(z)
+        local list={}
+        for _,k in F.Elements do
+            if not z.Main or z.Main==k then table.insert(list,('<font color="#%s">%s</font>'):format(F.Resources[k].Color,F.Resources[k].Name:upper())) end
+        end
+        return (z.Main and "Mostly " or "")..table.concat(list,"  ")
+    end
     local P=require(game.ReplicatedStorage.FeedYourKaijuShared.Progression)
     local results
     local Navigation=game:GetService("GuiService")
     local function gamepad() return game:GetService("UserInputService").PreferredInput==Enum.PreferredInput.Gamepad end
     -- A controller needs a selected button as soon as a screen opens.
     local function focus(button) Navigation.SelectedObject=gamepad() and button or nil end
-    local choices={}
+    local choices,edges={},{}
     local selectZone=panel(.5,.5,480,376,0,0,modal)
     selectZone.Visible=false
     local heading=box(selectZone,"",0,0,480,52,aqua)
@@ -129,13 +138,18 @@ return function(send,plot)
         local rowY=(i-1)*ROW
         choices[k]=box(list,"",0,rowY,300,88,i%2==1 and aqua or yellow,function()
             local entry=pick()
-            if entry and isOpen(k) and not plot:GetAttribute("Busy") then
+            if entry and isOpen(k) and Roster.rest(entry.id)<=0 then
                 selectZone.Visible=false
                 focus()
                 send("Deploy",k,{threat=levels[k] or 1,fighter=entry.id})
             end
         end)
         choices[k].TextSize=15
+        choices[k].RichText=true
+        local edge=Instance.new("UIStroke")
+        edge.ApplyStrokeMode,edge.Thickness,edge.Color=Enum.ApplyStrokeMode.Border,3,Art.Build
+        edge.Parent=choices[k]
+        edges[k]=edge
         -- The threat level of this zone, up to the highest one opened.
         local function step(by)
             levels[k]=math.clamp((levels[k] or 1)+by,1,value("Threat"..k) or 1)
@@ -156,11 +170,12 @@ return function(send,plot)
     local actions=panel(1,0,314,44,-12,10)
     local leave=box(actions,"",0,0,314,60,yellow,function() send("Return") end)
     local loot=box(actions,"",0,65,314,53,aqua)
+    loot.RichText=true
     local notice=box(actions,"",0,123,314,50,yellow)
     notice.TextSize=14
     local warning=box(top,"",0,105,270,34,"FFFFFF")
     warning.BackgroundColor3=Color3.fromHex("B32638")
-    results=panel(.5,.5,452,332,0,0,modal)
+    results=panel(.5,.5,452,340,0,0,modal)
     results.Visible=false
     local shade=Instance.new("Frame")
     shade.BackgroundColor3=Color3.fromHex("091931")
@@ -171,10 +186,22 @@ return function(send,plot)
     shade.ZIndex=0
     shade.Visible=false
     shade.Parent=modal
-    local summary=box(results,"",0,0,452,88,aqua)
+    -- What came home, large enough to read without words: dollars on top, then one block per material.
+    local summary=box(results,"",0,0,452,74,aqua)
+    local earned=box(results,"",0,78,452,64,cash)
+    earned.TextSize=34
+    earned.Font=Enum.Font.GothamBlack
     local rows={}
-    for i,k in F.Cargo do rows[k]=box(results,"",0,90+(i-1)*44,452,43,F.Resources[k].Color) end
-    local done=box(results,"Spend it in the Facility Workshop      [Close]",0,268,452,62,yellow,function() results.Visible=false focus() end)
+    for i,k in F.Cargo do
+        local b=box(results,"",(i-1)*114,146,110,96,F.Resources[k].Color)
+        b.TextSize=18
+        b.RichText=true
+        rows[k]=b
+    end
+    local advice=box(results,"",0,246,452,28,"FFFFFF")
+    advice.TextSize=14
+    local done=box(results,"Go home",0,278,452,62,yellow,function() results.Visible=false focus() end)
+    done.TextSize=22
     local function back()
         if results.Visible or selectZone.Visible then
             results.Visible,selectZone.Visible=false,false
@@ -238,23 +265,20 @@ return function(send,plot)
             local news=if result.opened then "THREAT "..result.opened.." IS OPEN   •   egg luck ×"..("%.2g"):format(L.luck(result.hunt,S.bonus("Luck",value("ResearchLuck") or 0)))
                 elseif result.guardian then Army.title(result.zone,"Guardian").." defeated"..(result.reason=="Extracted" and "" or ". Extract next time to win")
                 elseif result.reason=="Extracted" then "Safe at home. Beat the Guardian to open the next threat" else "Loot is safe. Extract in time for the bonus"
-            summary.Text=("%s   •   Threat %d   •   %d destroyed   •   %d %s\n%s\nSecured  +  bonus  =  transferred"):format(result.reason,result.threat or 1,result.dead,result.kills,result.kills==1 and "kill" or "kills",news)
-            -- Where this loot goes next: the workshop until it is complete, research after that.
-            local field,tier=value("FieldTier") or 1,value("Tier") or 1
-            local building=P.offer("Field",field,tier)~=nil or P.offer("Processor",field,tier)~=nil
+            summary.Text=("%s   •   Threat %d   •   %d destroyed\n%s"):format(Z.ById[result.zone].Name,result.threat or 1,result.dead,news)
+            earned.Text="+ "..F.money(result.cash+result.extraCash)
+            local best
             for _,k in F.Cargo do
-                local use="Upgrade • "..F.Resources[k].Use
-                if not building then
-                    local names={}
-                    for _,track in S.Tracks do
-                        local cost=S.cost(track.Id,value("Research"..track.Id) or 0)
-                        if cost and cost[k] and #names<2 then table.insert(names,track.Name) end
-                    end
-                    use="Research • "..table.concat(names," / ")
-                end
-                rows[k].Text=("%s   %d + %d = %d\n%s"):format(F.Resources[k].Name,result.base[k] or 0,result.extra[k],result.total[k],use)
+                local n=result.total[k]
+                rows[k].Text=('%s\n<font size="32">+%d</font>'):format(F.Resources[k].Name:upper(),n)
+                rows[k].TextTransparency=n>0 and 0 or .6
+                if F.element(k) and n>0 and (not best or n>result.total[best]) then best=k end
             end
-            done.Text=("Spend it in the %s      [Close]"):format(building and "Facility Workshop" or "Research Laboratory")
+            -- An evolved Kaiju charges best with its own element.
+            local own=plot:GetAttribute("Stage")==4 and L.Strain[L.read(plot:GetAttribute("Look")) or "Tide"].Element
+            if own and result.total[own]>0 then best=own end
+            advice.Text=if best then "Charge it with "..F.Resources[best].Name.." at the station" else "Break bigger buildings to find elements"
+            advice.TextColor3=best and Color3.fromHex(F.Resources[best].Color) or Art.Paper
         elseif s then back() end
         shade.Visible=results.Visible or selectZone.Visible
         gui:SetAttribute("Modal",shade.Visible)
@@ -270,8 +294,11 @@ return function(send,plot)
         end
         bottom.UIScale.Scale=math.min(1,gui.AbsoluteSize.X/535)
         launch.UIScale.Scale=math.max(scale,math.min(.92,gui.AbsoluteSize.X/760))
-        launch.Visible=not s and ((plot:GetAttribute("Stage") or 0)>=3 or (value("Titans") or "[]")~="[]") and not plot:GetAttribute("Busy")
+        launch.Visible=not s and ((plot:GetAttribute("Stage") or 0)>=3 or (value("Titans") or "[]")~="[]")
         launch.Visible=launch.Visible and not player:GetAttribute("Deployed") and not results.Visible and not selectZone.Visible and not reading()
+        -- On a phone this button would cover the head of the Kaiju that is charging.
+        local home=player.PlayerGui:FindFirstChild("Research")
+        if home and home:GetAttribute("Pad")=="Charge" and gui.AbsoluteSize.Y<500 then launch.Visible=false end
         if selectZone.Visible then
             roster=Roster.list()
             power=value("Power") or 0
@@ -283,7 +310,8 @@ return function(send,plot)
             local strain=L.read(entry.look)
             heading.Text=("%s   •   Lv %d   •   Power %d\n%s"):format(entry.name:upper(),stats.Level,stats.Score,
                 (power<P.TownPower) and Z.ById.Town.Name.." opens at power "..P.TownPower or L.Strain[strain].Id..":  "..L.Strain[strain].Trait)
-            who.Text=many and Roster.marks(entry).."  "..entry.name..(entry.id=="Current" and "" or "  ×"..entry.copies) or ""
+            local rest=Roster.rest(entry.id)
+            who.Text=many and Roster.marks(entry).."  "..entry.name..(entry.id=="Current" and "" or "  ×"..entry.copies)..(rest>0 and "\nRests "..Roster.clock(rest) or "") or ""
             -- Without Titans the rows move up into the free space.
             local rise=many and 0 or -56
             local tall=math.clamp(room.Y-8-168-rise,206,#Z.Order*ROW-4)
@@ -293,19 +321,14 @@ return function(send,plot)
                 levels[k]=levels[k] or Roster.advice(k,stats.Score)
                 local level,top=levels[k],value("Threat"..k) or 1
                 local rules=T.rules(level,k)
-                local rewards={}
-                for _,item in F.Cargo do
-                    for _,rule in z.Loot do
-                        if rule[1]==item then table.insert(rewards,F.Resources[item].Short..(rules.Twist and rules.Twist.Prize==item and " +50%" or "")) break end
-                    end
-                end
                 local unlocked=isOpen(k)
-                local open=unlocked and not plot:GetAttribute("Busy")
+                local open=unlocked and rest<=0
                 b.BackgroundTransparency=(open or not unlocked) and 0 or .23
                 b.Text=if not unlocked then ("%s   •   Locked\n%s\n%s"):format(z.Name,z.Description,
                     (not z.After or isOpen(z.After)) and (z.After and "Beat the Guardian of "..Z.ById[z.After].Name or "Reach power "..P.TownPower) or "Opens after "..Z.ById[z.After].Name)
-                    else ("%s   •   %s\n%s\n%s   •   power %d   •   loot ×%.4g\n%s"):format(z.Name,open and "GO" or "Feeding…",
-                    rules.Twist and rules.Twist.Name..": "..rules.Twist.Text or z.Description,T.feel(k,level,stats.Score),T.power(k,level),rules.Loot,table.concat(rewards,"   /   "))
+                    else ('<font size="20">%s   •   %s</font>\n%s\n%s\n%s%s   •   loot ×%.4g'):format(z.Name,open and "GO!" or "Rests "..Roster.clock(rest),finds(z),
+                    rules.Twist and rules.Twist.Name..": "..rules.Twist.Text or z.Description,T.feel(k,level,stats.Score),
+                    rules.Twist and rules.Twist.Prize and "   •   +50% "..F.Resources[rules.Twist.Prize].Short or "",rules.Loot)
                 local row=steps[k]
                 -- The scroll bar only takes its room when there is one.
                 local wide=tall<#Z.Order*ROW-4 and 468 or 480
@@ -314,8 +337,10 @@ return function(send,plot)
                     item.Position=UDim2.fromOffset(wide-(4-j)*56+4,item.Position.Y.Offset)
                 end
                 b.Size=UDim2.fromOffset(unlocked and top>1 and wide-168 or wide,88)
-                b.BackgroundColor3=if unlocked then (if i%2==1 then Art.Charge else Art.Build) else Art.Ink
-                b.TextColor3=if unlocked then Art.Ink else Art.Shelf
+                -- Dark, so the colours of the elements can be read. The edge says which places are open.
+                b.BackgroundColor3=if unlocked then Art.Ocean else Art.Ink
+                b.TextColor3=if unlocked then Art.Paper else Art.Shelf
+                edges[k].Enabled=open
                 row.shown.Text="Threat\n"..level.."\nof "..top
                 row.shown.TextSize=13
                 row.minus.BackgroundTransparency=level>1 and 0 or .6
@@ -326,7 +351,12 @@ return function(send,plot)
         end
         local kind=game:GetService("UserInputService").PreferredInput
         local key=if kind==Enum.PreferredInput.KeyboardAndMouse then "[V] " elseif kind==Enum.PreferredInput.Gamepad then "(D-pad up) " else ""
-        deploy.Text=key.."Attack zones"
+        -- Everybody asleep: the button counts down to the first one that can go.
+        local least
+        for _,entry in launch.Visible and Roster.list() or {} do least=math.min(least or math.huge,Roster.rest(entry.id)) end
+        local asleep=least~=nil and least>0
+        deploy.Text=if asleep then "Resting  "..Roster.clock(least) else key.."Attack a city"
+        deploy.BackgroundTransparency=asleep and .4 or 0
         -- On a phone the button gives way to the crater of the volcano, just left of it.
         local wide=if kind==Enum.PreferredInput.Touch and gui.AbsoluteSize.Y<390 then 150 else 234
         launch.Size=UDim2.fromOffset(wide,48)
@@ -355,11 +385,13 @@ return function(send,plot)
         local salvage=S.bonus("Salvage",value("ResearchSalvage") or 0)
         for _,k in F.Cargo do
             local amount=s.bag[k] or 0
-            table.insert(parts,F.Resources[k].Short.." "..amount)
+            table.insert(parts,('<font color="#%s">%s %d</font>'):format(F.Resources[k].Color,F.Resources[k].Short,amount))
             local extra=D.bonus(k,amount,s.level,s.zone.Levels)
-            bonus+=extra+math.floor((amount+extra)*(T.value(s.threat,k,s.key)*salvage-1)+.5)
+            bonus+=extra+math.floor((amount+extra)*(T.value(s.threat,k,s.key)*(if F.element(k) then 1 else salvage)-1)+.5)
         end
-        loot.Text=table.concat(parts,"   ")..("\nSafe • extract for +%d"):format(bonus)
+        -- The dollars of the last second stand beside the total, so every building that falls pays visibly.
+        local gain=time()<(s.gainUntil or 0) and s.gain or 0
+        loot.Text=('<font color="#%s" size="21">%s%s</font>   %s\n%s'):format(cash,F.money(s.cash or 0),gain>0 and "  +"..gain or "",bonus>0 and "extract for +"..bonus or "safe",table.concat(parts,"   "))
         notice.Visible=s.notice~=nil or s.dead==n
         notice.Text=s.notice or "Zone cleared • extract for bonus"
         for i,b in buttons do

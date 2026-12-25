@@ -1,4 +1,4 @@
--- Automatic checks for the first minutes: the first bite at the nest, the Turbo Press and their numbers.
+-- Automatic checks for the first minutes: the first charge, the training mech, the Turbo Press and their numbers.
 -- Run on the server of a playtest, next to design/P-D04/Checks.luau. Never touches a data store or a real player.
 local src = game.ServerScriptService.FeedYourKaijuServer
 local shared = game.ReplicatedStorage.FeedYourKaijuShared
@@ -42,81 +42,68 @@ check("turbo: every machine is clearly faster, and the next machine is faster st
         if tier > 1 then assert(turbo.Interval < F.machine(tier - 1, true, false).Interval) end
         table.insert(text, ("%.2f to %.2f s"):format(plain.Interval, turbo.Interval))
     end
-    assert(F.SpeedCost.Credits < F.StorageCost.Credits and F.SpeedCost.Credits + F.StorageCost.Credits == 300)
+    assert(F.SpeedCost.Credits < F.StorageCost.Credits and F.SpeedCost.Credits == F.Duel.Prize, "the mech pays for the first upgrade")
     return table.concat(text, ", ")
 end)
-check("turbo: first goal after the habitat, and its text holds for every machine", function()
+check("turbo: first thing to buy, and its text holds for every machine", function()
     for tier, machine in F.Machines do
         local info = Config.describe("Speed", {Tier = tier, Field = 1})
         local factor = tonumber(info.Benefit:match("([%d%.]+)x"))
         assert(factor and factor <= machine.Interval / machine.Turbo and factor > machine.Interval / machine.Turbo - .1, info.Benefit)
     end
-    local facts = Config.facts(function(k) return ({Stage = 2, XP = 120})[k] end)
-    assert(Config.goal(facts, function(k) return k == "Credits" and 35 or 0 end).Which == "Speed")
+    local facts = Config.facts(function(k) return ({Stage = 2, XP = 200})[k] end)
+    assert(Config.goal(facts, function(k) return k == "Credits" and 100 or 0 end).Which == "Speed")
     facts.Speed = true
     assert(Config.goal(facts, function(k) return k == "Credits" and 150 or 0 end).Which == "Storage")
 end)
-check("first bite: a tenth of the way to Adult, once, whatever the appetite", function()
+check("first charge: a tenth of the way to Adult, whatever the appetite", function()
     for _, category in {1, 3, 5} do
         local s = open(nil)
-        s.kaiju.dna.category = category
-        local eats = L.appetite(s.gen) * Stats.appetite(s.kaiju.dna)
-        assert(s.gen == 1 and s.xp == 0 and Dynasty.first(s))
-        local shown, pay = Dynasty.meal(s, "Raw")
-        assert(s.xp == 48 and s.xp == F.FirstBite and F.stage(s.xp) == 2, "category " .. category .. " gives " .. s.xp)
-        assert(math.abs(shown - 48 * eats) <= .5 and pay == F.Food.Raw.Credits)
-        assert(not Dynasty.first(s) and Dynasty.meal(s, "Raw") == 10)
+        s.kaiju.dna.category, s.stage = category, 2
+        assert(s.gen == 1 and s.xp == 0)
+        assert(Dynasty.grow(s, F.FirstCharge) == 48 and s.xp == 48 and F.stage(s.xp) == 2, "category " .. category .. " gives " .. s.xp)
+        assert(Dynasty.charge(s, nil) == 10 and s.xp < 60)
     end
-    local s = open(nil)
-    s.gen = 2
-    assert(not Dynasty.first(s) and Dynasty.meal(s, "Raw") == 10, "a later Kaiju grows as before")
 end)
-check("nest: the hatchling waits for its bite, cheers, and then runs", function()
+check("mech: the hatchling stands ready at the station until the fight is over", function()
     local s, _, shown = open(nil)
-    s.stage, s.bag, s.nest, shown.Nest, shown.Stage = 2, {"Raw"}, true, true, 2
+    s.stage, s.xp, s.mech, shown.Stage = 2, F.Duel.XP, {hits = 0, last = 0}, 2
     for t = 0, 30 do think(s, 1000 + t) end
-    assert(s.nest and shown.Nest and shown.Mood == "Anticipation" and shown.Goal == Vector3.zero, "it waits as long as it takes")
-    s.busy = true
+    assert(shown.Mood == "Anticipation" and shown.Goal == Vector3.zero, "it waits as long as it takes")
+    s.mech, s.cheer, s.roar = nil, 1031 + F.Behaviour.Cheer, math.huge -- no second roar by chance
     think(s, 1031)
-    assert(shown.Mood == "Eating" and shown.Nest)
-    s.busy, s.xp, s.bag, s.cheer, s.happy = false, 48, {}, 1031 + F.Behaviour.Cheer, 1032
-    think(s, 1031.2)
-    assert(shown.Mood == "Roaring" and shown.Nest)
+    assert(shown.Mood == "Roaring" and shown.Goal == Vector3.zero)
     think(s, 1031 + F.Behaviour.Cheer + .1)
-    assert(shown.Nest == false and not s.nest and shown.Mood ~= "Roaring")
+    assert(shown.Mood ~= "Roaring")
+    assert(F.Duel.Hits * F.Duel.Swing < 6, "a fight a child finishes")
 end)
-check("nest: walking off with the meal ends it, and the first bite waits at the deck", function()
-    local s, _, shown, root = open(nil)
-    s.stage, s.bag, s.nest, shown.Nest, shown.Stage = 2, {"Raw"}, true, true, 2
-    root.Position = Layout.Egg.Position + Vector3.new(-F.Behaviour.Nest + 1, 0, 0)
-    think(s, 2000)
-    assert(shown.Nest)
-    root.Position = Layout.Pads.Feed
+check("station: it stays while energy comes, and rests there after an attack", function()
+    local s, _, shown = open(nil)
+    s.stage, shown.Stage, s.charged = 2, 2, 2000
     think(s, 2001)
-    assert(shown.Nest == false and #s.bag == 1 and Dynasty.first(s))
-    Dynasty.meal(s, "Raw")
-    assert(s.xp == 48)
+    assert(shown.Mood == "Charging" and shown.Goal == Vector3.zero)
+    s.rest[s.kaiju.id] = os.time() + 20
+    think(s, 2001.5)
+    assert(shown.Mood == "Resting" and shown.Goal == Vector3.zero)
 end)
-check("nest: the pad at the egg is open for the bite only, and closes again", function()
-    local state = {Stage = 2, XP = 0, ModuleDeck = 1, ModuleHatchery = 1, Nest = true}
+check("station: open from the hatch on, and the egg pad is not in the way", function()
+    local state = {Stage = 2, XP = 0, ModuleStation = 1, ModuleHatchery = 1}
     local function pads() return Config.pads(function(k) return state[k] end) end
-    assert(pads().Hatch and pads().Feed)
-    state.Nest = false
-    assert(not pads().Hatch and pads().Feed)
+    assert(not pads().Hatch and pads().Charge)
     state.Stage = 1
-    assert(pads().Hatch and not pads().Feed)
+    assert(pads().Hatch and not pads().Charge)
 end)
-check("nest: leaving before the bite loses nothing", function()
+check("leaving before the first charge loses nothing", function()
     local s, memory = open(nil)
-    s.stage, s.bag, s.nest, s.input, s.stock = 2, {"Raw"}, true, {}, {}
+    s.stage, s.input, s.stock = 2, {}, {}
     assert(Profile.save(s, true))
     local b = open(memory.value)
-    assert(b.stage == 2 and b.xp == 0 and b.bag[1] == "Raw" and not b.nest and Dynasty.first(b))
+    assert(b.stage == 2 and b.xp == 0 and not b.fought)
 end)
-check("funnel: the bite comes before the first plant, and old saves stay done", function()
+check("funnel: the first charge comes before the first plant, and old saves stay done", function()
     local order = table.concat(Milestones.Funnels.Onboarding, " ")
     assert(order:find("FirstHatch FirstFeeding FirstResource", 1, true), order)
-    local function marks(raw) local s = {xp = raw.xp, stage = 2, field = 1, tier = 1} Milestones.start(s, raw) return s.marks end
+    local function marks(raw) local s = {xp = raw.xp, stage = 2, field = 1, tier = 1, gen = 1} Milestones.start(s, raw) return s.marks end
     -- Left right after the bite at the nest: the first plant is still to come.
     local new = marks({xp = 48, marks = {FirstHatch = 12, FirstFeeding = 14}})
     assert(new.FirstFeeding == 14 and new.FirstResource == nil and new.FirstFood == nil)

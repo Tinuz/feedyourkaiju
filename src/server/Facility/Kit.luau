@@ -2,6 +2,7 @@
 --   ServerStorage.FacilityLowPoly  the island and research station set. All meshes share one palette
 --                                  texture made from ArtTokens and are authored in studs.
 --   ServerStorage.FacilityArchipelago  sea, reef, palms in two parts and everything around the island.
+--   ServerStorage.FacilityStation  the charging station: pylons, plates, pipe and converter.
 --   ServerStorage.FacilityKit      six plain shapes that take a colour.
 -- See tools/facility-art. A missing mesh becomes a plain part with the same bounding box, so the
 -- game also runs in a place without the art.
@@ -41,7 +42,7 @@ end
 function Kit.place(name, at, scale)
     local size, offset = Meshes.fit(name, scale)
     -- A sandbank is a flat rock in the colour of sand.
-    local part = source("FacilityLowPoly", name == "Dune" and "RockC" or name) or source("FacilityArchipelago", name)
+    local part = source("FacilityLowPoly", name == "Dune" and "RockC" or name) or source("FacilityArchipelago", name) or source("FacilityStation", name)
     if not part then
         part = Instance.new("Part")
         part.Name = name

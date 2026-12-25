@@ -1,7 +1,8 @@
 -- Plays the endless loop with the normal controls only: walking, and the same requests the HUD sends.
 -- No granted XP, credits or loot. Run in the Studio client on a fresh ProgressTest name, with Fight.luau next
 -- to it: tools/studio/bot.py does that. Settings: player attributes BotLaps (Titans to raise), BotMinutes, BotSkill,
--- BotRest (seconds between two attacks), BotUntil (growth of the first Kaiju at which it stops) and BotSeeds (one plant per later egg, "Thermal,Organic").
+-- BotUntil (growth of the first Kaiju at which it stops) and BotElements (one choice per egg, "Core,Cell,Module,Mix").
+-- BotPeek: seconds it stands still after a step that a person would look at (default 0).
 assert(game:GetService("RunService"):IsStudio() and game:GetService("RunService"):IsClient())
 local player = game.Players.LocalPlayer
 local shared = game.ReplicatedStorage.FeedYourKaijuShared
@@ -39,7 +40,7 @@ local function go(point, reach)
         local root, hum = player.Character.HumanoidRootPart, player.Character.Humanoid
         local flat = (root.Position - goal) * Vector3.new(1, 0, 1)
         if flat.Magnitude < (reach or 2.2) then break end
-        local path = pathing:CreatePath({AgentRadius = 2, AgentHeight = 5, AgentCanJump = false, WaypointSpacing = 8})
+        local path = pathing:CreatePath({AgentRadius = 1.4, AgentHeight = 5, AgentCanJump = false, WaypointSpacing = 8})
         path:ComputeAsync(root.Position, goal)
         -- No route starts right against a wall: step aside first, like a player does.
         for _, step in {Vector3.new(-2.5, 0, 0), Vector3.new(2.5, 0, 0), Vector3.new(0, 0, 2.5), Vector3.new(0, 0, -2.5)} do
@@ -73,9 +74,16 @@ local function use(pad, batch, which, expected)
     task.wait(.3)
 end
 local function have(k) return k == "Credits" and get("Credits") or get("Cargo" .. k) or 0 end
+-- The mech in front of the young Kaiju, or a form that waits: both ask for the player at the station.
+local function called()
+    local duel = get("Duel")
+    if duel and duel < C.Duel.Hits then return "Hit" end
+    local stage = get("Stage")
+    if stage > 1 and stage < 4 and get("XP") >= C.limit(stage) then return "Grow" end
+end
 local function gather(want)
     for _ = 1, 14 do
-        if get("Materials") >= want then return end
+        if get("Materials") >= want or called() then return end
         local best, distance
         for _, crop in model.Crops:GetChildren() do
             local d = (crop:GetPivot().Position - player.Character:GetPivot().Position).Magnitude
@@ -86,7 +94,7 @@ local function gather(want)
     end
 end
 local function buy()
-    local facts = Config.facts(get, get("SeenModule"))
+    local facts = Config.facts(get)
     -- Alternate the two paths, processor first: a better press is needed for better plants.
     for _, which in facts.Field < facts.Tier and {"Speed", "Storage", "Field", "Processor"} or {"Speed", "Storage", "Processor", "Field"} do
         local offer = P.offer(which, facts.Field, facts.Tier, facts.Speed, facts.Storage)
@@ -103,14 +111,6 @@ local function buy()
         end
     end
 end
-local function needsLoot()
-    if get("Stage") < 3 then return false end
-    for _, which in {"Field", "Processor"} do
-        if P.offer(which, get("FieldTier"), get("Tier"), true, true) then return true end
-    end
-    return get("SeenModule") ~= true
-end
-
 -- One attack with the behaviour of Fight.luau.
 local round
 local connection = raid.OnClientEvent:Connect(function(op, id, a, b, c, d, e, f, species)
@@ -139,9 +139,17 @@ local connection = raid.OnClientEvent:Connect(function(op, id, a, b, c, d, e, f,
         elseif op == "End" then round.result = a end
     end
 end)
-local lastRaid = os.clock()
 local opened = {}
-local function attack()
+-- The strongest one that has slept enough, by id; nil when nobody can go.
+local Http = game:GetService("HttpService")
+local function rests(id) return (Http:JSONDecode(get("Rests") or "[]")[id] or 0) - workspace:GetServerTimeNow() > 0 end
+local function fighter()
+    if get("Stage") >= 3 and not rests("Current") then return "Current" end
+    for _, entry in Http:JSONDecode(get("Titans") or "[]") do
+        for _, titan in entry.list or {} do if not rests(titan.id) then return titan.id end end
+    end
+end
+local function attack(who)
     use("Deploy", false)
     local power = get("Power")
     -- The last place that is open and not too hard, and there the highest level this Kaiju can take.
@@ -153,7 +161,7 @@ local function attack()
     for level = get("Threat" .. zone) or 1, 2, -1 do if power >= T.power(zone, level) then threat = level break end end
     phase("Combat")
     round = nil
-    raid:FireServer("Deploy", 0, zone, {threat = threat})
+    raid:FireServer("Deploy", 0, zone, {threat = threat, fighter = who})
     local limit = os.clock() + 5
     while not round and os.clock() < limit do task.wait(.05) end
     if not round then note("DEPLOY FAILED " .. zone .. " " .. threat) return end
@@ -165,10 +173,9 @@ local function attack()
     end
     local r, parts = s.result, {}
     for k, n in r and r.total or {} do if n > 0 then table.insert(parts, k .. " " .. n) end end
-    note(("RAID %s T%d power %d %s %.0fs%s%s%s%s  %s"):format(zone, threat, power, r and r.reason or "timeout", os.clock() - s.started,
+    note(("RAID %s T%d power %d %s %.0fs%s%s%s%s  $%d  %s"):format(zone, threat, power, r and r.reason or "timeout", os.clock() - s.started,
         r and r.guardian and " GUARDIAN" or "", r and r.opened and " OPENED " .. r.opened or "", s.healed and " healed " .. s.healed or "",
-        s.burned and " burns " .. s.burned or "", table.concat(parts, ", ")))
-    lastRaid = os.clock()
+        s.burned and " burns " .. s.burned or "", r and r.cash + r.extraCash or 0, table.concat(parts, ", ")))
     task.wait(1)
 end
 local function research()
@@ -187,21 +194,27 @@ local function research()
     note(("RESEARCH %s %d%s"):format(best, before + 1, get("Research" .. best) == before + 1 and "" or "  REFUSED"))
     return true
 end
--- The plant of this egg, set on the seeds pad like a player does.
-local seeds = string.split(player:GetAttribute("BotSeeds") or "Thermal,Organic,Mutated,Mix", ",")
-local function sow()
-    local generation = get("Generation")
-    if generation < 2 or not Config.pads(get).Seeds then return end
-    local want = seeds[(generation - 2) % #seeds + 1]
-    local list = C.seeds(get("FieldTier"), get("Tier"))
-    if not table.find(list, want) then return end
-    for _ = 1, #list do
-        if (get("Seed") ~= "" and get("Seed") or list[1]) == want then return end
-        use("Seeds", false)
-        task.wait(.25)
-        note("SEEDS " .. tostring(get("Seed")))
+-- The element of this egg, chosen at the station like a player does, and the converter when it has run out.
+local wishes = string.split(player:GetAttribute("BotElements") or "Core,Cell,Module,Mix", ",")
+local function choose()
+    if get("Raids") == 0 and get("Generation") == 1 or get("Stage") < 2 then return end
+    local want = wishes[(get("Generation") - 1) % #wishes + 1]
+    if get("Element") ~= want then
+        use("Charge", false, want)
+        note("ELEMENT " .. want .. (get("Element") == want and "" or "  REFUSED"))
+        return true
     end
+    if want == "Mix" or have(want) > 0 or C.limit(get("Stage")) <= get("XP") then return end
+    local from = C.convert(have, want, get("ResearchConvert") or 0)
+    if not from then return end
+    local before = have(want)
+    use("Charge", false, "Convert", want)
+    task.wait(.2)
+    note(("CONVERT %s to %s: %d"):format(from, want, have(want) - before))
+    return true
 end
+local peek = player:GetAttribute("BotPeek") or 0
+local function look() if peek > 0 then phase("Look") task.wait(peek) end end
 
 task.spawn(function()
     local laps = player:GetAttribute("BotLaps") or 1
@@ -216,12 +229,29 @@ task.spawn(function()
                 note("HATCH kaiju " .. get("Generation") .. " look " .. get("Look"))
                 task.wait(.5)
             end
-            if get("XP") >= L.TitanXP and get("Carried") == 0 then
+            local call = called()
+            if call == "Hit" then
+                note(("MECH  XP %d"):format(get("XP")))
+                go(Layout.Pads.Charge)
+                phase("Mech")
+                local start = os.clock()
+                while called() == "Hit" and os.clock() - start < 30 do remote:FireServer("Charge", false, "Hit") task.wait(.45) end
+                task.wait(.3)
+                note(("KNOCK-OUT in %.1fs  $%d"):format(os.clock() - start, get("Credits")))
+                look()
+                continue
+            elseif call == "Grow" then
+                use("Charge", false, "Grow")
+                task.wait(.5)
+                note(("GREW UP to stage %d"):format(get("Stage")))
+                look()
+            end
+            if Config.facts(get).Egg then
                 local old = get("Generation")
                 use("Hatch", false, "Next")
                 task.wait(1)
                 note(("TITAN %d -> %d  log %s  next egg %s, pity %d"):format(old, get("Generation"), get("Titans"), get("Look"), get("Pity")))
-                if get("Generation") > old then done += 1 lastRaid = os.clock() end
+                if get("Generation") > old then done += 1 end
                 continue
             end
             if get("Stage") ~= stage then
@@ -229,7 +259,7 @@ task.spawn(function()
                 note(("STAGE %d  XP %d  look %s  power %d"):format(stage, get("XP"), get("Look"), get("Power")))
             end
             -- There must always be something to work on.
-            local facts = Config.facts(get, get("SeenModule"))
+            local facts = Config.facts(get)
             local goal = Config.goal(facts, have, function(id) return get("Research" .. id) or 0 end)
             if not goal then note("NO GOAL") elseif goals[#goals] ~= goal.Name then table.insert(goals, goal.Name) end
             for _, def in Config.Modules do
@@ -239,34 +269,30 @@ task.spawn(function()
                     lastTier[def.Id] = tier
                 end
             end
-            local acted = false
-            if get("ReadyPlants") + get("Carried") == 0 and buy() then acted = true end
-            if get("ReadyPlants") + get("Carried") == 0 then
-                for _ = 1, 4 do if research() then acted = true else break end end
-                sow()
-                -- An attack for what the workshop needs, and otherwise one after every few minutes of feeding.
-                local fighter = get("Stage") >= 3 or get("Titans") ~= "[]"
-                if not acted and fighter and (needsLoot() or os.clock() - lastRaid > (player:GetAttribute("BotRest") or 330)) then attack() acted = true end
+            if get("Stage") > 1 and get("XP") == 0 then
+                -- The young one runs to the station. Its first charge comes when it stands there.
+                go(Layout.Pads.Charge)
+                phase("First charge")
+                local limit = os.clock() + 35
+                while get("XP") == 0 and os.clock() < limit do task.wait(.05) end
+                note("FIRST CHARGE  XP " .. get("XP"))
+                look()
+            end
+            if get("Materials") == 0 then
+                if buy() then continue end
+                if choose() then continue end
+                for _ = 1, 4 do if not research() then break end end
+                local who = fighter()
+                if who then attack(who) continue end
             end
             local spec = C.machine(get("Tier"), get("Speed"), get("Storage"))
-            local first = get("XP") == 0 and get("Generation") == 1
-            if get("Carried") == 0 and get("Input") <= spec.Input - 6 then
-                gather(first and 4 or math.min(C.ResourceLimit, spec.Input - get("Input")))
-                if get("ReadyPlants") > 0 then use("Supply", true) end
-            end
-            if get("Carried") == 0 then
-                local want = first and 1 or math.min(C.CarryLimit, get("Stored") + get("Input"))
-                go(Layout.Pads.Collect)
-                phase("Wait food")
-                local patience = os.clock() + (first and 12 or 9)
-                while get("Stored") < want and os.clock() < patience do task.wait(.1) end
-                if get("Stored") > 0 then use("Collect", true) end
-            end
-            if get("Carried") > 0 then
-                use("Feed", true)
-                phase("Feed")
-                task.wait(.2)
-                while get("Busy") do task.wait(.05) end
+            local room = spec.Input - get("Input")
+            if room >= 5 then
+                gather(math.min(C.ResourceLimit, room, get("Generation") == 1 and get("XP") < 100 and 4 or 99))
+                if get("Materials") > 0 and not called() then use("Supply", true) end
+            else
+                phase("Wait")
+                task.wait(.3)
             end
         end
     end, debug.traceback)

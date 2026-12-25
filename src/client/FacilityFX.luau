@@ -10,7 +10,7 @@ local FX = {}
 local built = Instance.new("BindableEvent")
 FX.Built = built.Event
 local Role = require(game.ReplicatedStorage.FeedYourKaijuShared.ArtTokens).Role
-local tint = {Field = Role.Harvest, Processor = Role.Food, Storage = Role.Upgrade, Turbo = Role.Power, Deck = Role.Food, Habitat = Role.Harvest,
+local tint = {Field = Role.Harvest, Processor = Role.Power, Storage = Role.Upgrade, Turbo = Role.Power, Station = Role.Power, Habitat = Role.Harvest,
     Hatchery = Role.Research, Gate = Role.Upgrade, Intake = Role.Upgrade, Workshop = Role.Upgrade, Lab = Role.Research, Grounds = Role.Power}
 
 local folder = Instance.new("Folder")

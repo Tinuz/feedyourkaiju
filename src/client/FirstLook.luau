@@ -8,8 +8,8 @@ local Now = require(script.Parent.Reveal.Now)
 local GuiService, Input = game:GetService("GuiService"), game:GetService("UserInputService")
 local OFFSET, FOV, PITCH = Vector3.new(4.6, 1.2, 0), 62, math.rad(-9)
 
--- After the first bite the hatchling runs off, and the view turns to where the player goes next: the field, with
--- the Feeding Deck in the same direction. A tap on the screen or on a button changes nothing. Walking, dragging
+-- After its birth the hatchling runs off, and the view turns after it: to the charging station, with the field in the
+-- same direction. A tap on the screen or on a button changes nothing. Walking, dragging
 -- the view or the right stick hands the camera back at once, facing the same way.
 -- Roblox's camera ignores a direction set from outside, but adopts it when it takes over again.
 local LIMIT, TURN, CLOSE, DRAG = 4, 2.6, math.rad(4), 36
@@ -68,8 +68,8 @@ return function(plot, target)
     local humanoid = character:WaitForChild("Humanoid", 10)
     if not humanoid then return end
     plot:GetAttributeChangedSignal("Stage"):Once(function()
-        -- First its birth and its first bite, then the way to the field.
-        while Now.hold(plot) or plot:GetAttribute("Nest") do task.wait() end
+        -- First its birth, then the way to the station.
+        while Now.hold(plot) do task.wait() end
         if plot:GetAttribute("Stage") == 2 and humanoid.Parent then follow(humanoid, target) end
     end)
     humanoid.CameraOffset = OFFSET

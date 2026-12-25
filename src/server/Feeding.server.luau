@@ -1,12 +1,14 @@
 -- One session per player: their own plot, Kaiju, machine and inventory. The server decides
 -- everything; clients only ask for an action on the pad they stand on.
+-- The player keeps the press supplied. Its energy flows to the charging station by itself, together with the element
+-- the player chose there, and that is how the Kaiju grows.
 local Players = game:GetService("Players")
 local Tween = game:GetService("TweenService")
 local shared = game.ReplicatedStorage:WaitForChild("FeedYourKaijuShared")
 local C = require(shared.FeedingConfig)
 local Config = require(shared.FacilityConfig)
 local Layout = require(shared.Layout)
-local food = require(shared.Biomass)
+local build = require(shared.Biomass)
 local Progress = require(shared.Progression)
 local Research = require(shared.Research)
 local Lineage = require(shared.Lineage)
@@ -34,23 +36,11 @@ local sessions = {}
 local opening = 0
 local shutdown = false
 
-local function ready(s)
-    local n = 0
-    for _, k in s.materials do if C.recipe(k, s.tier) then n += 1 end end
-    s.place.set("ReadyPlants", n)
-end
 local function machine(s)
-    ready(s)
     s.spec = C.machine(s.tier, s.speed, s.storage)
     s.place.set("Speed", s.speed)
     s.place.set("Storage", s.storage)
     s.place.set("Tier", s.tier)
-end
-local function credits(s, delta)
-    if s.balance + delta < 0 then return false end
-    s.balance += delta
-    s.place.set("Credits", s.balance)
-    return true
 end
 local function stage(s, nextStage)
     s.stage = nextStage
@@ -58,21 +48,17 @@ local function stage(s, nextStage)
     if events[nextStage] then events[nextStage]:Fire(s.player, s.place.state, s.xp) end
 end
 
-local function carry(s, character, from, raw)
+-- The plants on the back of the player.
+local function carry(s, character, from)
     local root = character:FindFirstChild("HumanoidRootPart")
     if not root then return end
-    local name = raw and "ResourceStack" or "CarryStack"
-    local stack = character:FindFirstChild(name) or Instance.new("Folder")
-    stack.Name = name
-    for i, kind in raw and s.materials or s.bag do
+    local stack = character:FindFirstChild("ResourceStack") or Instance.new("Folder")
+    stack.Name = "ResourceStack"
+    for i, kind in s.materials do
         if stack:FindFirstChild(tostring(i)) then continue end
-        local item = food(kind)
-        item:ScaleTo(item:GetScale() * .61)
-        local offset = CFrame.new((i % 2 == 1 and -1 or 1) * 1.68, -1.12 + math.floor((i - 1) / 2) * 1.01, .92)
-        if raw then
-            item:ScaleTo(.47)
-            offset = CFrame.new(((i - 1) % 3 - 1) * .84, -1 + math.floor((i - 1) / 3) * .95, 1.35)
-        end
+        local item = build(kind)
+        item:ScaleTo(.47)
+        local offset = CFrame.new(((i - 1) % 3 - 1) * .84, -1 + math.floor((i - 1) / 3) * .95, 1.35)
         local initial = from and root.CFrame:ToObjectSpace(CFrame.new(from)) or offset
         item:PivotTo(root.CFrame * initial)
         local weld = Instance.new("Weld")
@@ -86,37 +72,15 @@ local function carry(s, character, from, raw)
         end
     end
     stack.Parent = character
-    ready(s)
-    local set = s.place.set
-    set("Materials", #s.materials)
-    local mutated = 0
-    for _, kind in s.materials do if kind == "Mutated" then mutated += 1 end end
-    set("Mutated", mutated)
-    set("Carried", #s.bag)
+    s.place.set("Materials", #s.materials)
 end
 
 local function gather(s, char, item)
-    local kind = item.Name
-    if C.Resources[kind] then
-        if #s.materials >= C.ResourceLimit or not C.Recipes[kind] then return false end
-        if not C.recipe(kind, s.tier) and #s.materials >= C.ResourceLimit - 2 then return false end
-        table.insert(s.materials, kind)
-        carry(s, char, item:GetPivot().Position, true)
-        item:Destroy()
-        Milestones.mark(s, "FirstResource")
-        if not s.seen[kind] then
-            s.place.tell("Resource", kind)
-            s.seen[kind] = true
-        end
-        return true
-    end
-    if item.Parent ~= s.place.stockFolder or not C.Food[kind] or #s.bag >= C.CarryLimit then return false end
-    table.insert(s.bag, kind)
-    s.place.set("NextFood", kind)
-    s.place.tell(if s.seen[kind] then "Pickup" else "Discovery", kind)
-    s.seen[kind] = true
+    if #s.materials >= C.ResourceLimit then return false end
+    table.insert(s.materials, item.Name)
     carry(s, char, item:GetPivot().Position)
     item:Destroy()
+    Milestones.mark(s, "FirstResource")
     return true
 end
 
@@ -129,58 +93,107 @@ local function location(s)
     end
 end
 
-local function feed(s, count)
+-- The training mech comes once the young Kaiju is strong enough, and stays until it is beaten.
+local function mech(s)
+    if s.stage ~= 2 or s.fought or s.mech or s.xp < C.Duel.XP then return end
+    s.mech = {hits = 0, last = 0}
+    s.place.set("Duel", 0)
+end
+-- After every change of growth. before: its numbers until now.
+local function grew(s, before)
     local place = s.place
-    s.busy = true
-    place.set("Busy", true)
-    for i = 1, count do
-        if s.gone then return end
-        local pad, char = location(s)
-        if pad ~= (s.nest and "Hatch" or "Feed") or s.stage == 1 then break end
-        local stack = char:FindFirstChild("CarryStack")
-        local item = stack and stack:FindFirstChild(tostring(#s.bag))
-        if not item then break end
-        local kind = table.remove(s.bag)
-        s.bite = kind
-        place.set("NextFood", s.bag[#s.bag] or "")
-        local hand = char:FindFirstChild("RightHand") or char:FindFirstChild("Right Arm")
-        local first = Dynasty.first(s)
-        place.show("Throw", kind, hand and hand.Position or item:GetPivot().Position, now(), first)
-        item:Destroy()
-        place.set("Carried", #s.bag)
-        task.wait(C.Bite)
-        if s.gone then return end
-        s.bite = nil
-        local before = Progress.stats(s.xp, s.stage)
-        local young = not Dynasty.ready(s)
-        local gain, pay = Dynasty.meal(s, kind)
-        place.set("XP", s.xp)
-        if first then s.cheer = now() + C.Behaviour.Cheer end
-        credits(s, pay)
+    place.set("XP", s.xp)
+    local after = Progress.stats(s.xp, s.stage)
+    if after.Level > before.Level then place.tell("Level", after.Level, before.Level) end
+    if Dynasty.grown(s) then place.tell("Unlock") end
+    mech(s)
+    Facility.sync(s)
+end
+-- One turn of the station. Everybody sees the pulse through the pipe; the growth comes when it arrives.
+local function charge(s, first)
+    local place, element = s.place, nil
+    if not first then
+        if not Processor.draw(s) then return end
+        element = C.next(s.element, function(k) return s.cargo[k] end, s.diet, s.stage == 4)
+        if element then Profiles.cargo(s, element, -1) end
+        s.flow = element or "Raw"
+    end
+    s.charged = now()
+    place.show("Charge", first and "First" or element or "", now())
+    task.wait(C.Flow)
+    if s.gone or s.closing then return end
+    s.flow = nil
+    local before = Progress.stats(s.xp, s.stage)
+    local gain, own
+    if first then
+        gain = math.floor(C.FirstCharge * (place.get("Appetite") or 1) + .5)
+        Dynasty.grow(s, C.FirstCharge)
+        s.cheer = now() + C.Behaviour.Cheer
         Milestones.mark(s, "FirstFeeding")
-        local nextStage = C.stage(s.xp)
-        local entered = nextStage ~= s.stage
-        if entered then
-            stage(s, nextStage)
-            if nextStage >= 3 then Milestones.mark(s, "FirstAdult") end
-            if nextStage >= 4 then Milestones.mark(s, "FirstEvolved") end
-        end
-        local after = Progress.stats(s.xp, s.stage)
-        if after.Level > before.Level then place.tell("Level", after.Level, before.Level) end
-        if Dynasty.grown(s) then place.tell("Unlock") end
-        if entered then Kaiju.entered(s) end
-        Facility.sync(s)
         s.dirty = true
-        place.tell("Reward", kind, gain, pay)
-        -- Fully grown: the rest of the food stays in hand for the next one.
-        if young and Dynasty.ready(s) then place.tell("Grown") break end
-        if i < count then task.wait(C.FeedInterval - C.Bite) end
+    else
+        gain, own = Dynasty.charge(s, element)
+        if element then
+            Milestones.mark(s, "FirstElement")
+            s.dirty = true
+        end
     end
-    if not s.gone then
-        s.happy = now() + C.Behaviour.Satisfaction
-        s.busy = false
-        place.set("Busy", false)
+    grew(s, before)
+    place.tell("Charged", gain, element or "", own == true)
+    if Dynasty.full(s) then
+        s.dirty = true
+        place.tell("Full")
     end
+end
+-- Nothing flows while the Kaiju at home is out, or while its growth has no room.
+local function charging(s)
+    return s.stage > 1 and not Dynasty.full(s) and #s.stock > 0 and s.player:GetAttribute("Fighter") ~= "Current"
+end
+
+-- One blow against the mech. It never hits back, so nobody can lose their first fight.
+local function hit(s)
+    local fight = s.mech
+    if not fight or now() - fight.last < C.Duel.Swing * .8 then return end
+    fight.last = now()
+    fight.hits += 1
+    s.place.set("Duel", fight.hits)
+    if fight.hits < C.Duel.Hits then return end
+    s.fought = true
+    s.cheer = now() + C.Behaviour.Cheer
+    local before = Progress.stats(s.xp, s.stage)
+    if s.gen == 1 then Profiles.money(s, C.Duel.Prize) else Dynasty.grow(s, C.FirstCharge) end
+    s.mech = nil
+    grew(s, before)
+    s.place.set("Fought", true)
+    s.place.tell("Fight", s.gen == 1 and C.Duel.Prize or 0)
+    s.dirty = true
+    Milestones.mark(s, "FirstFight")
+    task.delay(4, function() if not s.gone and not s.mech then s.place.set("Duel", nil) end end)
+end
+
+-- The player lets the Kaiju grow up. Asked for at the station, so the great moment never comes during something else.
+local function grow(s)
+    if s.stage == 2 and not s.fought or not Dynasty.advance(s) then return end
+    s.dirty = true
+    s.place.set("XP", s.xp)
+    local open = Dynasty.grown(s)
+    stage(s, s.stage)
+    if open then s.place.tell("Unlock") end
+    Milestones.mark(s, if s.stage >= 4 then "FirstEvolved" else "FirstAdult")
+    Kaiju.entered(s)
+    Facility.sync(s)
+end
+
+-- The converter makes the element the player wants out of the one there is most of.
+local function convert(s, wanted)
+    local from, take, give = C.convert(function(k) return s.cargo[k] end, wanted, s.research.Convert)
+    if not from then return end
+    Profiles.cargo(s, from, -take)
+    Profiles.cargo(s, wanted, give)
+    Profiles.discover(s, wanted)
+    s.dirty = true
+    Milestones.mark(s, "FirstConvert")
+    s.place.tell("Converted", from, take, wanted, give)
 end
 
 local function owned(s, key)
@@ -195,11 +208,9 @@ local function purchase(s, pad, upgrade, expected)
     if not offer or expected ~= (upgrade == "Field" and s.field or s.tier) then return end
     for k, n in offer.Cost do if owned(s, k) < n then return end end
     for k, n in offer.Cost do
-        if k == "Credits" then credits(s, -n) else Profiles.cargo(s, k, -n) end
+        if k == "Credits" then Profiles.money(s, -n) else Profiles.cargo(s, k, -n) end
     end
     if upgrade == "Field" then
-        s.seed = nil
-        s.place.set("Seed", "")
         Field.apply(s, s.field + 1)
     else
         if upgrade == "Speed" then s.speed = true elseif upgrade == "Storage" then s.storage = true else s.tier += 1 end
@@ -221,7 +232,7 @@ local function improve(s, id, expected)
     if not cost then return end
     for k, n in cost do if owned(s, k) < n then return end end
     for k, n in cost do
-        if k == "Credits" then credits(s, -n) else Profiles.cargo(s, k, -n) end
+        if k == "Credits" then Profiles.money(s, -n) else Profiles.cargo(s, k, -n) end
     end
     if Dynasty.improve(s, id) then s.place.tell("Unlock") end
     s.dirty = true
@@ -236,7 +247,8 @@ local function release(s)
     local titan, new = Dynasty.release(s)
     if not titan then return end
     local place = s.place
-    s.happy, s.untilTime, s.intent = 0, 0, nil
+    s.untilTime, s.intent, s.charged, s.mech = 0, nil, nil, nil
+    place.set("Duel", nil)
     place.set("Mood", "Idle")
     place.set("Goal", Vector3.zero)
     place.set("XP", s.xp)
@@ -265,7 +277,10 @@ end
 local function request(s, action, batch, upgrade, expected)
     if action == "Film" then film(s, expected) return end
     local player = s.player
-    if player:GetAttribute("Deployed") or not s.open or s.closing or s.lost or s.busy or now() - s.last < .14 then return end
+    if player:GetAttribute("Deployed") or not s.open or s.closing or s.lost then return end
+    -- The young Kaiju reached the station on the screen of its owner: its first charge is free.
+    if action == "Arrive" then s.arrived = s.hatched ~= nil and now() - s.hatched > 1 return end
+    if now() - s.last < .14 then return end
     s.last = now()
     local pad, char = location(s)
     if not pad or pad ~= action or typeof(batch) ~= "boolean" then return end
@@ -273,32 +288,16 @@ local function request(s, action, batch, upgrade, expected)
         release(s)
     elseif pad == "Hatch" and upgrade == "Guard" then
         if Dynasty.guard(s, expected) then s.dirty = true end
-    elseif pad == "Hatch" and upgrade == "Feed" then
-        -- The first bite. Asked for by name, so a double tap on the egg can never spend it during the film.
-        if s.nest and s.stage == 2 and #s.bag > 0 then feed(s, 1) end
     elseif pad == "Hatch" and s.stage == 1 then
         Milestones.mark(s, "FirstEggInteraction")
-        -- The first Kaiju of all brings its first meal along: the player feeds it before they learn to make food.
-        if Dynasty.first(s) and #s.bag == 0 then
-            s.bag[1] = "Raw"
-            s.place.set("NextFood", "Raw")
-            carry(s, char, s.place.world(Layout.Egg.Position))
-            s.nest = true
-            s.place.set("Nest", true)
-        end
         -- Its look comes first: from now on it may show a mutation.
         s.stage = 2
+        s.hatched, s.arrived = now(), false
         Dynasty.grown(s)
         stage(s, 2)
         Kaiju.entered(s)
         s.dirty = true
         Milestones.mark(s, if s.gen > 1 then "SecondHatch" else "FirstHatch")
-    elseif pad == "Seeds" then
-        local list = C.seeds(s.field, s.tier)
-        local index = table.find(list, s.seed or list[1]) or 1
-        Field.sow(s, list[index % #list + 1])
-        s.dirty = true
-        s.place.tell("Seeds", s.seed)
     elseif pad == "Research" and type(upgrade) == "string" then
         improve(s, upgrade, expected)
     elseif pad == "Supply" then
@@ -306,19 +305,27 @@ local function request(s, action, batch, upgrade, expected)
         if n > 0 then
             local stack = char:FindFirstChild("ResourceStack")
             if stack then stack:Destroy() end
-            carry(s, char, nil, true)
+            carry(s, char)
             Processor.refresh(s)
             Milestones.mark(s, "FirstProcessorInput")
             s.place.tell("Supply", n)
         end
-    elseif pad == "Collect" then
-        local count = math.min(batch and C.CarryLimit or 1, #s.stock, C.CarryLimit - #s.bag)
-        if count <= 0 then return end
-        for _ = 1, count do gather(s, char, table.remove(s.stock)) end
-        s.place.set("Stored", #s.stock)
-        Processor.refresh(s)
-    elseif pad == "Feed" and #s.bag > 0 then
-        feed(s, batch and #s.bag or 1)
+    elseif pad == "Charge" and upgrade == "Hit" then
+        hit(s)
+    elseif pad == "Charge" and upgrade == "Grow" then
+        grow(s)
+    elseif pad == "Charge" and upgrade == "Convert" then
+        convert(s, expected)
+    elseif pad == "Charge" and (upgrade == "Mix" or C.element(upgrade)) then
+        s.element = upgrade
+        s.place.set("Element", upgrade)
+        s.dirty = true
+        -- The first element of all shows at once what it does, also when the rack is empty after the attack. Once only.
+        if not s.primed and s.marks and s.marks.FirstElement == nil and #s.stock == 0
+            and C.next(upgrade, function(k) return s.cargo[k] end, s.diet, s.stage == 4) then
+            s.primed = true
+            for _ = 1, C.Primer do Processor.serve(s) end
+        end
     elseif (pad == "Console" or pad == "Upgrade") and type(upgrade) == "string" then
         purchase(s, pad, upgrade, expected)
     end
@@ -333,19 +340,20 @@ for _, slot in Plots.slots do
 end
 
 -- Builds the base from the loaded profile. Nothing in here waits.
-local function build(s, place)
+local function furnish(s, place)
     s.place = place
     Plots.open(place)
     Milestones.start(s, s.data)
-    for k, v in {XP = s.xp, Materials = #s.materials, Mutated = 0, NextFood = s.bag[#s.bag] or "", Stored = 0,
-        Carried = #s.bag, Busy = false, NextAt = 0, Mood = "Idle", Goal = Vector3.zero} do place.set(k, v) end
-    credits(s, 0)
+    for k, v in {XP = s.xp, Materials = #s.materials, Stored = 0, NextAt = 0, Mood = "Idle", Goal = Vector3.zero} do place.set(k, v) end
+    Profiles.money(s, 0)
     Profiles.publish(s)
     s.cooked = Dynasty.night(s, s.data.left, os.time())
     Dynasty.publish(s)
     Field.apply(s, s.field)
     place.set("Stage", s.stage)
     machine(s)
+    if s.stage == 2 and s.xp == 0 then s.hatched = now() end
+    mech(s)
     Facility.foundation(place)
     Facility.sync(s, true)
     Processor.restore(s, s.data)
@@ -371,7 +379,7 @@ local function start(player, place)
         Plots.release(place)
         return
     end
-    local ok, message = xpcall(build, debug.traceback, s, place)
+    local ok, message = xpcall(furnish, debug.traceback, s, place)
     if not ok then
         warn("Facility failed to open", message)
         Profiles.abandon(s)
@@ -418,13 +426,27 @@ local function run(s)
             task.wait(.035)
         end
     end)
-    -- The Night Kitchen fills the rack, the Harvest Drone the hopper. Both also work during an attack.
+    task.spawn(function()
+        while not s.gone do
+            -- Without an answer from its owner's screen the first charge comes by itself.
+            if s.stage == 2 and s.xp == 0 then
+                if s.arrived or now() - s.hatched > 30 then charge(s, true) end
+                task.wait(.1)
+            elseif charging(s) then
+                charge(s)
+                task.wait(C.Charge - C.Flow)
+            else
+                task.wait(.15)
+            end
+        end
+    end)
+    -- The Night Charger fills the rack, the Harvest Drone the hopper. Both also work during an attack.
     task.spawn(function()
         local due = 0
         while not s.gone do
             task.wait(.5)
             if s.gone then break end
-            if s.pantry > 0 and Processor.serve(s, Dynasty.recipe(s)) then
+            if s.pantry > 0 and Processor.serve(s) then
                 s.pantry -= 1
                 place.set("Pantry", s.pantry)
             end
@@ -453,7 +475,6 @@ local function join(player)
         if not root or not s or s.gone then return end
         char:PivotTo(place.origin * Facility.entry(place) * CFrame.new(0, 3.2, 0))
         carry(s, char)
-        carry(s, char, nil, true)
         humanoid.Died:Once(function()
             task.wait(Players.RespawnTime)
             if player.Parent and not s.gone then player:LoadCharacterAsync() end
@@ -476,7 +497,7 @@ local function join(player)
     -- Play time starts when the player can act.
     s.joined = os.clock()
     Milestones.mark(s, "PlayerReady")
-    if s.cooked > 0 then place.tell("Night", s.cooked, Dynasty.recipe(s)) end
+    if s.cooked > 0 then place.tell("Night", s.cooked) end
 end
 
 Players.PlayerRemoving:Connect(function(player)

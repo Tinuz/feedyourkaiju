@@ -15,7 +15,7 @@ local states = Instance.new("Folder")
 states.Name = "FacilityPlots"
 
 -- What everybody may see of an island, next to its modules. All other values only reach the owner.
-local public = {Stage = true, XP = true, Look = true, Size = true, Species = true, Rarity = true, Guard = true, Mood = true, Goal = true, Busy = true, Nest = true}
+local public = {Stage = true, XP = true, Look = true, Size = true, Species = true, Rarity = true, Guard = true, Mood = true, Goal = true, Duel = true}
 local function isPublic(key) return public[key] == true or key:sub(1, 6) == "Module" end
 
 for n = 1, Layout.Slots do

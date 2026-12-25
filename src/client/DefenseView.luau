@@ -119,12 +119,15 @@ function V.start(s,hp)
     for i,site in s.sites do
         local rule=s.zone.Loot[site.class]
         if not rule or rule[2]<.7 or rule[1]=="Scrap" and s.key~="Village" then continue end
-        local r=F.Resources[rule[1]]
+        -- An element comes from the deck of the place: the sign has the colour of the one that is found most.
+        local element=rule[1]~="Scrap"
+        local r=F.Resources[element and (s.zone.Main or "Cell") or "Scrap"]
+        local short=element and "ELEMENT" or r.Short
         local p=part(s,s.world,v(.1,.1,.1),site.foot+v(0,math.min(site.height,s.form.Height*1.6)+5,0),r.Color,true)
         p.Name="ResourceTag"
         p.Transparency=1
         local l=tag(s,p,Vector3.zero,r.Color)
-        l.Text=site.class=="Grid" and "⚡ GRID "..site.number or "◇ "..r.Short
+        l.Text=site.class=="Grid" and "⚡ GRID "..site.number or (element and "◆ " or "◇ ")..short
         local shield
         if site.guard then
             guarded=true
@@ -136,7 +139,7 @@ function V.start(s,hp)
             shield.CastShadow=false
             l.Text="SHIELD • Grid "..s.sites[site.guard].number
         end
-        s.shields[i]={site=site,sign=p,part=shield,label=l,short=r.Short}
+        s.shields[i]={site=site,sign=p,part=shield,label=l,short=short}
     end
     if guarded then table.insert(s.notices,{s.zone.Name.." • break the cyan grids\nto open the shielded buildings",4}) end
 end
@@ -187,8 +190,12 @@ function V.event(s,op,a,b,c,d)
         if s.items[a] then s.items[a].m:Destroy() s.items[a]=nil end
         s.bag[b]=c
         local r=F.Resources[b]
-        if d then table.insert(s.notices,{"NEW • "..r.Name.." / "..r.Rarity.."\n".."Upgrade • "..r.Use,3})
+        if d then table.insert(s.notices,{"NEW • "..r.Name:upper().."\n"..r.Use,3})
         else s.feedback="+1 "..r.Name s.untilTime=time()+1 end
+    elseif op=="Cash" then
+        -- a: dollars of this blow, c: everything of this attack so far.
+        s.cash=c
+        s.gain,s.gainUntil=(time()<(s.gainUntil or 0) and s.gain or 0)+a,time()+1
     elseif op=="Level" then
         s.level=a
     else return false end
