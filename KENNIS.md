@@ -287,6 +287,8 @@ nohup /Applications/RobloxStudio.app/Contents/MacOS/RobloxStudio -task EditPlace
   python3 tools/studio/multi.py mixed                                # vier spelers tegelijk, zonder lopende speeltest
   python3 tools/studio/studio.py lua design/Core-Loop/Simulate.luau  # 600 uur op papier
   ```
+- **Vier spelers:** `multi.py` opent vijf extra vensters (server en vier spelers) en sluit ze weer. De spelers beginnen met de saves uit `_Saves.luau`. Elke regel van de scène staat ook in het logboek van de testserver, met `[Scene]` ervoor: zo zie je waar hij blijft hangen. Studio kapt een opdracht af na 300 seconden, tenzij je `timeout` meegeeft (hoogstens 900). De test loopt dan door en blokkeert de volgende.
+- **Een `LocalScript` in `ReplicatedStorage` draait niet.** Gebruik daar een `Script` met `RunContext` op Client, net als Rojo hier doet. De server wacht anders eindeloos op antwoord van zo'n speler.
 - **Een ronde begint pas als de client de wereld heeft gemeld.** Tot die tijd neemt de server geen opdrachten aan, ook `Return` niet. Wacht in een proef op het eerste `Pose`-bericht. Terugkeren stopt ook als de Kaiju geraakt wordt. Een speler die net dood is, kan nog niet aanvallen.
 - **Eén testbestand:** `studio.py checks BESTAND`. Het mag een lijst, tekst, functie of tabel met `run()` teruggeven. Geen antwoord telt als fout, en de opdracht eindigt dan met code 1. Een module die nog niet in `src` staat, geef je mee met `--module BESTAND`.
 - **Basismodellen:** laat Blender eerst de juiste gewrichtsplekken uitrekenen en geef die map mee. Er hoeft niets in `src`:

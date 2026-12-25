@@ -138,6 +138,8 @@ In de game-place in Studio, op een pc, met de echte server.
 | Echte aanvallen met `raid.py`, grootste Voltide en kleinste Mantyx | 7 van 7 controles. Geen fouten in het logboek |
 | Gevechtseffecten met `battle.py test` | 26 van 26 controles |
 | Randgevallen met `play.py @edges`: verslagen worden, doodgaan in een ronde, doodgaan tijdens het laden, meteen opnieuw aanvallen | 4 van 4. Elke keer is de speler thuis, met een gewone camera en het licht van het eiland |
+| Vier spelers tegelijk op aanval, terwijl anderen voeren en kopen | Geslaagd, zie [het verslag van vier spelers](../Feed-Your-Kaiju-Multiplayer/TEST-REPORT.md) |
+| Nova Prime op een gesimuleerde Galaxy A06 | "Tap to skip" zit vrij van stick en springknop. Zie [de beelden](studio/phone-novaprime.jpg) |
 | De hele lus met de spelende bot, vanaf niveau 1 | Willow Creek, Palmshore, Ironhaven en Nova Prime gingen na elkaar open. De eerste drie duurden 67, 109 en 126 seconden |
 | Schaalproef in de straten, grootste vorm van alle tien soorten, en de kleinste Voltide en Cyberox | Niemand loopt vast. Bij omkeren midden op straat blijft alles in vier werelden binnen 3,0 studs. Zie de tabel hieronder |
 | Balans op een snelle klok, gemiddelde speler, niveau 1 | Overal gewonnen in 65 tot 87 seconden |

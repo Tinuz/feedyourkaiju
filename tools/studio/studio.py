@@ -91,10 +91,11 @@ class Studio:
         return "\n".join(c.get("text", "") for c in answer.get("result", {}).get("content", [])) or json.dumps(answer.get("error", ""))
 
     def call(self, tool, **args):
-        return self.ask("tools/call", {"name": tool, "arguments": {**args, "studio_id": self.id}}, 600)
+        return self.ask("tools/call", {"name": tool, "arguments": {**args, "studio_id": self.id}}, max(600, args.get("timeout", 0) + 60))
 
-    def lua(self, code, where="Edit"):
-        r = self.call("execute_luau", code=code, datamodel_type=where)
+    def lua(self, code, where="Edit", seconds=None):
+        """seconds: for a command that takes longer than Studio allows by itself (300)."""
+        r = self.call("execute_luau", code=code, datamodel_type=where, **({"timeout": seconds} if seconds else {}))
         if r.get("result", {}).get("isError") or "error" in r:
             raise SystemExit(self.text(r))
         return self.text(r)
