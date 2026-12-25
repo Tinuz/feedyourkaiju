@@ -23,11 +23,18 @@ def start(samples=32, scale=.25):
     s = bpy.context.scene
     s.render.engine = "CYCLES"
     p = bpy.context.preferences.addons["cycles"].preferences
-    p.compute_device_type = "METAL"
-    p.get_devices()
-    for d in p.devices:
-        d.use = d.type == "METAL"
-    s.cycles.device = "GPU"
+    s.cycles.device = "CPU"
+    for kind in ("METAL", "OPTIX", "CUDA", "HIP", "ONEAPI"):        # the first kind of graphics card this computer has
+        try:
+            p.compute_device_type = kind
+        except TypeError:
+            continue
+        p.get_devices()
+        if any(d.type == kind for d in p.devices):
+            for d in p.devices:
+                d.use = d.type == kind
+            s.cycles.device = "GPU"
+            break
     s.cycles.samples = samples
     s.cycles.use_denoising = True
     s.cycles.max_bounces, s.cycles.diffuse_bounces, s.cycles.glossy_bounces = 5, 3, 3

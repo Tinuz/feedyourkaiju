@@ -2,9 +2,22 @@
 # Puts a card around a picture: frame, name, numbers and story. Frame and text are loose layers, so a rarity is one word.
 #   python3 tools/kaiju-cards/card.py <folder with pictures> <out folder> [rarity] [stage ...]
 # Needs Google Chrome for the drawing and Roblox Studio for the font (Montserrat, the one the game uses).
-import base64, math, os, random, re, subprocess, sys, tempfile
-FONTS = "/Applications/RobloxStudio.app/Contents/Resources/content/fonts/"
-CHROME = "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome"
+import base64, glob, math, os, random, re, subprocess, sys, tempfile
+if os.name == "nt":
+    CHROME = r"C:\Program Files\Google\Chrome\Application\chrome.exe"
+    FONTS = os.path.dirname(max(glob.glob(os.path.expandvars(r"%LOCALAPPDATA%\Roblox\Versions\*\content\fonts\Montserrat-Black.ttf")), key=os.path.getmtime)) + "/"
+else:
+    CHROME = "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome"
+    FONTS = "/Applications/RobloxStudio.app/Contents/Resources/content/fonts/"
+
+
+def web(path):
+    """A path the way a browser wants it after file://, also with a drive letter."""
+    path = path.replace("\\", "/")
+    return path if path.startswith("/") else "/" + path
+
+
+FONTS = web(FONTS)
 W, H = 1500, 2100
 M, B = 62, 48           # empty edge around the card, width of the metal
 # order, colour (RarityConfig.luau), the four tones of the metal, strength of the foil
@@ -95,7 +108,7 @@ def html(stage, rarity, folder):
     light, base, dark, pale = tone
     ice = ("#F2FFFF", "#19B9EE", "#0A4C8C", "#7DEBFF")
     k = c["crystals"]
-    pic = "file://" + os.path.join(os.path.abspath(folder), stage.lower())
+    pic = "file://" + web(os.path.join(os.path.abspath(folder), stage.lower()))
     face = lambda n, w: "@font-face{font-family:M;font-weight:%d;src:url('file://%sMontserrat-%s.ttf')}" % (w, FONTS, n)
     inner, edge = outline(B), outline(0)
     side = outline(B + 16)
@@ -176,7 +189,7 @@ def draw(page, target, size=(W, H)):
         f = os.path.join(d, "card.html")
         open(f, "w", encoding="utf-8").write(page)
         subprocess.run([CHROME, "--headless=new", "--user-data-dir=" + os.path.join(d, "chrome"), "--no-first-run", "--allow-file-access-from-files", "--hide-scrollbars", "--force-device-scale-factor=1",
-                        "--default-background-color=00000000", "--virtual-time-budget=4000", "--window-size=%d,%d" % size, "--screenshot=" + os.path.abspath(target), "file://" + f],
+                        "--default-background-color=00000000", "--virtual-time-budget=4000", "--window-size=%d,%d" % size, "--screenshot=" + os.path.abspath(target), "file://" + web(f)],
                        check=True, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, timeout=90)
     print("SAVED", target)
 

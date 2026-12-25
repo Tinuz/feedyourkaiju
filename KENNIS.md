@@ -237,7 +237,7 @@ Het plan staat in [KAARTEN.md](design/Kaiju-Cards/KAARTEN.md). Een kaart bestaat
 | [sheet.py](tools/kaiju-cards/sheet.py) | Kaarten naast elkaar op een donker vel: `sheet.py UIT.png 3 330 KAART ...`. 330 is de hoogte op een kleine telefoon, 210 die in het album |
 | [rim.py](tools/kaiju-cards/rim.py) | Meet of een beeld of kaart de eigen rand raakt. `None` aan elke kant is goed |
 
-- **Eén render tegelijk.** Een proef naast een volle render gaf `Insufficient Memory` op de videokaart.
+- **Eén render tegelijk.** Een proef naast een volle render gaf `Insufficient Memory` op de videokaart. De scripts kiezen zelf de videokaart, ook op Windows. De eerste render op een pc duurt daar ongeveer anderhalve minuut, daarna een paar seconden.
 - **Doorbreken van de lijst** komt van een tweede render met alleen de Kaiju (`alone()`). Gebruik die laag alleen búiten het venster. Binnen het venster dekt hij de gloed van oog, bliksem en lantaarn af.
 - Ledematen die de rand van het beeld raken, geven een rechte snee over de lijst. Meet dat in de proef met `rim.py`. De haak van de lantaarn mag de bovenrand raken.
 - **Donkere huid verdrinkt in een donkere lucht.** Zet het felste licht achter het lichaam en houd de lucht achter de rugkristallen juist donker.
@@ -251,10 +251,10 @@ Het plan staat in [KAARTEN.md](design/Kaiju-Cards/KAARTEN.md). Een kaart bestaat
 - **Gebouwen volgen uit XP en fase,** niet uit aankopen: de `When`-regels in [FacilityConfig.luau](src/shared/FacilityConfig.luau). Elke hap roept `Facility.sync` aan. RC uit het voeren halen stopt de automatische upgrades dus niet.
 - **Het level komt alleen uit XP** (`Progression.stats`). Vechten geeft buit, geen level. Daarnaast verkoopt het lab kracht (Might en Armor).
 - **[money.py](tools/economy/money.py) rekent 600 uur spelen na** in ongeveer 12 seconden, zonder Studio. Het is een vereenvoudigde kopie van [Simulate.luau](design/Core-Loop/Simulate.luau): vergelijk varianten onderling en bevestig bedragen altijd met het origineel. Het kent alleen de eerste twee gebieden en laat de buit meelopen met het nummer van het niveau. Het spel heeft er nu vijf en rekent met `Threat.even`. `Simulate.luau` doet dat al wel.
-- Het voorstel om voeren, trainen en geld te scheiden staat in [VOEREN-TRAINEN-VERDIENEN.md](design/Core-Loop/VOEREN-TRAINEN-VERDIENEN.md). Nog niet gebouwd. De opdracht voor de eerste trainingsmech staat in [HATCHLING-MECH.md](design/Core-Loop/HATCHLING-MECH.md). Het plan noemt het stadje nog Breakwater. Dat is nu Willow Creek, en de drie steden zitten sinds 25 december ook in het spel.
+- Het gekozen plan om voeren, trainen en geld te scheiden staat in [VOEREN-TRAINEN-VERDIENEN.md](design/Core-Loop/VOEREN-TRAINEN-VERDIENEN.md). Nog niet gebouwd. De opdracht voor de eerste trainingsmech staat in [HATCHLING-MECH.md](design/Core-Loop/HATCHLING-MECH.md). Het geld heet daarin dollars. In het spel heet het nog RC.
 - **Rond en oranje betekent voer.** Geef iets anders dat rond is dus een andere kleur. De bokshandschoenen van de trainingsmech waren eerst oranje en leken op eten.
 - **Ruimte in de Habitat:** 74 studs van west naar oost. De nieuwe Voltide op zijn grootst en in vechthouding is 13 (Hatchling), 41 (Adult) en 56 (Evolved) lang. Een Evolved past daar naast een mech, maar kan niet omdraaien.
-- **Schermschetsen** maak je zonder Studio: `scenes.py` in [tools/loop-sketch](tools/loop-sketch) rendert een scène in ongeveer 15 seconden, `screens.py` legt knoppen en balken eroverheen.
+- **Schermschetsen** maak je zonder Studio: `scenes.py` in [tools/loop-sketch](tools/loop-sketch) rendert een scène in ongeveer 15 seconden, `screens.py` legt knoppen en balken eroverheen. Groene briefjes verdwijnen voor palmbladeren: zet ze tegen de lucht.
 
 ## Studio
 

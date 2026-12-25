@@ -104,16 +104,20 @@ def sun(eye, power=1):
     o.rotation_euler = (AXES @ V((14, -26, -17))).to_track_quat("-Z", "Y").to_euler()
 
 
-def coins(points, size):
-    gold = paint("Gold", "FFC22E", .3, .25, glow=.5, edge=.6, bevel=.05)
+def bills(points, size):
+    """Dollars: bent green notes, so nobody takes them for food or for coins."""
+    note, rim, mark = (paint("Bill" + k, T[k], .5, glow=g, edge=0) for k, g in (("Leaf", .35), ("Canopy", 0), ("Sunleaf", .5)))
     for p in points:
         b = set(scene.objects)
-        n = 10
-        ring = [(math.cos(i / n * 6.283), math.sin(i / n * 6.283)) for i in range(n)]
-        v = [(x, y, .16) for x, y in ring] + [(x, y, -.16) for x, y in ring]
-        mesh("Coin", v, [tuple(range(n)), tuple(range(2 * n - 1, n - 1, -1))] + [(i, i + n, (i + 1) % n + n, (i + 1) % n) for i in range(n)], gold)
-        block((0, 0, 0), (.42, .8, .44), paint("GoldDark", "E08A12", glow=.3, edge=0), chamfer=.02)
-        moved(b, p, rng.uniform(-50, 50), rng.uniform(-25, 25), size)
+        bend, n = rng.uniform(.12, .3), 5
+        for wide, high, thick, mat in ((3.1, 1.62, .1, rim), (2.8, 1.32, .16, note)):
+            v = [(wide * (i / n - .5), s * high / 2, t * thick / 2 + bend * math.cos((i / n - .5) * 3.1)) for t in (1, -1) for s in (1, -1) for i in range(n + 1)]
+            k = n + 1
+            f = [(i, i + k, i + k + 1, i + 1) for i in range(n)] + [(i + 2 * k, i + 2 * k + 1, i + 3 * k + 1, i + 3 * k) for i in range(n)]
+            f += [(i, i + 1, i + 2 * k + 1, i + 2 * k) for i in range(n)] + [(i + k, i + 3 * k, i + 3 * k + 1, i + k + 1) for i in range(n)]
+            mesh("Bill", v, f + [(0, 2 * k, 3 * k, k), (n, n + k, n + 3 * k, n + 2 * k)], mat)
+        block((0, 0, bend), (.8, .8, .3), mark, 0, chamfer=.18)
+        moved(b, p, rng.uniform(-50, 50), rng.uniform(-35, 35), size)
 
 
 def tower(x, z, w, d, h, wall, lit=.0, floor=3.4):
@@ -218,7 +222,7 @@ elif name == "train":       # The same lawn as in "feed": he trains where he wai
     for i in range(12):                     # plates that come off
         o = block((0, 0, 0), (rng.uniform(.4, .8), rng.uniform(.4, .9), .16), P("Build" if i % 3 else "Ceramic"), chamfer=.03)
         o.matrix_world = AXES @ shift((7.6 + rng.gauss(0, 1.8), rng.uniform(1.5, 8), 2.6 + rng.gauss(0, 1.2))) @ rot(rng.uniform(0, 180), rng.uniform(0, 180), rng.uniform(0, 180)) @ BACK
-    coins([(6.8, 10.4, 1.6), (8.8, 9.4, 1.4), (4.2, 10.9, 1.4)], .62)
+    bills([(-4.45, 9.3, 1.6), (-1.75, 9.45, 1.5), (-2.9, 8.15, 1.4)], .6)       # against the sky: green on palm leaves is lost
     person((-9.4, 0, -3.6), 78, 150)
 
 elif name == "mechs":       # Each stage has its own, smaller than the Kaiju. True to scale, each pair on a lawn as long as the habitat (74).
@@ -262,7 +266,7 @@ elif name == "smash":
         cloud((x, y, z), s, rng, dust, 6)
     for i in range(50):
         rock((17 + rng.gauss(0, 5), max(.3, rng.uniform(-6, 24)), 4 + rng.gauss(0, 4)), rng.uniform(.3, 1.3), rng, walls[1] if i % 3 else P("Ceramic"), detail=1)
-    coins([(8 + rng.uniform(-3, 9), 9 + i * 1.75, 9 + rng.uniform(-3, 5)) for i in range(9)], 1.05)
+    bills([(8 + rng.uniform(-3, 9), 9 + i * 1.75, 9 + rng.uniform(-3, 5)) for i in range(9)], 1.05)
     for x, z, t, k in ((-10, 14, 28, 1), (8.6, 19, -30, .95)):              # tanks, built from our own blocks
         b = set(scene.objects)
         green, dark = P("Canopy"), P("Ink")
