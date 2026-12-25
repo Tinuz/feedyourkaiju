@@ -65,6 +65,15 @@ Daarna, in deze volgorde:
 3. Nieuwe inhoud. In simulatie zijn 24 van de 28 vakjes in het Titan Log vol na 94 uur en gaat het daarna traag. De vijf gebieden en tien soorten zijn er. Het log telt soorten nog niet apart, dus daar ligt de eerste uitbreiding.
 4. Samen spelen: een gezamenlijke aanval of Titans van vrienden bekijken.
 
+### Voeren, trainen en verdienen
+
+Gekozen op 24 en 25 december 2026, nog niet gebouwd, zie [het plan](design/Core-Loop/VOEREN-TRAINEN-VERDIENEN.md). Voeren maakt groter, trainen sterker, slopen geeft dollars en onderdelen. Het nieuwe ei komt na één gewonnen aanval met een volgroeide Kaiju. De titel wordt "Grow Your Kaiju, Destroy Cities".
+
+1. Bedragen opnieuw berekenen voor vijf gebieden, met `Simulate.luau`.
+2. Fase 1: de basis los van het voeren.
+3. Fase 2: trainen tegen de eerste mech, dollars uit slopen, lengte in plaats van XP. De mech zelf heeft een [eigen opdracht](design/Core-Loop/HATCHLING-MECH.md).
+4. Titel, icoon en beelden op Roblox samen met die versie veranderen.
+
 ## Aanvalswerelden
 
 Dorp, stadje, kuststad, havenstad en metropool zijn de aanvalsgebieden van de game, met het leger, buit en paniek, zie [aanvalswerelden](design/Attack-Worlds/ATTACK_WORLDS.md). Ze openen na elkaar.

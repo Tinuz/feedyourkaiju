@@ -1,6 +1,6 @@
 # Voeren, trainen en verdienen
 
-Plan van 24 december 2026. **Er is nog niets gebouwd.** Alle bedragen zijn startwaarden.
+Plan van 24 december 2026, met de keuzes van de eigenaar tot en met 25 december. **Er is nog niets gebouwd.** Alle bedragen zijn startwaarden.
 
 ## De kernlus
 
@@ -16,7 +16,7 @@ Plan van 24 december 2026. **Er is nog niets gebouwd.** Alle bedragen zijn start
 | 4. **Upgraden** | Een betere basis en nieuwe aanvallen | Je kookt sneller, en hij kan meer |
 | **Nieuw ei** | Een nieuwe Kaiju. De oude blijft als Titan | Opnieuw, met een zeldzamer ei |
 
-**Wanneer komt het ei?** Nu alleen door voeren, want een volgroeide Kaiju geeft altijd een nieuw ei. Dan kun je trainen en slopen overslaan. Voorstel: het ei komt als hij **volgroeid is én minstens één aanval heeft gewonnen**. Hoe zwaarder de tegenstander, hoe zeldzamer het ei. Dat laatste werkt nu al zo. Een balk "Next egg" staat altijd in beeld.
+**Wanneer komt het ei?** Nu alleen door voeren, want een volgroeide Kaiju geeft altijd een nieuw ei. Dan kun je trainen en slopen overslaan. **Gekozen: het ei komt als hij volgroeid is én minstens één aanval heeft gewonnen**. Hoe zwaarder de tegenstander, hoe zeldzamer het ei. Dat laatste werkt nu al zo. Een balk "Next egg" staat altijd in beeld.
 
 De regel erachter: **elke handeling geeft precies één ding, en dat ding is logisch.**
 
@@ -24,7 +24,7 @@ De regel erachter: **elke handeling geeft precies één ding, en dat ding is log
 | --- | --- | --- |
 | **Voeren** | Een grotere Kaiju | Geld, kracht of een gebouw |
 | **Trainen** | Een sterkere Kaiju: een hoger level | Buit, behalve de allereerste keer |
-| **Slopen** | Buit: Coins en onderdelen | Een hoger level |
+| **Slopen** | Buit: dollars en onderdelen | Een hoger level |
 | **Upgraden**, met buit | Beter eten, sneller koken, betere eieren en nieuwe aanvallen | Een hoger level |
 
 **Eén uitzondering:** wordt je Kaiju Adult of Evolved, dan groeien zijn Habitat, de Hatchery en het platform mee, in de film van dat moment. Bij Adult komt de poort erbij. Anders past hij er niet in.
@@ -69,9 +69,9 @@ Nu is de speler een onderzoeker met een lab. Dat verklaart niet waarom hij een s
 - Het lab blijft, maar bedenkt voortaan beter eten, betere eieren en nieuwe aanvallen. Spieren krijgt hij alleen van trainen.
 - De basis bouwt ook zijn trainingsmech. Zo klopt het dat er een mech op het eiland staat.
 
-## Past de titel "Grow Your Kaiju, Destroy Cities"?
+## De titel: "Grow Your Kaiju, Destroy Cities"
 
-**Ja, beter dan "Feed Your Kaiju".** Voeren is één stap van de vier. De nieuwe titel noemt het hele spel:
+**Gekozen op 25 december 2026, in plaats van "Feed Your Kaiju".** Voeren is één stap van de vier. De nieuwe titel noemt het hele spel:
 
 | In de titel | In de kernlus |
 | --- | --- |
@@ -83,13 +83,14 @@ Nu is de speler een onderzoeker met een lab. Dat verklaart niet waarom hij een s
 
 | Belofte | Nu | Nodig |
 | --- | --- | --- |
-| **Cities** | Het spel heeft een dorp (Harborfields) en een stadje (Breakwater). De drie steden uit [Aanvalswerelden](https://github.com/Tinuz/feedyourkaiju/blob/main/design/Attack-Worlds/ATTACK_WORLDS.md) staan in een losse place | Minstens één echte stad in het spel vóór de titel live gaat |
+| **Cities** | Sinds 25 december zitten er vijf gebieden in het spel: een dorp, een stadje en drie steden (Palmshore, Ironhaven en Nova Prime), zie [Aanvalswerelden](../Attack-Worlds/ATTACK_WORLDS.md). Die versie is nog niet gepubliceerd | De nieuwe versie publiceren vóór of samen met de titel |
 | **Destroy**, en snel | Een testscript valt pas na 4 minuten voor het eerst aan | De eerste training slaat al binnen anderhalve minuut de platen van een mech af. Gebouwen slopen begint pas bij de eerste aanval. Dat wachten is een risico, dus meet het bij echte spelers |
 | **Grow** | "+10 XP" | Lengte in meters, en zichtbaar zwellen bij elke hap |
 
 - Kies de naam vóór de lancering. Vaak hernoemen maakt een spel volgens Roblox moeilijker vindbaar.
 - Zet "Grow Your Kaiju" vooraan: valt het einde weg op een klein scherm, dan blijft het sterkste deel staan.
-- Of de naam al bestaat, is nog niet gecontroleerd.
+- **De naam is vrij op Roblox, voor zover te zien is.** Op 25 december 2026 kwam hij niet voor in 294 zoekresultaten van Roblox en ook niet in twee zoekopdrachten op het web. Een spel dat niet openbaar is, zie je zo niet. Of iemand de naam als merk heeft vastgelegd, is niet gecontroleerd.
+- **Er zijn wel spellen met bijna dezelfde naam,** allemaal klein: twee keer "Grow a Kaiju" (13 en 9 spelers op dat moment) en "Kaiju: Destroy the City!" (5). Het grootste in deze hoek is "Train Kaiju to Destroy" (72, met 36.763 duimpjes omhoog). Wie op "grow a kaiju" zoekt, ziet die eerst. Icoon en beeld moeten het verschil dus maken.
 
 ## Welke oplossingen er zijn
 
@@ -145,28 +146,30 @@ De zwaardere trainingsmech vervangt Sharper Claws en Thicker Scales uit het lab.
 | Gebied | Opent bij | Wat dat vraagt |
 | --- | --- | --- |
 | Harborfields, het dorp | Adult **en** level 4 | Twee rondes als Hatchling |
-| Breakwater, het stadje | Evolved **en** level 16 | Een volle balk als Adult, en één ronde als Evolved |
+| Willow Creek, het stadje | Evolved **en** level 16 | Een volle balk als Adult, en één ronde als Evolved |
 
 - Bij de poort staat precies wat er nog mist: "LEVEL 3 / 4 — TRAIN".
 - **Dit slot geldt alleen voor de eerste keer.** Daarna blijft een gebied open, ook met een nieuwe Kaiju die groot genoeg is.
-- Breakwater opent nu bij kracht 715. Level 16 komt voor een Voltide die net Evolved is neer op ongeveer 654, dus iets eerder. De richtlijn daarvoor is 560.
+- Willow Creek opent nu bij kracht 715. Level 16 komt voor een Voltide die net Evolved is neer op ongeveer 654, dus iets eerder. De richtlijn daarvoor is 560.
+- **Nog te bepalen voor Palmshore, Ironhaven en Nova Prime.** Die bestonden nog niet toen dit plan werd gemaakt. Ze openen nu na elkaar, telkens als de Guardian van het vorige gebied is verslagen.
 - Het slot kijkt naar het level en niet naar het krachtgetal. De richtlijn voor het dorp is 320, terwijl een net volwassen, volledig getrainde Voltide op 308 staat. Een slot op 320 zou hem buitensluiten.
 
 ### 4. Slopen levert buit op
 
-RC wordt **Coins**: één soort geld, met een muntje als teken. De vier materialen blijven bestaan voor grotere upgrades.
+RC wordt **Dollars**: één soort geld, met een groen briefje en een $ als teken. Gekozen op 25 december 2026. Groen valt ook beter op, want oranje en rond is in dit spel altijd voer. De vier materialen blijven bestaan voor grotere upgrades.
 
-| Bron | Coins |
+| Bron | Dollars |
 | --- | --- |
-| Allereerste training, uit de platen van de mech | eenmalig 100, precies genoeg voor de Turbo Press |
+| Allereerste training, uit de platen van de mech | eenmalig $100, precies genoeg voor de Turbo Press |
 | Elke training daarna | niets, alleen kracht |
-| Harborfields | ongeveer 400 per gewonnen aanval |
-| Breakwater | ongeveer 1.250 per gewonnen aanval |
-| Hoger dreigingsniveau | +5% per niveau |
+| Harborfields | ongeveer $400 per gewonnen aanval |
+| Willow Creek | ongeveer $1.250 per gewonnen aanval |
+| Palmshore, Ironhaven, Nova Prime | nog te berekenen |
+| Sterker leger | +5% per niveau, geteld zoals de buit nu al doet (`Threat.even`) |
 
-- **Je ziet het geld.** Munten springen uit het puin en vliegen naar de teller.
+- **Je ziet het geld.** Briefjes vliegen uit het puin en gaan naar de teller.
 - **Voertuigen en gebouwen geven geld, soldaten niet.** Zo belonen we nooit dat er mensen worden geraakt.
-- **Coins zijn nooit te koop met Robux.** Je koopt er snelheid en betere eieren mee, dus dat zou alsnog oneerlijk zijn.
+- **Dollars zijn nooit te koop met Robux.** Je koopt er snelheid en betere eieren mee, dus dat zou alsnog oneerlijk zijn.
 
 ### 5. De speler kiest zijn upgrades zelf
 
@@ -174,11 +177,11 @@ RC wordt **Coins**: één soort geld, met een muntje als teken. De vier material
 | --- | --- | --- |
 | **Groeit mee met de Kaiju** | Habitat, Hatchery, platform, en de poort bij Adult | Alleen op het moment dat hij Adult of Evolved wordt, als onderdeel van de film. Anders past hij niet in zijn verblijf |
 | **Verdien je met een prestatie** | Loot Intake, Workshop, Laboratory | De eerste twee staan er als je terugkomt van je eerste aanval, gewonnen of verloren. Het Laboratory volgt na twee gekochte upgrades in de Workshop |
-| **Koop je** | Turbo Press 100, Feeding Deck 150, Bulk Storage 200, Automated Intake 500, veld en pers met materialen. In het lab: beter eten, meer buit, meer geluk met eieren, de Harvest Drone en de Night Kitchen | Alleen als de speler op kopen drukt |
+| **Koop je** | Turbo Press $100, Feeding Deck $150, Bulk Storage $200, Automated Intake $500, veld en pers met materialen. In het lab: beter eten, meer buit, meer geluk met eieren, de Harvest Drone en de Night Kitchen | Alleen als de speler op kopen drukt |
 
 - De tussenstap van de Habitat bij 100 XP vervalt. **Voorwaarde:** de grootste Hatchling (schaal 1,65) moet in de eerste Habitat passen. Past hij niet, dan maken we die Habitat vanaf het begin groter.
-- Die tussenstap is nu ook het eerste doel in beeld. In plaats daarvan komt "Turbo Press, 0 / 100".
-- Feeding Deck en Automated Intake moeten bij aankoop iets merkbaars doen. Voorstel: sneller achter elkaar voeren, en 10% meer Coins per aanval.
+- Die tussenstap is nu ook het eerste doel in beeld. In plaats daarvan komt "Turbo Press, $0 / $100".
+- Feeding Deck en Automated Intake moeten bij aankoop iets merkbaars doen. Voorstel: sneller achter elkaar voeren, en 10% meer dollars per aanval.
 - Tijdens het voeren wordt er nooit gebouwd. Kan iets gekocht worden, dan licht alleen de koopplek op.
 
 **Nieuwe aanvallen, met onderdelen.** De drie aanvallen krijgen elk een paar uitbreidingen, die je in de Workshop bouwt. Voorbeelden:
@@ -243,7 +246,7 @@ Op papier wel, **als ze op hun plek blijven staan.** De Habitat is van west naar
 | 0:06 | Ei komt uit | Hetzelfde |
 | 0:13 | Eerste hap, plus RC | Eerste hap, hij groeit zichtbaar |
 | 0:15 – 0:45 | Oogsten, koken, voeren | Hetzelfde |
-| 0:45 – 1:20 | Doorvoeren. Op 1:02 groeit de Habitat vanzelf | **Eerste training** in de Habitat, 100 Coins |
+| 0:45 – 1:20 | Doorvoeren. Op 1:02 groeit de Habitat vanzelf | **Eerste training** in de Habitat, $100 |
 | ongeveer 1:30 | Doorvoeren | **Turbo Press gekocht**, volgende maaltijd is zichtbaar sneller |
 | 2:20 | Turbo Press gekocht | Tweede training, level 4 of hoger |
 | ongeveer 4:00 | Adult op 3:52, eerste aanval op 4:01 | Doorvoeren |
@@ -253,18 +256,20 @@ De kolom "Nu" combineert metingen van twee testscripts, de kolom "Plan" is een s
 
 ## Klopt het geld op lange termijn?
 
-Ik heb 600 uur spelen nagerekend, met +5% Coins per dreigingsniveau, met een [klein rekenmodel](../../tools/economy/money.py). Voor een gemiddelde speler:
+Ik heb 600 uur spelen nagerekend, met +5% dollars per dreigingsniveau, met een [klein rekenmodel](../../tools/economy/money.py). Voor een gemiddelde speler:
 
 | | Nu | Plan, met acht trainingen per Kaiju |
 | --- | --- | --- |
 | Hoogste stadsniveau na 10 / 100 / 600 uur | 15 / 31 / 46 | 16 / 31 / 46 |
 | Kaiju's grootgebracht na 10 / 100 / 600 uur | 19 / 203 / 1.248 | 18 / 190 / 1.201 |
 | Upgrades en zwaardere mechs na 10 / 100 / 600 uur | 62 / 140 / 241 | 70 / 156 / 280 |
-| Coins die overblijven | 0% | 1% |
+| Dollars die overblijven | 0% | 1% |
 
 - **Het tempo blijft bijna gelijk.** Rustige spelers merken weinig. Fanatieke spelers brengen ongeveer 10% minder Kaiju's groot, omdat trainen voor hen naar verhouding meer tijd kost.
 - **Slopen loont.** Wie twee keer zo vaak aanvalt, komt na 600 uur op niveau 51 in plaats van 46, maar brengt minder Kaiju's groot.
 - **Nog niet meegerekend:** de nieuwe aanvallen. Zonder die blijven Mech Cores voor ruim 80% liggen en Alloy voor ongeveer 40%. Hun prijzen moeten dat opvangen.
+
+**Het model kent alleen de eerste twee gebieden.** Het spel heeft er nu vijf, en de buit volgt de kracht van het leger. Deze cijfers moeten dus opnieuw voordat de bedragen in het spel komen.
 
 **Dit is een vereenvoudigde berekening, geen bewijs.** Vergelijk de kolommen met elkaar en niet met het echte spel. Vóór de bouw moet het echte rekenscript, [Simulate.luau](Simulate.luau), dit in Studio bevestigen.
 
@@ -273,7 +278,7 @@ Ik heb 600 uur spelen nagerekend, met +5% Coins per dreigingsniveau, met een [kl
 | Fase | Wat | Klaar wanneer |
 | --- | --- | --- |
 | **1. Basis los van voeren** | Alleen de Habitat, Hatchery en het platform groeien mee, tijdens de film. De rest verdien of koop je. RC komt in deze fase nog uit voeren | Van 0 tot 3.200 XP voeren verandert alleen bij Adult en Evolved iets, en alleen die drie. De grootste Hatchling past in de eerste Habitat |
-| **2. Trainen en verdienen** | Duel met de Hatchling-mech in de Habitat, trainingsteller, Coins uit slopen, lengte in plaats van XP, slot op het dorp. RC uit voeren verdwijnt **in dezelfde stap** | Een nieuwe speler koopt de Turbo Press vóór zijn eerste aanval, zonder RC uit voeren |
+| **2. Trainen en verdienen** | Duel met de Hatchling-mech in de Habitat, trainingsteller, dollars uit slopen, lengte in plaats van XP, slot op het dorp. RC uit voeren verdwijnt **in dezelfde stap** | Een nieuwe speler koopt de Turbo Press vóór zijn eerste aanval, zonder RC uit voeren |
 | **3. Meer mechs en nieuwe aanvallen** | Eigen mechs voor Adult en Evolved, steeds zwaardere mechs, uitbreidingen voor de drie aanvallen. Tot dan traint elke fase tegen een vergrote eerste mech | De grootste Evolved van elke soort traint zonder iets te raken. Het echte rekenscript klopt met de nieuwe aanvallen |
 | **4. Uitleg en balans** | Doelen volgen wat de speler heeft gedaan, twee balken in beeld, bedragen bijstellen, meetpunten | Testers kunnen zeggen waar voeren, trainen en geld voor zijn |
 
@@ -283,7 +288,7 @@ Haal RC niet eerder weg dan dat de eerste training werkt. Haal de kracht pas uit
 
 - **Niemand wordt zwakker.** Elke Kaiju en elke Titan krijgt bij het laden training gelijk aan zijn groei, tot 3.200 punten.
 - Gekochte Sharper Claws en Thicker Scales blijven staan als verslagen zwaardere mechs.
-- RC wordt één op één Coins. Gebouwen en gebieden blijven open.
+- RC wordt één op één dollars. Gebouwen en gebieden blijven open.
 - Een nieuw ei begint op 0. Een Titan die nog niet klaar is met trainen, kan dat later afmaken.
 - De save krijgt een nieuwe versie. Oude servers kunnen die niet lezen, dus **bij publiceren moeten alle servers tegelijk herstarten.**
 
@@ -292,7 +297,7 @@ Haal RC niet eerder weg dan dat de eerste training werkt. Haal de kracht pas uit
 | Onderdeel | Bestanden |
 | --- | --- |
 | Gebouwen | `FacilityConfig` (trappen, aankopen en `goal`), `Facility/init`, `Modules` |
-| Voeren | `Feeding.server`, `Dynasty.meal`, `FeedingConfig`. De melding dat Breakwater open is, komt voortaan na een training of aanval |
+| Voeren | `Feeding.server`, `Dynasty.meal`, `FeedingConfig`. De melding dat Willow Creek open is, komt voortaan na een training of aanval |
 | Kracht | `Progression.stats` krijgt training als eigen waarde. Dat raakt alle aanroepen in `Dynasty`, `Roster`, `Profile`, `DiscoveryService`, `TestPanel` en de testscripts |
 | Kracht uit het lab | `Research` (Might en Armor gaan eruit), `Progression.boost`, `Panels` |
 | Toegang tot de stad | Nu op kracht, in `Progression`, `Dynasty`, `FacilityConfig` en `RampageHUD`, en ook via onderzoek in `Feeding.server`. Wordt: level, met een opgeslagen "ooit geopend" |
@@ -302,17 +307,17 @@ Haal RC niet eerder weg dan dat de eerste training werkt. Haal de kracht pas uit
 
 ### Testen
 
-1. Voeren van 0 tot 3.200 XP: geen Coins, geen level, en geen ander gebouw dan de drie die meegroeien.
+1. Voeren van 0 tot 3.200 XP: geen dollars, geen level, en geen ander gebouw dan de drie die meegroeien.
 2. Volledig getraind en volgroeid geeft dezelfde kracht als vandaag, voor elke soort.
-3. Vanuit elke stand is er een volgend doel, en niemand kan zonder geld vastlopen. De controle in [Checks.luau](Checks.luau) moet training en Coins meenemen.
-4. Alleen de allereerste training geeft Coins, ook na opnieuw meedoen. Een aanval geeft nooit level.
+3. Vanuit elke stand is er een volgend doel, en niemand kan zonder geld vastlopen. De controle in [Checks.luau](Checks.luau) moet training en dollars meenemen.
+4. Alleen de allereerste training geeft dollars, ook na opnieuw meedoen. Een aanval geeft nooit level.
 5. Geen enkele aankoop verandert zijn level of leven. Nieuwe aanvallen kosten altijd onderdelen uit de buit.
 6. Oude saves laden zonder verlies van kracht, gebouwen, gebieden of saldo.
 7. Schaalproeven uit [KAIJU_SCALE.md](../KAIJU_SCALE.md) in de Habitat: elke soort op zijn grootst tegen zijn mech, en de grootste Hatchling in de eerste Habitat.
 8. Een Adult van level 4 kan Harborfields winnen. Hij heeft kracht 285, terwijl een nieuwe Adult nu 308 heeft. Lukt het niet, dan gaat het slot naar level 5 of 6, of wordt de eerste aanval makkelijker.
 9. Vijf nieuwe spelers, zonder uitleg. Vraag daarna: "Hoe wordt hij groter? Hoe wordt hij sterker? Hoe kom je aan geld?"
 
-Voeg ook Roblox' [economiemeting](https://create.roblox.com/docs/production/analytics/economy-events) toe. Die laat zien waar Coins vandaan komen en waar ze blijven.
+Voeg ook Roblox' [economiemeting](https://create.roblox.com/docs/production/analytics/economy-events) toe. Die laat zien waar dollars vandaan komen en waar ze blijven.
 
 ## Wat dit betekent voor het Jimmy-document
 
@@ -340,7 +345,7 @@ Het document wil nieuwe inhoud bevriezen tot het begin goed is. Dit plan past da
 | De mech lijkt op een vijand | Eigen kleur, bokshandschoenen, en hij komt uit je eigen vloer |
 | Voeren voelt leger zonder geld | De groei zelf groter laten voelen: hap, geluid en zichtbaar zwellen |
 | Twee balken zijn te veel | De krachtbalk pas tonen bij de eerste training |
-| Alleen nog aanvallen loont te veel | Zonder training kom je niet hoger, want een aanval geeft geen level. Coins na fase 2 opnieuw meten |
+| Alleen nog aanvallen loont te veel | Zonder training kom je niet hoger, want een aanval geeft geen level. Dollars na fase 2 opnieuw meten |
 
 ## Besluiten voor jou
 
@@ -349,18 +354,19 @@ Het document wil nieuwe inhoud bevriezen tot het begin goed is. Dit plan past da
 - De kernlus: voeren, trainen, slopen, upgraden, tot het nieuwe ei er is.
 - Trainen geeft alleen kracht, slopen geeft alleen buit. Met onderdelen bouw je nieuwe aanvallen.
 - Trainen is vechten tegen een mech, in de Habitat, met een eigen mech per fase.
+- Het nieuwe ei komt als de Kaiju volgroeid is én één aanval heeft gewonnen.
+- De titel wordt "Grow Your Kaiju, Destroy Cities".
+- De namen: **Dollars** in plaats van RC, **Kaiju Base** in plaats van Research Facility, en lengte in meters in plaats van XP.
 
 **Nog open**
 
-1. **Wanneer komt het ei?** *Advies:* volgroeid én één gewonnen aanval.
-2. **De titel:** "Grow Your Kaiju, Destroy Cities". *Advies: ja,* zodra er een echte stad in het spel zit.
-3. **Namen:** Coins, Kaiju Base en lengte in meters. *Advies: ja,* een kind snapt die meteen.
+1. **Wat vragen de drie steden** aan level, en wat leveren ze op? Volgt uit de nieuwe berekening.
 
 **Test dit eerst zonder te bouwen,** met drie tot vijf kinderen. Laat de losse schermen zien: [voeren](schetsen/1-feed.jpg), [trainen](schetsen/2-train.jpg), [slopen](schetsen/3-smash.jpg) en [upgraden](schetsen/4-upgrade.jpg). Laat de overzichtsplaat pas daarna zien, want daar staan de antwoorden op.
 
 1. Wat gebeurt er als je hier drukt?
 2. Hoe wordt hij groter? Hoe wordt hij sterker?
-3. Waar komen de munten vandaan, en wat doe je ermee?
+3. Waar komen de dollars vandaan, en wat doe je ermee?
 4. Leg de vier schermen op volgorde. Wat doe je daarna?
 5. Alleen de titel: wat voor spel is dit?
 

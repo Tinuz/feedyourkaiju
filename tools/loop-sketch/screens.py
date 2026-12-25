@@ -7,9 +7,10 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.join(os.path.dirname(HERE), "kaiju-cards"))
 import card
 W, H = 1800, 832
-T = {k: "#" + h for k, h in re.findall(r"(\w+) = Color3\.fromRGB\([^)]*\), -- #(\w+)", open(os.path.join(HERE, "..", "..", "src", "shared", "ArtTokens.luau")).read())}
+T = {k: "#" + h for k, h in re.findall(r"(\w+) = Color3\.fromRGB\([^)]*\), -- #(\w+)", open(os.path.join(HERE, "..", "..", "src", "shared", "ArtTokens.luau"), encoding="utf-8").read())}
 FACE = "".join("@font-face{font-family:M;font-weight:%d;src:url('file://%sMontserrat-%s.ttf')}" % (w, card.FONTS, n) for n, w in (("Black", 900), ("Bold", 700), ("Medium", 500)))
-COIN = '<svg viewBox="0 0 40 40" class="i"><circle cx="20" cy="20" r="18" fill="#FFC22E" stroke="#B86A08" stroke-width="3"/><rect x="16" y="10" width="8" height="20" rx="3" fill="#E08A12"/></svg>'
+# A green note and not a coin: everything round and orange on the screen is food.
+BILL = '<svg viewBox="0 0 60 40" style="width:66px;height:44px;flex:none"><rect x="2" y="4" width="56" height="32" rx="5" fill="%s" stroke="%s" stroke-width="3.5"/><circle cx="30" cy="20" r="10.5" fill="%s"/><circle cx="10.5" cy="20" r="3" fill="%s"/><circle cx="49.5" cy="20" r="3" fill="%s"/></svg>' % (T["Leaf"], T["Canopy"], T["Sunleaf"], T["Sunleaf"], T["Sunleaf"])
 ICON = {
     "feed": '<path d="M12 10c10-8 24 0 20 12-2 6-9 8-14 5l-7 7-5-5 7-7c-4-4-4-9-1-12z" fill="%s"/>' % T["Feed"],
     "train": '<path d="M6 14h5v12H6zM29 14h5v12h-5zM11 17h18v6H11zM2 17h4v6H2zM34 17h4v6h-4z" fill="%s"/>' % T["Charge"],
@@ -39,7 +40,7 @@ def who(size, now, name="Voltide"):
 
 
 def purse(n, on=False):
-    return '<div class="p r" style="right:44px;top:36px;%s">%s<span class="big">%s</span></div>' % ("box-shadow:0 0 0 5px " + T["Build"] if on else "", COIN, n)
+    return '<div class="p r" style="right:44px;top:36px;%s">%s<span class="big">$%s</span></div>' % ("box-shadow:0 0 0 5px " + T["Safe"] if on else "", BILL, n)
 
 
 def nextegg(part):
@@ -57,16 +58,16 @@ SCREENS = {
     "feed": who((("6.8 m", 34), ("Level 1", 6)), "size") + nextegg(6) + purse(0) + stick + pop("+0.2 m", 1010, 175, T["Build"], 92) + button("Feed", T["Build"], 70, 80, 400, 150, None, 62),
     "train": who((("8.1 m", 46), ("Level 3", 58)), "strength") + nextegg(12) + purse(70, True) + stick + pop("STRONGER!", 640, 690, T["Charge"], 84)
     + '<div class="p" style="right:44px;top:150px;width:400px"><div class="t">Training Mech</div><div class="bar" style="margin-top:8px"><i style="width:35%%;background:%s"></i></div></div>' % T["Danger"] + button("Punch!", T["Charge"], 70, 80, 400, 150, None, 62),
-    "smash": who((("21 m", 78), ("Level 9", 66)), None) + nextegg(64) + purse(340, True) + stick + pop("+35", 1330, 235, T["Build"], 100)
+    "smash": who((("21 m", 78), ("Level 9", 66)), None) + nextegg(64) + purse(340, True) + stick + pop("+$35", 1290, 235, T["Safe"], 100)
     + button("Claw", T["Paper"], 480, 70, 180, 150, None, 42) + button("Slam", T["Charge"], 280, 70, 180, 150, None, 42) + button("Bolt", T["Lab"], 80, 70, 180, 150, None, 42),
     "upgrade": who((("8.1 m", 46), ("Level 4", 72)), None) + nextegg(16) + purse(100)
-    + '<div class="p" style="right:70px;bottom:60px;width:560px;padding:30px 34px 34px"><div class="big" style="font-size:52px">Turbo Press</div><div class="t" style="margin-top:14px;color:%s">Cooks food much faster</div><div class="r" style="margin:24px 0 26px;justify-content:center">%s<span class="big" style="color:%s">&#8594;</span>%s%s%s</div><div class="r" style="background:%s;color:%s;border-radius:26px;height:124px;justify-content:center;font-weight:900;font-size:54px;box-shadow:0 9px 0 #0006">Build&nbsp; %s 100</div></div>' % (
-        T["Mist"], icon("feed", 66), T["Build"], icon("feed", 66), icon("feed", 66), icon("feed", 66), T["Build"], T["Ink"], COIN),
+    + '<div class="p" style="right:70px;bottom:60px;width:560px;padding:30px 34px 34px"><div class="big" style="font-size:52px">Turbo Press</div><div class="t" style="margin-top:14px;color:%s">Cooks food much faster</div><div class="r" style="margin:24px 0 26px;justify-content:center">%s<span class="big" style="color:%s">&#8594;</span>%s%s%s</div><div class="r" style="background:%s;color:%s;border-radius:26px;height:124px;justify-content:center;font-weight:900;font-size:54px;box-shadow:0 9px 0 #0006">Build&nbsp; %s $100</div></div>' % (
+        T["Mist"], icon("feed", 66), T["Build"], icon("feed", 66), icon("feed", 66), icon("feed", 66), T["Build"], T["Ink"], BILL),
 }
 
 
 def screen(name, folder):
-    return '<div class="s" style="background-image:url(file://%s/%s.png)">%s</div>' % (os.path.abspath(folder), name, SCREENS[name])
+    return '<div class="s" style="background-image:url(file://%s/%s.png)">%s</div>' % (card.web(os.path.abspath(folder)), name, SCREENS[name])
 
 
 STEPS = (("feed", "1  VOEREN", "Hij wordt groter"), ("train", "2  TRAINEN", "Hij wordt sterker"), ("smash", "3  SLOPEN", "Jij krijgt buit"), ("upgrade", "4  UPGRADEN", "Je basis wordt beter"))
@@ -89,7 +90,7 @@ def loop(folder):
 def mechs(folder):
     out = "".join('<div style="position:absolute;top:640px;left:%dpx;width:%dpx;text-align:center"><div class="big" style="font-size:50px;color:%s">%s</div><div style="font-size:30px;margin-top:6px">%s</div></div>' % (x, w, T["Build"], a, b)
                   for x, w, a, b in ((70, 380, "HATCHLING", "Leren slaan"), (480, 460, "ADULT", "Leren ontwijken"), (1040, 700, "EVOLVED", "Wachten op je kans")))
-    return '<!doctype html><meta charset="utf-8"><style>%s</style><div class="s" style="border-radius:0;background-image:linear-gradient(#0000 66%%,%sdd 84%%),url(file://%s/mechs.png)"><div class="big" style="position:absolute;top:44px;width:100%%;text-align:center;font-size:60px;color:%s">Elke fase een eigen trainingsmech</div>%s</div>' % (CSS, T["Ink"], os.path.abspath(folder), T["Ink"], out)
+    return '<!doctype html><meta charset="utf-8"><style>%s</style><div class="s" style="border-radius:0;background-image:linear-gradient(#0000 66%%,%sdd 84%%),url(file://%s/mechs.png)"><div class="big" style="position:absolute;top:44px;width:100%%;text-align:center;font-size:60px;color:%s">Elke fase een eigen trainingsmech</div>%s</div>' % (CSS, T["Ink"], card.web(os.path.abspath(folder)), T["Ink"], out)
 
 
 if __name__ == "__main__":

@@ -148,6 +148,6 @@ Daarna volgt de belangrijkste test: **laat een paar kinderen het duel spelen.** 
 
 - Het luik in de vloer en de ring eromheen.
 - De aanval van Voltide als Hatchling. Die is er nog niet.
-- Het duel zelf: knop, treffers, krachtbalk en Coins.
+- Het duel zelf: knop, treffers, krachtbalk en dollars.
 - Geluid, vonken en rook.
 - Uploaden naar Roblox en in het spel zetten. Doe dat niet zonder toestemming van de eigenaar.
