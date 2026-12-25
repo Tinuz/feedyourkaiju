@@ -23,6 +23,7 @@ local KaijuFX = require(script.Parent.KaijuFX)
 local Roster = require(script.Parent.Roster)
 local Station = require(script.Parent.Station)
 local Bodies = require(script.Parent.Bodies)
+local Portrait = require(script.Parent.Portrait)
 local Reveal = require(script.Parent.Reveal)
 local Now = require(script.Parent.Reveal.Now)
 
@@ -125,14 +126,15 @@ local right = column("Facility", 1, 0, 280, Enum.HorizontalAlignment.Right)
 local dock = column("Controls", .5, 1, 420, Enum.HorizontalAlignment.Center)
 
 -- Growth of the Kaiju. The whole card opens its profile.
-local growth = card(left, "Kaiju", 280, 84, ink, 1, "TextButton")
+local growth = card(left, "Kaiju", 320, 84, ink, 1, "TextButton")
 growth.Text = ""
-local title = label(growth, "Title", 14, 6, 252, 22, charge, 18)
-local detail = label(growth, "Detail", 14, 27, 172, 18, paper, 14)
-local profile = label(growth, "Open", 186, 27, 80, 18, mist, 14, Enum.TextXAlignment.Right)
-local setGrowth, growthFill, growthTrack = bar(growth, 14, 48, 252, charge)
+local portrait = Portrait(growth)
+local title = label(growth, "Title", 86, 6, 222, 22, charge, 18)
+local detail = label(growth, "Detail", 86, 27, 140, 18, paper, 14)
+local profile = label(growth, "Open", 228, 27, 80, 18, mist, 14, Enum.TextXAlignment.Right)
+local setGrowth, growthFill, growthTrack = bar(growth, 86, 48, 222, charge)
 -- What it is; while it is an Adult, the strain its elements lead to; and then what that strain does.
-local strainText = label(growth, "Strain", 14, 60, 252, 20, mist, 14)
+local strainText = label(growth, "Strain", 86, 60, 222, 20, mist, 14)
 -- What the player carries.
 local packs = Instance.new("Frame")
 packs.Name = "Carrying"
@@ -186,7 +188,7 @@ local toastTitle = label(toast, "Title", 16, 8, 368, 26, build, 20, Enum.TextXAl
 local toastText = label(toast, "Text", 16, 34, 368, 22, paper, 16, Enum.TextXAlignment.Center)
 -- A phone gets the same cards with less in them: only the name and the bar, large enough to read at arm's length.
 -- Nothing on them is scaled down. The profile and the upgrade pads tell the rest.
-local more = label(growth, "More", 166, 3, 14, 24, mist, 20)
+local more = label(growth, "More", 212, 3, 14, 24, mist, 20)
 more.Text = "›"
 local compact
 local function arrange(small)
@@ -199,9 +201,10 @@ local function arrange(small)
     for _, o in {detail, profile, goalText, goalProgress} do o.Visible = not small end
     more.Visible = small
     if small then
-        put(title, 12, 5, 152, 20)
-        put(growthTrack, 12, 30, 164, 10)
-        put(strainText, 12, 43, 168, 18, 14)
+        portrait.place(4, 4, 40)
+        put(title, 52, 5, 158, 20)
+        put(growthTrack, 52, 30, 170, 10)
+        put(strainText, 52, 43, 172, 18, 14)
         goalCard.Size = UDim2.fromOffset(188, 48)
         put(goalName, 12, 5, 164, 20)
         put(goalTrack, 12, 30, 164, 10)
@@ -210,9 +213,10 @@ local function arrange(small)
         vault.Size = UDim2.fromOffset(188, 46)
         put(loot, 6, 0, 176, 46, 14)
     else
-        put(title, 14, 6, 252, 22)
-        put(growthTrack, 14, 48, 252, 10)
-        put(strainText, 14, 60, 252, 20, 14)
+        portrait.place(8, 8, 68)
+        put(title, 86, 6, 222, 22)
+        put(growthTrack, 86, 48, 222, 10)
+        put(strainText, 86, 60, 222, 20, 14)
         goalCard.Size = UDim2.fromOffset(280, 80)
         put(goalName, 14, 6, 252, 20)
         put(goalTrack, 14, 47, 252, 10)
@@ -298,7 +302,8 @@ for name, color in {Hatch = lab, Supply = bio, Charge = charge, Console = charge
 end
 tag("Press", Layout.PressIn + Vector3.new(4, 7.6, 0), paper, 48)
 
-local notice, expiry = "", 0
+-- grewAt: when the very first charge arrived. That moment is for looking, not for the next task.
+local notice, expiry, grewAt = "", 0, -100
 local function flash(text) notice, expiry = text, time() + 1.5 end
 local playUpgrade = KaijuFX.soundBank(gui, {Up = {77174423806230, .34, 1.3}})
 -- What a charge does, above the head of the Kaiju: a number in the colour of what came in.
@@ -347,7 +352,12 @@ remote.OnClientEvent:Connect(function(event, kind, extra, more, given)
     elseif event == "Unlock" then announce(Zones.ById.Town.Name:upper() .. " IS OPEN", "You are strong enough for the next city")
     elseif event == "Charged" then
         -- kind = growth, extra = the element it carried or "", more = its own element
-        if kind > 0 then pop("+" .. kind, Station.color(extra), extra ~= "" or get("XP") == C.FirstCharge) end
+        if kind > 0 then
+            local one = get("XP") == C.FirstCharge
+            if one then grewAt = time() end
+            pop("+" .. kind, Station.color(extra), extra ~= "" or one)
+            portrait.charge(kind, Station.color(extra))
+        end
     elseif event == "Full" then
         playUpgrade("Up")
         if get("Stage") == 4 then announce("FULLY GROWN!", get("Hunt") > 0 and "Start the next egg at the Hatchery" or "Win an attack to get a new egg", build) end
@@ -526,12 +536,13 @@ local function objective(facts, goal)
     if duel and duel < C.Duel.Hits then return Layout.Pads.Charge, build end
     if goal and goal.Pad == "Charge" then return Layout.Pads.Charge, build end
     local first = facts.Generation == 1
-    if goal and goal.Pad == "Deploy" and resting() then goal = nil end
     if first and facts.Stage == 2 and not facts.Speed and not facts.Storage then
         local point, color = visit(goal)
         if point then return point, color end
         return loop()
     end
+    -- Whoever knows the way to the gate only gets arrows when they stand still.
+    if goal and goal.Pad == "Deploy" and facts.Raids > 2 and not waiting then goal = nil end
     if (get("Materials") or 0) == 0 or facts.Raids == 0 then
         local point, color = visit(goal)
         if point then return point, color end
@@ -561,6 +572,7 @@ local function update()
     local root = player.Character and player.Character:FindFirstChild("HumanoidRootPart")
     pad = root and Layout.nearest(origin:PointToObjectSpace(root.Position), C.Radius, active)
     panels.step(pad)
+    gui:SetAttribute("Pad", pad)
     local xp, stock, raw = facts.Growth, get("Stored") or 0, get("Materials") or 0
     local spec = C.machine(facts.Tier, facts.Speed, facts.Storage)
     local form = C.Forms[stage]
@@ -574,13 +586,14 @@ local function update()
     -- The very first egg speaks for itself. Every later one tells what is inside.
     -- Its growth appears with the first charge, so the bar never stands empty.
     growth.Visible = not early or stage > 1 and xp > 0
+    if growth.Visible then portrait.show(get("Species"), stage, stage > 1 and look or nil) end
     packs.Visible = raw > 0
     plants.Text = ("Plants  %d/%d"):format(raw, C.ResourceLimit)
     local name = if early and stage < 4 then species elseif stage < 3 then (finish == "Wild" and "" or finish .. " ") .. species else L.title(look, get("Species"))
     -- Its real size is what a player sees growing, so that is the number they get.
     local metres = stage > 1 and ("%.1f m"):format(Bodies.height(Bodies.of(get("Species")), stage, xp, get("Size"))) or ""
     if not compact then name ..= "  •  " .. form.Label end
-    title.TextColor3 = if rarity == "Common" then Color3.fromHex(charge) else Rarity.ink(rarity)
+    title.TextColor3 = if rarity ~= "Common" then Rarity.ink(rarity) elseif stage == 4 and strain then Color3.fromHex(L.Strain[strain].Color) else Color3.fromHex(charge)
     local kind = Input.PreferredInput
     profile.Text = (if kind == Enum.PreferredInput.KeyboardAndMouse then "[K] " elseif kind == Enum.PreferredInput.Gamepad then "(<) " else "") .. "Profile"
     if stage == 4 and xp >= L.TitanXP then
@@ -617,10 +630,10 @@ local function update()
     if compact then
         -- Only while its elements decide what it becomes.
         strainText.Visible = turning
-        growth.Size = UDim2.fromOffset(188, turning and 66 or 48)
+        growth.Size = UDim2.fromOffset(232, turning and 66 or 48)
     else
         strainText.Visible = true
-        growth.Size = UDim2.fromOffset(280, 84)
+        growth.Size = UDim2.fromOffset(320, 84)
     end
     wallet.Visible = facts.Raids > 0 or owned("Credits") > 0 or facts.Speed
     dollars.Text = C.money(owned("Credits"))
@@ -631,6 +644,8 @@ local function update()
     for _, k in C.Cargo do table.insert(parts, ('<font color="#%s">%s %d</font>'):format(C.Resources[k].Color, C.Resources[k].Short, owned(k))) end
     loot.Text = if compact then parts[1] .. "   " .. parts[2] .. "\n" .. parts[3] .. "   " .. parts[4] else table.concat(parts, "   ")
     local goal = facts.XP > 0 and Config.goal(facts, owned, function(id) return get("Research" .. id) or 0 end) or nil
+    local wait = facts.Stage >= 3 and resting() or nil
+    if goal and goal.Pad == "Deploy" and wait then goal.Ready, goal.Progress = false, "Rests " .. Roster.clock(wait) end
     goalCard.Visible = goal ~= nil and size.Y * 1 / scale > 330
     if goal then
         fit(goalName, (if compact then "" elseif goal.Ready then "READY   •   " else "NEXT   •   ") .. goal.Name, 16, 14)
@@ -657,9 +672,9 @@ local function update()
     world.Charge.text.Text = if fighting then "FIGHT!" elseif ripe then (stage == 2 and "GROW UP!" or "EVOLVE!") else ("ENERGY  %d/%d"):format(stock, spec.Capacity)
     world.Charge.text.TextColor3 = Color3.fromHex(if fighting or ripe then build else charge)
     world.Research.text.Text, world.Console.text.Text, world.Upgrade.text.Text = "RESEARCH", "MACHINE ADD-ONS", "UPGRADES"
-    local wait = stage >= 3 and resting() or nil
     world.Deploy.text.Text = wait and "RESTING  " .. Roster.clock(wait) or "ATTACK A CITY"
 
+    local growing = time() - grewAt < 2.4
     local tip
     primary, secondary = nil, nil
     if stage == 1 and (early or pad == "Hatch") then
@@ -696,6 +711,9 @@ local function update()
         tip = "The press turns plants into energy"
         local n = math.min(raw, spec.Input - input)
         primary = {text = n > 1 and "Load " .. n .. " plants" or "Load plant", batch = true}
+    elseif pad == "Charge" and goal and goal.Element then
+        tip = "Its first element from a city!"
+        primary = {text = goal.Name, which = goal.Element, big = true}
     elseif pad == "Charge" and elements then
         tip = if stage == 4 and facts.Full then "Fully grown" elseif stage == 4 then "Its own element makes the strongest charge" else "The element decides what it becomes"
         primary = {text = "Choose element", sub = element == "Mix" and "Now: a mix of all three" or resource and ("Now: %s   %d left"):format(resource.Name, owned(element)) or "Now: plain energy",
@@ -704,13 +722,18 @@ local function update()
     elseif ripe then tip = who .. " is ready to " .. (stage == 2 and "grow up!" or "evolve!")
     elseif stage == 1 then tip = "Your new egg waits at the Hatchery"
     elseif xp == 0 then tip = "Follow " .. who .. "!"
-    elseif goal and goal.Ready then tip = goal.Name .. (goal.Pad == "Deploy" and "!" or " is ready")
+    elseif growing then tip = "Look! " .. who .. " is growing!"
+    elseif goal and goal.Ready then tip = goal.Name .. ((goal.Pad == "Deploy" or goal.Pad == "Charge") and "!" or " is ready")
     elseif raw >= C.ResourceLimit then tip = "Hands full. Load the press"
     elseif pad == "Supply" and raw > 0 then tip = "The press is full"
     elseif raw >= 3 and input < spec.Input then tip = "Bring the plants to the press"
+    elseif wait and goal and goal.Pad == "Deploy" then tip = ("%s rests %s and charges on"):format(who, Roster.clock(wait))
     elseif stock + input > 0 or pressing then tip = pad == "Charge" and who .. " charges by itself" or "More plants make more energy"
     else tip = "Walk over the plants to collect them" end
-    fit(hint, get("SaveStatus") == "Retrying" and "Saving is delayed, retrying" or time() < expiry and notice or tip, compact and 18 or 17, compact and 17.5 or 14)
+    local news = get("SaveStatus") == "Retrying" and "Saving is delayed, retrying" or time() < expiry and notice or nil
+    fit(hint, news or tip, compact and 18 or 17, compact and 17.5 or 14)
+    -- A phone has no room to say it twice: one big button is enough.
+    hintCard.Visible = news ~= nil or not (compact and primary and primary.big)
     paint(first, primary, "Primary", secondary == nil)
     paint(second, secondary, "Secondary")
     buttons.Visible = primary ~= nil
@@ -718,7 +741,7 @@ local function update()
     -- The attack zone and result screens own the lower half of a phone screen.
     local combat = player.PlayerGui:FindFirstChild("RampageUI")
     dock.Visible = not (combat and combat:GetAttribute("Modal")) and not panels.shown()
-    guide(objective(facts, goal))
+    if growing then guide(nil) else guide(objective(facts, goal)) end
 end
 local round = 0
 while gui.Parent do

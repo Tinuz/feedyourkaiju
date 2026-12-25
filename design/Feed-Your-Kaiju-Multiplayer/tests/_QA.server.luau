@@ -19,8 +19,8 @@ function api.session(name)
     if not s then return "no session" end
     local cargo = {}
     for _, k in F.Cargo do table.insert(cargo, k:sub(1, 2) .. s.cargo[k]) end
-    return ("slot %d occ %d stage %d xp %d rc %d f%d p%d %s%s cargo %s mat[%s] in[%s] stock[%s] bag[%s] raid %s"):format(s.place.slot, s.place.id, s.stage, s.xp, s.balance, s.field, s.tier,
-        s.speed and "S" or "-", s.storage and "T" or "-", table.concat(cargo, " "), names(s.materials), names(s.input), names(s.stock), names(s.bag), tostring(who(name):GetAttribute("Deployed") == true))
+    return ("slot %d occ %d stage %d xp %d rc %d f%d p%d %s%s cargo %s mat[%s] in[%s] stock[%s] element %s raid %s"):format(s.place.slot, s.place.id, s.stage, s.xp, s.balance, s.field, s.tier,
+        s.speed and "S" or "-", s.storage and "T" or "-", table.concat(cargo, " "), names(s.materials), names(s.input), names(s.stock), tostring(s.element), tostring(who(name):GetAttribute("Deployed") == true))
 end
 function api.dump()
     local out = {}

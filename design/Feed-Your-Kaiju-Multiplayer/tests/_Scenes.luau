@@ -15,10 +15,45 @@ local function home(q, ...)
     return all
 end
 
+-- The station charges by itself. This waits until everything that was on its way has arrived.
+local function quiet(q)
+    local last, since = nil, os.clock()
+    return q.wait(60, function()
+        local now = {}
+        for _, p in game.Players:GetPlayers() do table.insert(now, q.Profile.active[p] and q.session(p.Name) or "") end
+        local text = table.concat(now, "\n")
+        if text ~= last then last, since = text, os.clock() end
+        task.wait(.2)
+        return os.clock() - since > 3
+    end)
+end
+-- After an attack a Kaiju rests. These tests are not about waiting.
+local function rested(q, ...)
+    for _, name in {...} do table.clear(q.Profile.active[game.Players[name]].rest) end
+end
+-- The young one beats its training mech and grows up at the station.
+local function grown(q, name)
+    local s = q.Profile.active[game.Players[name]]
+    q.at(name, "Charge")
+    for _ = 1, 14 do
+        if s.fought then break end
+        q.fire(name, nil, "Charge", false, "Hit")
+        task.wait(.3)
+    end
+    q.expect(s.fought == true, name .. " knocked the training mech out")
+    task.wait(1.5)
+    q.fire(name, nil, "Charge", false, "Grow")
+    return q.wait(10, function() return s.stage == 3 end)
+end
+-- Picks plants and loads the press.
+local function harvest(q, name)
+    for i = 1, 4 do q.at(name, q.Layout.Crops[i] - v(0, 2, 0)) task.wait(.5) end
+    q.use(name, "Supply", true)
+end
+
 function Scenes.bots(q)
     q.say("\n" .. q.dump())
     for _, name in four do q.bot(name, 720, 11) end
-    local function done() for _, name in four do if game.Players[name]:GetAttribute("Busy") then return false end end return false end
     local limit = os.clock() + 12 * 60
     local all = {}
     while os.clock() < limit do
@@ -55,7 +90,7 @@ function Scenes.mixed(q)
     end
     -- Wrong owner
     local one, two = q.Plots.of(game.Players.Player1).slot, q.Plots.of(game.Players.Player2).slot
-    task.wait(4)
+    q.expect(quiet(q), "every rack is empty and nothing moves any more")
     local before = all()
     q.say("before foreign actions:\n   " .. table.concat({before.Player1, before.Player2, before.Player3, before.Player4}, "\n   "))
     local function crops(slot) local n = 0 for _ in q.Plots.slots[slot].place.cropsFolder:GetChildren() do n += 1 end return n end
@@ -63,7 +98,7 @@ function Scenes.mixed(q)
     for i = 1, 3 do q.at("Player1", q.Layout.Crops[i] - v(0, 2, 0), two) task.wait(.8) end
     q.expect(ripe > 0 and crops(two) == ripe, ("harvest: %d plants of the neighbour stay"):format(ripe))
     for _, slot in {two, one} do
-        for _, call in {{"Supply", true}, {"Collect", true}, {"Feed", true}, {"Console", false, "Storage", 1}, {"Console", false, "Speed", 1}, {"Upgrade", false, "Processor", 1}, {"Upgrade", false, "Field", 1}, {"Hatch", false}, {"Deploy", false}} do
+        for _, call in {{"Supply", true}, {"Charge", false, "Hit"}, {"Charge", false, "Grow"}, {"Charge", false, "Core"}, {"Charge", false, "Convert", "Cell"}, {"Console", false, "Storage", 1}, {"Console", false, "Speed", 1}, {"Upgrade", false, "Processor", 1}, {"Upgrade", false, "Field", 1}, {"Hatch", false}, {"Deploy", false}} do
             q.at("Player1", call[1], two)
             q.fire("Player1", slot, table.unpack(call))
             -- The one with a full purse tries to buy at the neighbour as well.
@@ -75,23 +110,22 @@ function Scenes.mixed(q)
     local ok, what = same(before, after)
     q.expect(ok, "nothing changed for anyone by acting on a foreign base " .. what)
     for _, name in {"Player1", "Player4"} do q.at(name, "Hatch") end
-    -- Feeding together: Player3 grows into an Adult, Player1 feeds as well.
+    -- Charging together: Player3 grows into an Adult, Player1 brings plants to the press.
     for _, name in four do q.heard(name) end
-    q.at("Player3", "Feed") q.at("Player1", "Feed")
     before = all()
-    task.spawn(q.fire, "Player3", nil, "Feed", true)
-    task.spawn(q.fire, "Player1", nil, "Feed", true)
-    task.wait(1)
-    q.wait(20, function() return not q.Profile.active[game.Players.Player3].busy and not q.Profile.active[game.Players.Player1].busy end)
-    task.wait(1)
+    local xp1 = q.Profile.active[game.Players.Player1].xp
+    task.spawn(harvest, q, "Player1")
+    grown(q, "Player3")
+    q.expect(q.wait(20, function() return q.Profile.active[game.Players.Player1].xp > xp1 end), "the plants of Player1 charged the own Kaiju")
+    quiet(q)
     after = all()
-    q.say("after feeding:\n   " .. after.Player1 .. "\n   " .. after.Player3)
+    q.say("after charging:\n   " .. after.Player1 .. "\n   " .. after.Player3)
     q.expect(q.Profile.active[game.Players.Player3].stage == 3, "Player3 grew into an Adult")
     q.expect(before.Player2 == after.Player2 and before.Player4 == after.Player4, "the other two kept their own state")
     for _, name in four do q.say(name .. " heard " .. q.heard(name)) end
     for _, name in four do q.say(q.look(name)) end
 
-    -- Main scene: A and B attack the same village, C feeds, D buys.
+    -- Main scene: A and B attack the same village, C charges, D buys.
     before = all()
     q.at("Player1", "Deploy") q.at("Player2", "Deploy")
     task.spawn(q.raid, "Player1", "Deploy", "Village")
@@ -108,21 +142,20 @@ function Scenes.mixed(q)
     for i, s in arena.Sites do local d = (v(s.x, 0, s.z) - start).Magnitude if d < least and s.class == "House" then nearest, least = i, d end end
     local fought
     task.spawn(function() fought = q.fight("Player1", 1, nearest, 25) end)
-    -- Meanwhile C feeds and D buys.
+    -- Meanwhile C charges and D buys.
     local d = q.Profile.active[game.Players.Player4]
     local tier, scrap = d.tier, d.cargo.Scrap
     q.use("Player4", "Upgrade", false, "Processor", tier)
     q.expect(d.tier == tier + 1 and d.cargo.Scrap < scrap, "D bought the next processor: " .. q.session("Player4"))
-    -- C takes food from his own machine and feeds, while A and B are fighting.
+    -- C picks plants and loads his own press, while A and B are fighting.
     local c = q.Profile.active[game.Players.Player3]
     local xp, credits = c.xp, c.balance
-    for _ = 1, 4 do if #c.bag == 0 then q.use("Player3", "Collect", true) task.wait(.6) end end
-    q.say("C collected: " .. q.session("Player3"))
     q.heard("Player3") q.heard("Player4")
-    q.use("Player3", "Feed", true)
-    q.wait(15, function() return #c.bag == 0 and not c.busy end)
+    harvest(q, "Player3")
+    q.say("C harvested: " .. q.session("Player3"))
+    q.wait(20, function() return c.xp > xp end)
     local both = game.Players.Player1:GetAttribute("Deployed") == true and game.Players.Player2:GetAttribute("Deployed") == true
-    q.expect(both and c.xp > xp and c.balance > credits, ("C fed during both attacks: XP %d to %d, credits %d to %d"):format(xp, c.xp, credits, c.balance))
+    q.expect(both and c.xp > xp and c.balance == credits, ("C charged during both attacks: XP %d to %d, and that gives no money: %d to %d"):format(xp, c.xp, credits, c.balance))
     q.say("C heard " .. q.heard("Player3"))
     q.say("D heard " .. q.heard("Player4"))
     q.wait(30, function() return fought end)
@@ -157,6 +190,11 @@ function Scenes.mixed(q)
     q.say("B back: " .. q.round("Player2") .. "\n   before " .. before.Player2 .. "\n   after  " .. q.session("Player2"))
     for _, name in four do q.say(q.look(name)) end
 
+    -- Whoever just fought rests first.
+    for _, name in {"Player1", "Player2"} do q.at(name, "Deploy") q.raid(name, "Deploy", "Village") end
+    task.wait(1)
+    q.expect(not game.Players.Player1:GetAttribute("Deployed") and not game.Players.Player2:GetAttribute("Deployed"), "A and B cannot attack again: their Kaiju rest")
+    rested(q, "Player1", "Player2")
     -- Four attacks at once.
     task.wait(1)
     for _, name in four do q.at(name, "Deploy") end
@@ -289,8 +327,8 @@ function Scenes.storage(q)
     local at = place.point(Players.Player1.Character:GetPivot().Position)
     q.expect(q.Plots.of(Players.Player1) == place and not place.closed and q.session("Player1") == old, "respawn: same island, same stay, same state")
     q.expect(math.abs(at.X) < 60 and math.abs(at.Z) < 90, ("respawn at %d,%d of the own island"):format(at.X, at.Z))
-    local stack = Players.Player1.Character:FindFirstChild("CarryStack")
-    q.say("carried food after respawn " .. tostring(stack and #stack:GetChildren()))
+    local stack = Players.Player1.Character:FindFirstChild("ResourceStack")
+    q.say("carried plants after respawn " .. tostring(stack and #stack:GetChildren()))
     -- A fifth client while all four islands are taken.
     local reason
     local c = Players.PlayerAdded:Connect(function(x) x.AncestryChanged:Connect(function() reason = reason or "gone" end) end)
@@ -323,14 +361,15 @@ function Scenes.storage(q)
     q.expect(values(q.session("Player6")) == was and q.Plots.of(Players.Player6).slot ~= slot2, "the save opens unchanged on another island")
 
     -- A save that cannot be read.
-    store:SetAsync("User_-7", {version = 4, xp = 5, keep = "me"})
+    local odd = {version = q.Profile.Version + 1, xp = 5, keep = "me"}
+    store:SetAsync("User_-7", odd)
     local seen
     c = Players.PlayerRemoving:Connect(function(x) if x.Name == "Player7" then seen = true end end)
     Service:AddPlayers(1)
     q.wait(60, function() return seen end)
     c:Disconnect()
     task.wait(1)
-    q.expect(http:JSONEncode((store:GetAsync("User_-7"))) == http:JSONEncode({version = 4, xp = 5, keep = "me"}), "failed load: the stored data is untouched")
+    q.expect(http:JSONEncode((store:GetAsync("User_-7"))) == http:JSONEncode(odd), "failed load: the stored data is untouched")
     q.expect(seen and q.Plots.slots[slot2].place == nil and q.Plots.slots[slot2].wild.Parent ~= nil and q.Plots.slots[slot2].state:GetAttribute("OwnerId") == 0, "failed load: the player is sent away and the island is free")
 
     -- Leaving while the save is still on its way. The load is slowed down here, in the test only.
@@ -362,7 +401,7 @@ function Scenes.storage(q)
     q.say("loading: " .. table.concat(story, " | "))
     local now = store:GetAsync("User_-8")
     q.say("saved after leaving: " .. http:JSONEncode(now))
-    q.expect(now.owner == nil and now.expires == 0 and now.xp == 640 and now.credits == 77 and now.cargo.Scrap == 7 and #now.materials == 1 and #now.input == 1 and #now.stock == 1 and #now.bag == 1, "leaving while loading loses nothing and gives the lease back")
+    q.expect(now.owner == nil and now.expires == 0 and now.xp == 640 and now.credits == 77 and now.cargo.Scrap == 7 and #now.materials == 1 and #now.input == 1 and #now.stock == 2 and now.bag == nil, "leaving while loading loses nothing and gives the lease back")
     q.expect(q.Plots.of(Players.Player9).slot == slot2 and #q.Profile.active[Players.Player9].stock == 0 and q.Profile.active[Players.Player9].xp == 0, "the next owner of that island is not touched by the late load: " .. q.session("Player9"))
     q.expect(#Players:GetPlayers() == 4, "four players again")
 
@@ -377,8 +416,8 @@ function Scenes.paths(q)
     local service = game:GetService("PathfindingService")
     local pads = q.Layout.Pads
     local crop = q.Layout.Crops[2]
-    local routes = {{"spawn>supply", q.Layout.Spawn.Position, pads.Supply}, {"field>supply", crop, pads.Supply}, {"supply>collect", pads.Supply, pads.Collect}, {"collect>feed", pads.Collect, pads.Feed}, {"feed>field", pads.Feed, crop},
-        {"feed>console", pads.Feed, pads.Console}, {"feed>deploy", pads.Feed, pads.Deploy}, {"deploy>upgrade", pads.Deploy, pads.Upgrade}, {"upgrade>field", pads.Upgrade, crop}}
+    local routes = {{"spawn>supply", q.Layout.Spawn.Position, pads.Supply}, {"field>supply", crop, pads.Supply}, {"supply>charge", pads.Supply, pads.Charge}, {"charge>field", pads.Charge, crop},
+        {"charge>console", pads.Charge, pads.Console}, {"charge>deploy", pads.Charge, pads.Deploy}, {"deploy>upgrade", pads.Deploy, pads.Upgrade}, {"upgrade>field", pads.Upgrade, crop}}
     for _, radius in {1.4, 2} do
         for n = 1, 4 do
             local origin, out = q.Layout.slot(n), {}
@@ -402,6 +441,7 @@ function Scenes.cycles(q)
     local leaver = "Player2"
     for round = 1, 3 do
         local slot = q.Plots.of(Players[leaver]).slot
+        rested(q, "Player1")
         q.raid("Player1", "Deploy", "Village")
         task.wait(1)
         q.leave(leaver)
@@ -464,6 +504,8 @@ function Scenes.fresh(q)
         for _, name in four do local s = list[name] q.say(("     %s %s eye %s look %s goal %s arrows %d first %s offset %s"):format(name, s.kind, show(s.eye), show(s.look), show(s.goal), s.arrows, show(s.arrow), show(s.offset))) end
     end
     local function all() local t = {} for _, name in four do t[name] = q.sample(name) end return t end
+    -- A window that opened later may still show its film of the egg.
+    q.wait(8, function() for _, s in all() do if s.kind ~= Enum.CameraType.Custom.Name then return false end end return true end)
     compare("opening view", all(), 1.5, 1)
     for _, name in four do task.spawn(q.fire, name, nil, "Hatch", false) end
     task.wait(.5)
@@ -473,10 +515,17 @@ function Scenes.fresh(q)
     for _, name in four do traces[name] = q.trace(name) end
     for i = 1, 10 do
         local list = {}
-        for _, name in four do list[name] = traces[name][i] end
-        compare(("%d s after hatching"):format(i - 1), list, 1.5, 6)
+        -- While the picture swings round, a few frames between the windows are many studs: then only the goals count.
+        local swings = false
+        for _, name in four do
+            local here, before = traces[name][i], traces[name][i - 1]
+            list[name] = here
+            swings = swings or here ~= nil and before ~= nil and here.kind == "Scriptable" and (here.eye - before.eye).Magnitude > 6
+        end
+        compare(("%d s after hatching%s"):format(i - 1, swings and ", swinging" or ""), list, swings and 40 or 1.5, swings and 40 or 6)
     end
-    -- One loop with the guide: plant, machine, food, Kaiju.
+    -- The first charge comes by itself. Then one loop with the guide: plant, press, energy, Kaiju.
+    q.expect(q.wait(40, function() for _, name in four do if q.Profile.active[game.Players[name]].xp < q.F.FirstCharge then return false end end return true end), "everybody got the first charge")
     local function sessions(test) return function() for _, name in four do if not test(q.Profile.active[game.Players[name]]) then return false end end return true end end
     for _, name in four do task.spawn(q.at, name, q.Layout.Crops[1] - v(0, 2, 0)) end
     q.wait(20, sessions(function(s) return #s.materials > 0 end))
@@ -484,20 +533,13 @@ function Scenes.fresh(q)
     task.wait(2)
     compare("with a plant", all(), 1.5, 6)
     for _, name in four do task.spawn(q.use, name, "Supply", true) end
-    q.wait(40, sessions(function(s) return #s.stock > 0 end))
-    q.expect(sessions(function(s) return #s.stock > 0 end)(), "everybody made food")
+    q.wait(40, sessions(function(s) return s.xp > q.F.FirstCharge end))
+    q.expect(sessions(function(s) return s.xp > q.F.FirstCharge end)(), "the plants of everybody charged the hatchling")
     task.wait(2)
-    compare("food is ready", all(), 1.5, 6)
-    for _, name in four do task.spawn(q.use, name, "Collect", true) end
-    q.wait(10, sessions(function(s) return #s.bag > 0 end))
-    task.wait(2)
-    compare("with food", all(), 1.5, 6)
-    for _, name in four do task.spawn(q.at, name, "Feed") end
+    compare("after the charge", all(), 1.5, 6)
+    for _, name in four do task.spawn(q.at, name, "Charge") end
     task.wait(3)
-    compare("feeding view", all(), 1.5, 6)
-    for _, name in four do task.spawn(q.fire, name, nil, "Feed", true) end
-    q.wait(20, sessions(function(s) return s.xp > 0 and not s.busy end))
-    q.expect(sessions(function(s) return s.xp > 0 end)(), "everybody fed the hatchling")
+    compare("view at the station", all(), 1.5, 6)
     for _, name in four do q.say(name .. " CLIENT LOG: " .. q.problems(name)) end
 end
 
@@ -527,9 +569,7 @@ function Scenes.views(q)
         end
     end
     check("start")
-    q.at("Player3", "Feed")
-    q.fire("Player3", nil, "Feed", true)
-    q.wait(20, function() local s = q.Profile.active[Players.Player3] return s.stage == 3 and #s.bag == 0 and not s.busy end)
+    q.expect(grown(q, "Player3"), "Player3 grew up")
     -- The owner sees a film first. The Kaiju stands on the own island again when it is over.
     local grew = os.clock()
     q.wait(30, function() task.wait(.5) return #q.forms("Player3") == 4 end)

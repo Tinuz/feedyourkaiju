@@ -268,7 +268,7 @@ return function(send, choose)
                 choice.make.AutoButtonColor = from ~= nil
             end
             local place = id ~= "Mix" and Zones.source(id, open)
-            choice.gives.Text = if using then "CHARGING NOW" elseif place and owned(id) == 0 then "Find it in\n" .. Zones.ById[place].Name else "Makes a " .. choice.strain.Kind:lower() .. " Kaiju"
+            choice.gives.Text = if using then "CHARGING NOW" elseif place and owned(id) == 0 then "Find it in\n" .. Zones.ById[place].Name else (choice.strain.Kind:find("^[AEIOU]") and "Makes an " or "Makes a ") .. choice.strain.Kind:lower() .. " Kaiju"
             choice.gives.TextColor3 = using and choice.tint or mist
         end
         local most = 0

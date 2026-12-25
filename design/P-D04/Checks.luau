@@ -91,6 +91,17 @@ check("the next goal is always something the player can work on", function()
     assert(goal(base, function(k) return k == "Credits" and 240 or k == "Scrap" and 2 or 0 end).Which == "Field")
     base.FieldTier = 2
     assert(goal(base, function(k) return k == "Credits" and 240 or k == "Scrap" and 3 or 0 end).Which == "Processor")
+    -- What a city gave goes to the station first, then the base, and back to the city when it has run out.
+    local lava = function(k) return k == "Core" and 12 or k == "Credits" and 500 or k == "Scrap" and 10 or 0 end
+    local won = {Stage = 3, XP = 600, Raids = 1}
+    assert(goal(won, lava).Name == "Charge with Lava" and goal(won, lava).Pad == "Charge" and goal(won, lava).Element == "Core")
+    won.Element = "Core"
+    assert(goal(won, lava).Ready and goal(won, lava).Which, "something can be bought")
+    assert(goal(won, function(k) return k == "Core" and 1 or 0 end).Name ~= "Get more Lava")
+    assert(goal(won).Name == "Get more Lava" and goal(won).Pad == "Deploy" and goal(won).Ready)
+    won.Element = "Mix"
+    assert(goal(won, function(k) return k == "Core" and 9 or 0 end).Name == "Get more elements")
+    assert(goal({Stage = 2, XP = 60, Raids = 4, Generation = 2, Peak = 3200}, lava).Name == "Choose its element")
     -- There is always a next one, also when the whole base stands.
     local done = {Stage = 4, XP = 3000, FieldTier = 3, Tier = 3, Speed = true, Storage = true, Raids = 9, Hunt = 0}
     assert(goal(done).Name == "Titan")
@@ -174,7 +185,7 @@ check("no solid part inside the Kaiju at the charging station", function()
         local _, scale = F.growth(stage, xp)
         local h = form.Height * scale
         local wide, front, back = h * .34, h * (stage == 2 and .4 or .36), h * .6
-        local base = Layout.FeedFrame * CFrame.new(F.centerX(h), h * .5 + 1, -3.15 - h * .42 + (front - back) / 2)
+        local base = Layout.FeedFrame * CFrame.new(F.CenterX, h * .5 + 1, -3.15 - h * .42 + (front - back) / 2)
         for _, id in {"Habitat", "Hatchery", "Station"} do
             local tier = math.max(1, stage - 1)
             local hit = solids(templates[id][tier], base, v(wide * 2, h * .9, front + back))

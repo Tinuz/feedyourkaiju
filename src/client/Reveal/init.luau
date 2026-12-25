@@ -46,7 +46,7 @@ local active, last
 
 -- The place of the Kaiju at the Feeding Deck, facing the pad, as FeedingMotion has it.
 local function deck(origin, height, stage)
-    return origin * Layout.FeedFrame * CFrame.new(C.centerX(height), .22, -3.15 - height * Bodies.room(Bodies.of(plot:GetAttribute("Species")), "Stand", stage))
+    return origin * Layout.FeedFrame * CFrame.new(C.CenterX, .22, -3.15 - height * Bodies.room(Bodies.of(plot:GetAttribute("Species")), "Stand", stage))
 end
 local function heightNow(stage)
     return Bodies.height(Bodies.of(plot:GetAttribute("Species")), stage, plot:GetAttribute("XP") or 0, plot:GetAttribute("Size"))

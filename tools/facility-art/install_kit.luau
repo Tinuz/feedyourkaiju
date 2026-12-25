@@ -1,6 +1,8 @@
 -- Installs the uploaded meshes in ServerStorage. Run in Studio (Edit) after inserting an asset:
 --   Facility Low Poly    74245763916715 -> ServerStorage.FacilityLowPolyImport    -> FacilityLowPoly
 --   Facility Archipelago 80323955340006 -> ServerStorage.FacilityArchipelagoImport -> FacilityArchipelago
+--   Facility Station    117918575552147 -> ServerStorage.FacilityStationImport    -> FacilityStation
+-- The training mech of that last file goes to ReplicatedStorage.FacilityStation.Mech, put together and with its joints named.
 -- After uploading a new version of a file, Studio may still insert the previous one. This gets the newest:
 --   local id = game:GetService("InsertService"):GetLatestAssetVersionAsync(80323955340006)
 --   local model = game:GetService("InsertService"):LoadAssetVersion(id)
@@ -14,11 +16,12 @@ local client = {
     FacilityLowPoly = {"^Meal", "^Plant", "^Cloud", "^PalmFar$", "^Crag[BCD]$", "^Crate$", "^SeaTile$", "^Bollard$"},
     -- Not here: landscape and furniture that the server places.
     FacilityArchipelago = {"."},
+    FacilityStation = {},
 }
 local server = {Shallows = true, ReefWater = true, ReefFloor = true, SeaField = true, PalmTrunk = true, PalmCrown = true, PalmLeanTrunk = true,
     PalmLeanCrown = true, Bromelia = true, ObservatoryBase = true, DronePad = true, Pool = true}
 local done = {}
-for from, to in {FacilityLowPolyImport = "FacilityLowPoly", FacilityArchipelagoImport = "FacilityArchipelago"} do
+for from, to in {FacilityLowPolyImport = "FacilityLowPoly", FacilityArchipelagoImport = "FacilityArchipelago", FacilityStationImport = "FacilityStation"} do
     local import = storage:FindFirstChild(from)
     if not import then continue end
     local kit = Instance.new("Folder")
@@ -62,6 +65,28 @@ for from, to in {FacilityLowPolyImport = "FacilityLowPoly", FacilityArchipelagoI
         end
     end
     shared.Parent = game.ReplicatedStorage
+    if to == "FacilityStation" then
+        -- Each client moves the mech itself. Its feet stand in the origin and it looks at +z.
+        local Shapes = require(game.ReplicatedStorage.FeedYourKaijuShared.Shapes)
+        local glow = require(game.ReplicatedStorage.FeedYourKaijuShared.ArtTokens).Color.Charge
+        local mech = Instance.new("Model")
+        mech.Name = "Mech"
+        for name, joint in {MechChest = "Chest", MechCore = "Chest", MechHead = "Head", MechLegs = "Leg", MechArmL = "ArmL", MechArmR = "ArmR"} do
+            local part = assert(kit:FindFirstChild(name), name)
+            part.Size = Vector3.new(table.unpack(Shapes[name].Size))
+            part.CFrame = CFrame.new(table.unpack(Shapes[name].Center)) * CFrame.Angles(0, math.pi, 0)
+            part.CanCollide, part.CanTouch, part.CanQuery = false, false, false
+            part:SetAttribute("Joint", joint)
+            if name == "MechCore" then part.Material, part.Color = Enum.Material.Neon, glow end
+            part.Parent = mech
+        end
+        local place = game.ReplicatedStorage:FindFirstChild("FacilityStation")
+        if place then place:Destroy() end
+        place = Instance.new("Folder")
+        place.Name = "FacilityStation"
+        mech.Parent = place
+        place.Parent = game.ReplicatedStorage
+    end
     import:Destroy()
     table.insert(done, to .. " " .. count)
 end

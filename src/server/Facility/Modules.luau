@@ -5,6 +5,7 @@
 local Layout = require(game.ReplicatedStorage.FeedYourKaijuShared.Layout)
 local Build = require(script.Parent.Build)
 local Scenery = require(script.Parent.Scenery)
+local Resources = require(game.ReplicatedStorage.FeedYourKaijuShared.FeedingConfig).Resources
 local C = Build.Colors
 local v, cf, rot = Vector3.new, CFrame.new, CFrame.Angles
 local pi, rad = math.pi, math.rad
@@ -250,7 +251,8 @@ function Modules.Field(b, tier)
         local p = Layout.Crops[i]
         b.set("Bed", p.X, .05, p.Z, 0, v(.95, .62, .97), {solid = true, floor = true, shadow = false})
     end
-    b.board("PLANT FIELD", -69, -3.4, 0, 13, C.Bio, {y = 6.2})
+    -- Behind the beds, so it never stands between the player and the camera.
+    b.board("PLANT FIELD", -69, -35.4, 0, 13, C.Bio, {y = 6.2})
     -- Growth tank and planting along the north wall.
     b.vat(-84.4, .05, -32.6, 1.05, C.Bio, {inside = "Bush"})
     b.set("PipeArch", -81.8, 0, -34.4, 0, v(1, 1.5, 1))
@@ -366,52 +368,66 @@ local function lit(part)
     part:AddTag("StationGlow")
     return part
 end
+-- What goes into the converter, from left to right.
+local Flasks = {{-.95, "Cell"}, {0, "Core"}, {.95, "Module"}}
+local function converter(b, x, z, turn)
+    local at = cf(x, .1, z) * rot(0, rad(turn), 0)
+    b.set("StationConverter", x, .1, z, turn, 1, {name = "Converter"})
+    b.set("StationRack", x, .1, z, turn)
+    b.hull(x - 1.9, 0, z - 1.9, x + 1.9, 6, z + 1.9)
+    for _, e in Flasks do
+        local p = at * v(1.86 * math.cos(e[1]), .72, 1.86 * math.sin(e[1]))
+        b.set("StationFlask", p.X, p.Y, p.Z, 0, 1, {color = Resources[e[2]].Color, neon = true, shadow = false})
+        b.set("StationCork", p.X, p.Y + 1.28, p.Z)
+    end
+end
 -- Open platform where the Kaiju charges: a plate in the lawn, two pylons at the edge of the deck and the pipe that
 -- brings the energy from the rack. Nothing stands around the Kaiju itself, so it walks off whenever it likes.
+-- The shapes come from tools/facility-art/build_station.py.
 function Modules.Station(b, tier)
     b.pave(-47, 6, -37.6, 22, .06)
-    for _, z in {6, 22} do b.rail(-44.6, z, -37.6, z, {thick = .6}) end
+    for _, z in {6, 22} do b.rail(-44.6, z, -38.8, z, {thick = .6}) end
     -- Low front rail: the Kaiju stays visible, and the light in it links the two pylons.
-    b.rail(-37, 7, -37, 21, {scale = .66, height = 2.2, thick = .6})
-    lit(b.part("Link", v(.24, .24, 14), v(-37.5, 2.05, 14), C.Bio, {neon = true, shadow = false}))
+    b.rail(-37, 7.4, -37, 20.6, {scale = .66, height = 2.2, thick = .6})
+    lit(b.part("Link", v(.24, .24, 13.2), v(-37.5, 2.05, 14), C.Bio, {neon = true, shadow = false}))
     b.pad("Charge", Pads.Charge, C.Charge, 3)
     local plate = Layout.Plates[tier]
-    b.disc("Plate", v(plate.X, .02, plate.Z), plate.Y + .7, .2, C.StoneDeep, {floor = true, shadow = false})
-    lit(b.stand("Ring", v(plate.Y * 2, .3, plate.Y * 2), v(plate.X, .02, plate.Z), C.Bio, {neon = true, shadow = false}))
+    b.set("StationPlate" .. tier, plate.X, .02, plate.Z, 0, 1, {floor = true, shadow = false})
+    lit(b.set("StationHalo" .. tier, plate.X, .23, plate.Z, 0, 1, {name = "Ring", color = C.Bio, neon = true, shadow = false}))
     -- The pylons lean towards the Kaiju and grow along with it. The client draws the energy from their tips.
-    local tall = Layout.Pylon[tier]
+    local tall, knob = Layout.Pylon[tier], ({1, 1.35, 1.9})[tier]
     for i, z in {6, 22} do
-        local base = cf(-37.4, 0, z) * rot(0, rad(i == 1 and -34 or 34), 0)
-        b.corner(-37.4, z, 1.15)
-        b.part("Column", v(1.5, tall * .62, 1.5), base * cf(0, tall * .31, 0), C.Hull, {solid = true})
-        b.part("Arm", v(1, tall * .46, 1), base * cf(tall * .06, tall * .78, 0) * rot(0, 0, -.32), C.Hull)
-        for k = 1, tier + 1 do b.disc("Coil", (base * cf(0, tall * (.2 + .13 * k), 0)).Position, 1.15, .32, C.Build, {shadow = false}) end
-        lit(b.disc("Tip", (base * cf(tall * .13, tall, 0)).Position, .62 + .16 * tier, .9 + .24 * tier, C.Bio, {neon = true, shadow = false, name = i == 1 and "TipNorth" or "TipSouth"}))
+        local turn = i == 1 and -34 or 34
+        b.set("StationPylon" .. tier, -37.4, 0, z, turn)
+        b.hull(-38.3 - .3 * tier, 0, z - .7 - .3 * tier, -36.5 + .3 * tier, math.min(tall, 11), z + .7 + .3 * tier)
+        local tip = cf(-37.4, 0, z) * rot(0, rad(turn), 0) * v(tall * .13, tall - .4, 0)
+        lit(b.set("StationTip", tip.X, tip.Y, tip.Z, 0, knob, {color = C.Bio, neon = true, shadow = false, name = i == 1 and "TipNorth" or "TipSouth"}))
     end
-    -- The pipe: a glass tube with bands. One slim post carries it, at the end of the rail.
+    -- The pipe: a glass tube with bands, and a joint in every corner. One post carries it, at the end of the rail.
     local line = Layout.Pipe
     for i = 1, #line - 1 do
         local from, to = line[i], line[i + 1]
         local long = (to - from).Magnitude
-        local at = CFrame.lookAt(from, to, if math.abs((to - from).Unit.Y) > .9 then Vector3.xAxis else Vector3.yAxis) * cf(0, 0, -long / 2) * rot(0, pi / 2, 0)
+        local flat = math.abs((to - from).Unit.Y) < .5
+        local at = CFrame.lookAt(from, to, if flat then Vector3.yAxis else Vector3.xAxis) * cf(0, 0, -long / 2) * rot(0, pi / 2, 0)
         local tube = b.part("Tube", v(long, 1.1, 1.1), at, C.Ice, {alpha = .5, shadow = false})
         tube.Shape = Enum.PartType.Cylinder
-        for k = 0, math.max(1, math.floor(long / 5)) do
-            local band = b.part("Band", v(.5, 1.5, 1.5), at * cf(long * (k / math.max(1, math.floor(long / 5)) - .5), 0, 0), C.Hull, {shadow = false})
-            band.Shape = Enum.PartType.Cylinder
+        if i > 1 then b.set("PipeJoint", from.X, from.Y - 1, from.Z, 0, 1, {shadow = false}) end
+        local bands = flat and math.floor(long / 5) or 0
+        for k = 1, bands do
+            local p = from:Lerp(to, k / (bands + 1))
+            b.set("PipeBand", p.X, p.Y, p.Z, math.abs((to - from).Unit.X) > .5 and 0 or 90, 1, {shadow = false})
         end
     end
-    b.part("PipePost", v(.6, 9.2, .6), v(-45.6, 4.6, 6), C.Hull, {solid = true})
-    b.disc("PipeMouth", line[1], 1.5, .7, C.Build, {shadow = false})
-    if tier == 1 then
-        b.sign("CHARGE", cf(-37, 3, 20) * rot(0, -pi / 2, 0), 3.8, C.Charge, {height = 1.1})
-        return
-    end
-    -- Beside the view of the Kaiju, never across it.
-    b.board("CHARGING STATION", -41.4, 6, 0, 7.6, C.Charge, {height = 1.4})
+    b.set("PipeMouth", line[1].X, line[1].Y - .4, line[1].Z, 0, 1, {shadow = false})
+    b.set("PipePost", -45.6, 0, 6)
+    b.hull(-46.1, 0, 5.5, -45.1, 9, 6.5)
+    -- On the low rail, beside the Kaiju and never in front of it.
+    b.sign("CHARGE", cf(-37, 3, 17.6) * rot(0, -pi / 2, 0), 3.8, C.Charge, {height = 1.1})
     -- The converter comes with the first element: what goes in on one side comes out in another colour.
-    b.set("PowerBank", -45.2, .1, 19.6, 90, .74, {solid = true, name = "Converter"})
-    b.sign("CONVERTER", cf(-45.2, 4.6, 19.6) * rot(0, pi / 2, 0), 4.2, C.Lab, {height = 1, both = true})
+    if tier == 1 then return end
+    converter(b, -45.4, 19.4, 95)
+    b.sign("CONVERTER", cf(-45.4, 6.9, 19.4) * rot(0, pi / 2, 0), 3.2, C.Lab, {height = .8, both = true})
 end
 
 function Modules.Gate(b, tier)

@@ -39,10 +39,11 @@ local Layout = {
     -- the player on the pad and the Kaiju.
     Pipe = {v(-54.6, 4.6, 14), v(-54.6, 9.6, 14), v(-54.6, 9.6, 6), v(-37.4, 9.6, 6), v(-37.4, 7.4, 6)},
     -- Per tier of the station: the charging plate in the lawn (x, radius, z) and the height of the pylons.
-    Plates = {v(-30.4, 5, 14), v(-27, 8.6, 11.6), v(-22, 13, 6.4)},
+    Plates = {v(-30.4, 5, 14), v(-27, 8.6, 14), v(-22, 13, 14)},
     Pylon = {7.4, 12.5, 19},
-    -- Where the training mech stands: beside the young Kaiju, so the player on the pad sees both from the side.
-    Mech = CFrame.new(-30.6, .2, 2.4),
+    -- Where the training mech stands: beside the young Kaiju, so the player on the pad sees both from the side. On the
+    -- south side, because the pipe and its pylon would hide it on the other one. Its front looks at the Kaiju.
+    Mech = CFrame.new(-26, .2, 24.6) * CFrame.Angles(0, math.rad(202.5), 0),
 
     -- Where a harvest slot can grow. A field tier uses the first Count entries.
     Crops = {

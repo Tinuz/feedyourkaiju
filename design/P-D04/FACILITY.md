@@ -1,4 +1,6 @@
-# P-D04 · Progressieve Research Facility
+# P-D04 · Progressieve Kaiju Base
+
+Bijgewerkt op 25 december 2026 voor het [laadstation](../Core-Loop/VOEREN-TRAINEN-VERDIENEN.md).
 
 Grow your Kaiju. Expand your facility. Conquer bigger challenges.
 
@@ -13,18 +15,18 @@ Alle posities zijn lokaal ten opzichte van het plot: oorsprong in het midden van
 | Plek | Module | Kleur |
 | --- | --- | --- |
 | Midden | Kaiju Habitat (72 × 58 studs) | groen |
-| Noordwest | Biomass Field | groen |
-| Zuidwest | Food Processor | oranje, cyaan |
-| West van de habitat | Feeding Deck | oranje |
+| Noordwest | Plant Field | groen |
+| Zuidwest | Energy Press en rek met energie | oranje, cyaan |
+| West van de habitat | Charging Station, met de Kaiju tussen de palen en de omzetter ernaast | cyaan, daarna de kleur van het element |
 | Zuidoosthoek van de habitat | Hatchery | violet |
-| Noord | Deployment Gate | geel, violet licht |
+| Noord | Attack Gate | geel, violet licht |
 | Noordoost | Loot Intake | amber |
-| Oost | Facility Workshop | amber |
-| Zuidoost | Research Laboratory | violet |
+| Oost | Workshop | amber |
+| Zuidoost | Laboratory | violet |
 | Zuid | Strand, steiger en ingang | geel |
 | Buitenrand | Vier gemarkeerde uitbreidingskavels | geel |
 
-De voerroute blijft gelijk zodra de basis staat: veld → invoer 17 studs, invoer → uitvoer 31 studs lopen langs de pers, uitvoer → voerdek 9 studs.
+De laadroute blijft gelijk zodra de basis staat: de speler loopt alleen van het veld naar de invoer, 17 studs. De pers vult het rek en een leiding boven de grond brengt de energie naar het station.
 
 Er zijn vier plekken rond één lagune, elk met het midden op 240 studs van het midden van de lagune. De basis is overal gelijk, alleen de kust verschilt:
 
@@ -39,7 +41,7 @@ Een vrije plek toont de kust met wilde begroeiing (`Wild`). De vulkaan, de verre
 
 ### Het eerste beeld
 
-Een nieuwe speler staat elf studs van het ei, met het ei rechts van het midden en de open zee erachter. Na het uitkomen blijft de eerste hatchling in het nest tot hij zijn eerste maaltijd krijgt, of tot de speler verder dan 22 studs wegloopt. Daarna rent hij langs de speler naar het Feeding Deck.
+Een nieuwe speler staat elf studs van het ei, met het ei rechts van het midden en de open zee erachter. Na het uitkomen blijft de eerste hatchling in het nest tot de film voorbij is. Dan loopt hij naar het station en krijgt hij daar zijn eerste lading, gratis.
 
 Wie stilstaat, ziet het beeld met hem meedraaien en ziet zo ook het veld en de processor. Elke stap, toets, tik of stick geeft de camera direct terug. Met Reduced Motion draait het beeld niet mee. Zie `src/client/FirstLook.luau`.
 
@@ -60,11 +62,11 @@ Wie stilstaat, ziet het beeld met hem meedraaien en ziet zo ook het veld en de p
 | Levend eiland | `src/client/Island/` | Eén beheerder voor zee, wind, waterval, lava, onderzoekers, drone, boot, vogels en geluid |
 | Kaiju van iedereen | `src/client/KaijuViews.luau`, `FeedingMotion.luau` | Eén Voltide per bezet eiland, weg zolang de eigenaar aanvalt |
 | Eigen schermen en kratten | `src/client/Readouts.luau` | Tekst op de machines en buit in het Loot Intake, alleen op de client van de eigenaar |
-| Spelersessies | `src/server/Feeding.server.luau` | Uitbroeden, oogsten, verwerken, voeren, kopen |
+| Spelersessies | `src/server/Feeding.server.luau` | Uitbroeden, oogsten, persen, laden, omzetten, opgroeien, kopen |
 | Meetpunten | `src/server/Milestones.luau` | Zeventien eerste keren met speeltijd |
 | Bouwmoment | `src/client/FacilityFX.luau` | Onderdelen vallen op hun plek, energiering, geluid |
-| Eerste beeld | `src/client/FirstLook.luau` | Beelduitsnede bij het ei en de blik naar het voerdek |
-| Blik van Voltide | `src/client/Attention.luau` | Waar hij naar mag kijken als niemand hem voert |
+| Eerste beeld | `src/client/FirstLook.luau` | Beelduitsnede bij het ei en de blik naar het station |
+| Blik van Voltide | `src/client/Attention.luau` | Waar hij naar mag kijken |
 | Titans, eieren en onderzoek | `src/server/Dynasty.luau`, `src/client/Titans.luau`, `Panels.luau`, `Looks.luau` | De kernlus na de eerste volgroeide Kaiju, zie [CORE_LOOP.md](../Core-Loop/CORE_LOOP.md) |
 | Wegwijzer | `src/client/Guide.luau` | Pijlen langs een beloopbare route |
 | HUD | `src/client/Feeding.client.luau` | Toont alleen wat nu van belang is |
@@ -88,48 +90,49 @@ De modellen zelf botsen niet. Eenvoudige onzichtbare vormen (`b.collider`, `b.hu
 | Module | Trap 1 | Trap 2 | Trap 3 | Trap 4 |
 | --- | --- | --- | --- | --- |
 | Grounds | start | Adult | Evolved | |
-| Habitat | start | 100 XP | Adult | Evolved |
+| Habitat | start | Adult | Evolved | |
 | Hatchery | start | Adult | Evolved | |
 | Field | start | veld II | veld III | |
 | Processor | start | pers II | pers III | |
-| Turbo | 100 RC | | | |
-| Storage | 200 RC | | | |
-| Deck | start | 260 XP | | |
-| Gate | Adult | 715 kracht | | |
-| Intake | Adult | 1.400 XP | | |
-| Workshop | Adult | eerste veld- of perstrap | drie trappen samen | |
-| Lab | Adult, met twee Workshop-upgrades of de eerste Research Module | Evolved, veld III en pers III | | |
+| Turbo | $100 | | | |
+| Storage | $200 | | | |
+| Station | start | Adult, met omzetter | Evolved | |
+| Gate | Adult | Evolved | | |
+| Intake | eerste aanval | zes aanvallen | | |
+| Workshop | eerste aanval | eerste veld- of perstrap | drie trappen samen | |
+| Lab | eerste aanval en twee Workshop-upgrades | Evolved, veld III en pers III | | |
 
-Vanaf 100 XP staat in het noorden een gemarkeerde kavel voor de Gate. Vanaf Adult staat er een voor het Lab. De borden noemen alleen de voorwaarde.
+Alleen Grounds, Habitat, Hatchery, Station en Gate groeien mee met de Kaiju, tijdens de film van Adult en Evolved. Al het andere koop of verdien je. Tijdens het laden wordt er nooit gebouwd.
+
+Vanaf 100 groei staat in het noorden een gemarkeerde kavel voor de Gate. Na de eerste aanval staat er een voor het Lab. De borden noemen alleen de voorwaarde.
 
 De eerste aanval vraagt geen gevechtsbuit. Adult is genoeg.
 
-Levensfase en XP in deze tabel zijn het hoogste dat de speler ooit bereikte. Een nieuw ei laat de basis dus staan, en vanaf het tweede ei blijft het Lab altijd open. Er kwamen twee pads bij: `Research` bij het Lab en `Seeds` bij het veld. Seeds werkt zodra er meer dan één soort plant te kiezen is, dus vanaf veld II en pers II.
+Levensfase en groei in deze tabel zijn het hoogste dat de speler ooit bereikte. Een nieuw ei laat de basis dus staan, en vanaf het tweede ei blijft het Lab altijd open. De pads zijn `Hatch`, `Supply` en `Console` bij de pers, `Charge` bij het station, `Upgrade`, `Research` en `Deploy`.
 
 ## Economie
 
 | Lus | Route |
 | --- | --- |
-| Biologisch | Veld → planten → processor → voeding → groei en Research Credits |
-| Technisch | Aanval → buit → Loot Intake → Workshop → beter veld en betere processor |
-| Onderzoek | Research Credits en buit → Research Laboratory → alle Kaiju sterker |
+| Energie | Veld → planten → pers → leiding → laadstation → groei |
+| Elementen | Aanval → Volt, Lava of Slime → laadstation → vier keer zoveel groei en een strain |
+| Bouwen | Aanval → dollars en Alloy → Workshop → beter veld en betere pers |
+| Onderzoek | Dollars en Alloy → Laboratory → alle Kaiju sterker |
 | Kaiju | Volgroeid → Titan Hatchery → nieuw ei, de Titan blijft |
 
-**Gewijzigd:** Turbo Press kost 100 RC en Bulk Storage 200 RC. Turbo komt eerst, want die merk je meteen: pers en band lopen 1,3 tot 1,75 keer zo snel (`Turbo` in `FeedingConfig`). Eerder kostten ze Alloy en Cells, waardoor een nieuwe speler vóór het eerste gevecht niets kon verbeteren. Veld- en perstrappen kosten nog steeds alleen gevechtsbuit. Gevechtsbuit komt nooit in de processor.
-
-**Nieuw:** een veld dat voorloopt op de processor geeft hoogstens twee planten tegelijk die de processor nog niet aankan (`WaitingPlants` in `FeedingConfig`). Zo blijft er altijd ruimte voor bruikbare planten.
+De Turbo Press komt eerst, want die merk je meteen: de pers loopt 1,3 tot 1,75 keer zo snel (`Turbo` in `FeedingConfig`). Alle prijzen staan in [het plan](../Core-Loop/VOEREN-TRAINEN-VERDIENEN.md#wat-je-met-dollars-doet).
 
 ## Koppeling met bestaande systemen
 
 | Systeem | Status |
 | --- | --- |
 | Voltide-modellen, houdingen en groei | Vorm, maat en animatie ongewijzigd. Latere soorten en genen kleuren hetzelfde model. De bewegingscode rekent nu in een frame per plot. |
-| Processor, voorraad, recepten | Zelfde regels en tijden, andere plek |
-| Voeren in stapels, voercamera | Ongewijzigd, de Kaiju kijkt nu naar het westen |
+| Pers en voorraad | Eén plant, één soort energie. Drie persen en de Turbo Press |
+| Laden | De server geeft elke 1,1 seconde één lading. De Kaiju kijkt naar het westen |
 | Gebiedskeuze (V) | Werkt nog en is ook te openen bij de Gate |
 | Gevecht, verdediging, buit | Niveau 1 met dezelfde regels, daarboven dreigingsniveaus. Eén ronde per speler tegelijk |
 | Aanvalsgebieden | Zelfde gebouwen zonder noppen, met de zee en lagune van het eiland eromheen |
-| Profielen | Zelfde DataStores en versie 3 |
+| Profielen | Zelfde DataStores, versie 5 |
 
 ## Bouwmoment
 
@@ -144,7 +147,7 @@ Haakjes voor latere onthullingen:
 
 ## Opslag
 
-Er zijn optionele velden bij gekomen: `marks` (tijd van elke eerste keer), `playtime` en de velden van de kernlus (Titans, soort, gen, onderzoek, niveaus). De versie blijft 3, dus bestaande profielen laden zonder omzetting. Voor bestaande spelers krijgen behaalde mijlpalen tijd 0. Ze tellen zo niet mee als snelle eerste keer.
+Er zijn optionele velden bij gekomen: `marks` (tijd van elke eerste keer), `playtime` en de velden van de kernlus (Titans, soort, gen, onderzoek, niveaus). De save heeft nu versie 5. Een oudere save wordt bij het laden omgezet, zie [Profile.luau](../../src/server/Profile.luau). Voor bestaande spelers krijgen behaalde mijlpalen tijd 0. Ze tellen zo niet mee als snelle eerste keer.
 
 ## Veiligheid
 
@@ -155,6 +158,8 @@ Er zijn optionele velden bij gekomen: `marks` (tijd van elke eerste keer), `play
 - Wie in het water valt, komt terug bij de ingang en houdt alles vast.
 
 ## Modellen
+
+Het laadstation, de leiding, de omzetter en de mech komen uit **Facility Station**, asset `117918575552147`, versie 1. Dat zijn 24 modellen met samen 18.206 driehoeken, gemaakt door [build_station.py](../../tools/facility-art/build_station.py). Het station en de omzetter zijn gebouwd met onderdelen uit de kits SciFi_Space en Dungeons_Realms, in de kleuren van ArtTokens. De mech is eigen werk.
 
 De modellen van de basis komen uit **Facility Low Poly**, asset `74245763916715`, versie 3. Dat zijn 73 modellen met samen 28.115 driehoeken en één kleine palettextuur (`130228822299408`) met de kleuren uit ArtTokens. De vulkaan, de verre eilanden, het water, het rif, de palmen in twee delen en alles wat leeft komen uit **Facility Archipelago**, asset `80323955340006`, versie 2, met 50 modellen en samen 13.406 driehoeken.
 

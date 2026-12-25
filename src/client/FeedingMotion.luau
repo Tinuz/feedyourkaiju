@@ -136,7 +136,7 @@ return function(plot,C)
             end
         end
         local root = owner.Character and owner.Character:FindFirstChild("HumanoidRootPart")
-        local base = if stage>1 then v(C.centerX(height),.22,-3.15-height*Bodies.room(body,"Stand",stage)) else egg
+        local base = if stage>1 then v(C.CenterX,.22,-3.15-height*Bodies.room(body,"Stand",stage)) else egg
         local mood=plot:GetAttribute("Mood")
         local p=C.Behaviour[math.max(2,stage)]
         -- Charging only pulls it back to its place. A mech keeps it there until the fight is over.

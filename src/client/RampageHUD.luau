@@ -296,6 +296,9 @@ return function(send,plot)
         launch.UIScale.Scale=math.max(scale,math.min(.92,gui.AbsoluteSize.X/760))
         launch.Visible=not s and ((plot:GetAttribute("Stage") or 0)>=3 or (value("Titans") or "[]")~="[]")
         launch.Visible=launch.Visible and not player:GetAttribute("Deployed") and not results.Visible and not selectZone.Visible and not reading()
+        -- On a phone this button would cover the head of the Kaiju that is charging.
+        local home=player.PlayerGui:FindFirstChild("Research")
+        if home and home:GetAttribute("Pad")=="Charge" and gui.AbsoluteSize.Y<500 then launch.Visible=false end
         if selectZone.Visible then
             roster=Roster.list()
             power=value("Power") or 0

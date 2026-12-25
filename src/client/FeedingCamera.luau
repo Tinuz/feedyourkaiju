@@ -11,17 +11,25 @@ return function(plot,height,config)
     local origin=plot:GetAttribute("Origin")
     local frame=origin*Layout.FeedFrame
     local pad=origin:PointToWorldSpace(Layout.Pads.Charge)
+    -- On a phone the button covers the lower part of the screen: look a little lower, so the Kaiju stands above it.
+    local function aim(eye,center,lower)
+        local tall=workspace.CurrentCamera.ViewportSize.Y
+        return CFrame.lookAt(frame:PointToWorldSpace(eye),frame:PointToWorldSpace(center))*CFrame.Angles(-math.rad(lower)*math.clamp((640-tall)/200,0,1),0,0)
+    end
     local function framed(h)
-        local center=v((5+config.centerX(h))*.5,h*.45+1,-h*.19)
+        local center=v(config.CenterX,h*.45+1,-h*.19)
         local distance=math.max(18,h*1.35+6)
-        local eye=center+v(.66,.34,.73)*distance
-        return CFrame.lookAt(frame:PointToWorldSpace(eye),frame:PointToWorldSpace(center))
+        -- Straight over the player: so the pylons stand on both sides of the Kaiju and the converter beside the pad.
+        -- A small one would sit behind the player's back: then the camera steps aside.
+        local side=math.clamp((13-h)/5,0,1)
+        local eye=center+v(.1+.36*side,.42-.04*side,.9-.1*side)*distance
+        return aim(eye,center,2+6*side)
     end
     -- The fight with the mech from the side: both of them in the picture, with the player in front.
     local mech=frame:PointToObjectSpace(origin:PointToWorldSpace(Layout.Mech.Position))
     local function ringside(h)
         local center=v((5+mech.X)*.5,5,mech.Z)
-        return CFrame.lookAt(frame:PointToWorldSpace(center+v(.16,.36,.92)*(24+h*.4)),frame:PointToWorldSpace(center))
+        return aim(center+v(mech.X>5 and -.16 or .16,.36,.92)*(24+h*.4),center,8)
     end
     Run:BindToRenderStep("RestoreFeedingView",Enum.RenderPriority.Camera.Value-1,function()
         if normal and last==workspace.CurrentCamera then last.CFrame=normal end

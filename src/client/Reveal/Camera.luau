@@ -4,6 +4,7 @@ local Ease = require(script.Parent.Ease)
 local v = Vector3.new
 local Camera = {}
 local NORMAL = 62
+local MACHINES = {Station = true, Processor = true, Storage = true, Turbo = true}
 
 local function noise(t, seed) return math.noise(t * 9.7, seed, .37) + .5 * math.noise(t * 23.1, seed, 1.9) end
 
@@ -12,6 +13,7 @@ local function noise(t, seed) return math.noise(t * 9.7, seed, .37) + .5 * math.
 -- its crown. Otherwise a lamp or a sign without letters would hang in the air.
 local function obstacles(folders, middle)
     local list, signs, trunks, crowns, lamps, posts = {}, {}, {}, {}, {}, {}
+    local machines = {}
     for _, folder in folders do
         for _, part in folder and folder:GetDescendants() or {} do
             if not part:IsA("BasePart") or part:GetAttribute("Floor") then continue end
@@ -27,6 +29,15 @@ local function obstacles(folders, middle)
             local o = {part = part, frame = part.CFrame, half = size / 2, radius = size.Magnitude / 2, at = part.Position}
             o.group = {o}
             table.insert(list, o)
+            -- A machine leaves as a whole: the pylons, pipe and converter of the station, the caps of a tank.
+            if MACHINES[part.Parent.Name] then
+                local first = machines[part.Parent.Name]
+                if first then
+                    table.insert(first.group, o)
+                    o.group = first.group
+                else machines[part.Parent.Name] = o end
+                continue
+            end
             if sign then table.insert(signs, o)
             elseif part.Name:find("Palm") then table.insert(part.Name:find("Trunk") and trunks or crowns, o)
             elseif part.Name == "Beacon" then table.insert(lamps, o)
@@ -116,13 +127,22 @@ function Camera.new(frame, shots, folders, calm, lens)
     end
     -- What one shot hides, found moment by moment. This is done ahead of time, a little every frame.
     local plans = {}
-    for i, shot in shots do
-        local long = shot.to - shot.from
-        plans[shot] = {next = 1, gone = {}, moments = calm and {shot.still or .75} or {}}
-        if not calm then
-            local n = math.max(3, math.ceil(long / .45))
-            for k = 0, n do table.insert(plans[shot].moments, k / n) end
+    local function plan()
+        for _, shot in shots do
+            local long = shot.to - shot.from
+            plans[shot] = {next = 1, gone = {}, moments = calm and {shot.still or .75} or {}}
+            if not calm then
+                local n = math.max(3, math.ceil(long / .45))
+                for k = 0, n do table.insert(plans[shot].moments, k / n) end
+            end
         end
+    end
+    plan()
+    -- The base grows along with the Kaiju, often while the film is running: a larger station, a larger habitat.
+    -- What arrives then has to leave the picture like the rest.
+    local grown, watching = false, {}
+    for _, folder in folders do
+        table.insert(watching, folder.DescendantAdded:Connect(function(new) if new:IsA("BasePart") then grown = true end end))
     end
     local function look(shot)
         local plan = plans[shot]
@@ -155,6 +175,12 @@ function Camera.new(frame, shots, folders, calm, lens)
         local shot
         for _, s in shots do if t >= s.from then shot = s end end
         shot = shot or shots[1]
+        if grown then
+            grown = false
+            walls = obstacles(folders, frame.Position)
+            plan()
+            current = nil
+        end
         if shot ~= current then
             current = shot
             clear(shot)
@@ -174,7 +200,10 @@ function Camera.new(frame, shots, folders, calm, lens)
     end
     -- Whether the player is in this shot.
     function rig.player() return current ~= nil and current.player == true end
-    function rig.restore() reveal() end
+    function rig.restore()
+        for _, link in watching do link:Disconnect() end
+        reveal()
+    end
     return rig
 end
 

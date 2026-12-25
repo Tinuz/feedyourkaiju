@@ -50,7 +50,7 @@ local Config = {
     Rest={60,90,150,210,270,300},
     -- The first fight of every young Kaiju: a training mech. XP: when it comes. Swing: seconds between two hits.
     -- Prize: dollars, only for the very first one. Later ones get the growth of a first charge.
-    Duel={XP=140,Hits=9,Swing=.42,Prize=100},
+    Duel={XP=100,Hits=9,Swing=.42,Prize=100},
     -- The very first charge of a new Kaiju, free: a tenth of the way to Adult, so it grows before the eyes of the player.
     FirstCharge = adultXP*.1,
     -- Seconds from the press to the rack, and what the Turbo Press leaves of them.
@@ -119,11 +119,9 @@ function Config.price(cost)
     return table.concat(list,"  +  ")
 end
 
--- Lateral centre of the Kaiju in the feeding frame. Bigger forms move away from the south
--- wall, so the 40-stud evolved form and its tail keep clear of the Hatchery.
-function Config.centerX(height)
-    return 5-math.max(0,(height-8)*.3)
-end
+-- Lateral centre of the Kaiju in the feeding frame: at every size straight in front of the pad. So the head of the
+-- largest one stays between the two pylons, and the widest one still fits inside the wall of the habitat.
+Config.CenterX = 5
 
 function Config.belt(speed) return Config.BeltTime*(speed and Config.TurboBelt or 1) end
 function Config.machine(tier,speed,storage)

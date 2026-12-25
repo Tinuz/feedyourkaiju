@@ -96,6 +96,7 @@ function Config.facts(get)
         Raids = get("Raids") or 0,
         -- Steps on the two independent upgrade paths together.
         Upgrades = field + tier - 2,
+        Element = get("Element") or "",
         Lab = get("Lab") == true or field + tier >= 4 or generation > 1,
         Now = now, Growth = growth, Generation = generation, Hunt = hunt,
         -- This stage holds no more growth: the player lets it grow up. A Titan needs no more at all.
@@ -184,9 +185,21 @@ function Config.goal(facts, have, level)
     if facts.Egg then
         return {Name = "Start the next egg", Benefit = "This Kaiju stays with you as a Titan", Pad = "Hatch", Ratio = 1, Ready = true, Progress = "Fully grown"}
     elseif facts.Full and facts.Now == 4 then
-        return {Name = "Win an attack", Benefit = "Beat a Guardian for a new egg", Pad = "Deploy", Ratio = 1, Progress = "Fully grown"}
+        return {Name = "Win an attack", Benefit = "Beat a Guardian for a new egg", Pad = "Deploy", Ratio = 1, Ready = true, Progress = "Fully grown"}
     elseif facts.Full then
         return {Name = facts.Now == 2 and "Grow up!" or "Evolve!", Benefit = "Your Kaiju is fully charged", Pad = "Charge", Ratio = 1, Ready = true, Progress = "100%"}
+    end
+    -- Something from a city lies in store and the station does not use it yet: the step that closes the loop.
+    local found, name = facts.Raids > 0 or facts.Generation > 1, (F.Resources[facts.Element] or {Name = "elements"}).Name
+    if found and facts.Element == "" then
+        local most
+        for _, k in F.Elements do if have(k) > (most and have(most) or 0) then most = k end end
+        if most then
+            local first = facts.Generation == 1
+            name = F.Resources[most].Name
+            return {Name = first and "Charge with " .. name or "Choose its element", Benefit = first and "It grows much faster" or "It decides what your Kaiju becomes",
+                Pad = "Charge", Element = first and most or nil, Ratio = 1, Ready = true, Progress = have(most) .. " " .. name}
+        end
     end
     local best
     local function consider(goal)
@@ -223,6 +236,12 @@ function Config.goal(facts, have, level)
                 break
             end
         end
+    end
+    -- What it charges with has run out, and nothing can be bought: back to the city.
+    if found and facts.Element ~= "" and not (best and best.Ready) then
+        local out = false
+        for _, k in facts.Element == "Mix" and F.Elements or {facts.Element} do out = out or have(k) <= 0 end
+        if out then return {Name = "Get more " .. name, Benefit = "Attack a city", Pad = "Deploy", Ratio = 1, Ready = true, Progress = "0 " .. name} end
     end
     -- Growing comes from charging. The first attack is a goal of its own: it brings the first element.
     if facts.Now >= 3 and facts.Raids == 0 then

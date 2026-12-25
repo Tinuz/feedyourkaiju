@@ -119,7 +119,7 @@ local function meter(view)
     local board = Instance.new("BillboardGui")
     board.Name = "MechMeter"
     board.Size = UDim2.fromOffset(150, 20)
-    board.StudsOffsetWorldSpace = v(0, HEIGHT + 2.6, 0)
+    board.StudsOffsetWorldSpace = v(0, HEIGHT + 1.4, 0)
     board.AlwaysOnTop = true
     board.MaxDistance = 90
     board.Adornee = view.spot
@@ -159,7 +159,7 @@ local function struck(view, hits)
     if last then view.board.Enabled = false end
     task.delay(LAND, function()
         if not view.model.Parent or not view.near() then return end
-        local at = view.home.Position + v(0, 5, 1.4)
+        local at = view.home * v(0, 5, 1.4)
         FX.burst(folder, at, last and 11 or 4.6, hits % 3 == 0 and Art.Build or Art.Charge)
         if last then FX.shockwave(folder, view.home.Position + v(0, .3, 0), 16, Art.Build) end
         play(last and "Gone" or "Hit")

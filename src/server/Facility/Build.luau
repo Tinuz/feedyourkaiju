@@ -39,6 +39,7 @@ function Build.new(name, tier)
 
     local function finish(part, opt)
         opt = opt or {}
+        if opt.color then part.Color = Color3.fromHex(opt.color) end
         part.CanCollide = opt.solid == true
         part.CanTouch = false
         part.CastShadow = opt.shadow ~= false and not opt.neon and part.Size.X * part.Size.Y * part.Size.Z > 14
