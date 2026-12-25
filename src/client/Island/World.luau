@@ -7,6 +7,7 @@ local Meshes = require(shared.Meshes)
 local Layout = require(shared.Layout)
 local Data = require(shared.Archipelago)
 local Art = require(shared.ArtTokens).Color
+local Pieces = require(script.Parent.Pieces)
 local v, cf = Vector3.new, CFrame.new
 local flat = v(1, 0, 1)
 local World = {}
@@ -22,8 +23,8 @@ local clouds = {
 local NEAR, BEHIND, ISLAND = 430, 190, 175
 local MARGIN = .16 -- radians between two outlines in which the distance changes gradually
 local RIM = 1846 -- no slab may be longer than 2048
--- These glow by themselves. Neon ignores a texture's light, so they get one plain colour.
-local glow = {LavaCore = Art.LavaCore, LavaGlow = Art.LavaCore}
+-- The volcano is one mountain with two streams (art pass P-V01). Its middle lies here in the frame of the place it stands on.
+local CRATER = v(-113, 0, -170)
 
 -- A mesh this client owns. Returns the part and the offset from its foot to its centre.
 function World.mesh(parent, name, scale)
@@ -42,11 +43,6 @@ function World.mesh(parent, name, scale)
     part.Anchored = true
     part.CanCollide, part.CanTouch, part.CanQuery, part.CastShadow = false, false, false, false
     part.Material = if Meshes.matte(name) then Enum.Material.Plaster else Enum.Material.SmoothPlastic
-    if glow[name] and source then
-        part.TextureID = ""
-        part.Color = glow[name]
-        part.Material = Enum.Material.Neon
-    end
     part.Parent = parent
     return part, offset
 end
@@ -95,33 +91,63 @@ function World.build(origin)
         part.CFrame = home
         return part, home
     end
-    for _, e in Data.Sea do put(turned, e) end
+    for _, e in Data.Sea do put(turned, e).Color = Art.Ice:Lerp(Art.Paper, .63) end
     for _, e in Data.Reef do put(origin, e) end
 
     -- Parts of one landmark share an anchor, so they always shrink together.
     local groups = {}
-    local function distant(e, key, drift)
-        local part, home = put(CFrame.identity, e)
+    local function distant(part, home, at, key, drift)
         local group = groups[key]
         if not group then
-            group = {at = v(e[2], 0, e[4]), wide = 0, parts = {}, reach = NEAR, k = 1, drift = drift}
+            group = {at = at * flat, wide = 0, parts = {}, reach = NEAR, k = 1, drift = drift}
             groups[key] = group
             table.insert(refs.far, group)
         end
         local to = (home.Position - group.at) * flat
         group.wide = math.max(group.wide, to.Magnitude + math.max(part.Size.X, part.Size.Z) / 2)
         table.insert(group.parts, {part = part, home = home, size = part.Size})
+    end
+    -- A shape of the scenery on this frame.
+    local function scenery(name, scale, frame, key, drift)
+        local part, offset = Pieces.make(name, scale)
+        part.CastShadow = false
+        -- Matte, or the low sun turns whole facets white.
+        part.Material = Enum.Material.Plaster
+        part.CFrame = frame * cf(offset)
+        part.Parent = folder
+        distant(part, part.CFrame, frame.Position, key, drift)
         return part
     end
     for i, e in Data.Far do
-        local lava = e[1] == "Volcano" or e[1]:sub(1, 4) == "Lava" or i <= Data.Terraces
-        local part = distant(e, if lava then "Volcano" elseif e[1]:sub(1, 4) == "City" then "City" else i)
-        if e[1] == "LavaCore" then refs.lava = part end
+        local frame = cf(e[2], e[3], e[4]) * CFrame.Angles(0, math.rad(e[5]), 0)
+        if i == 1 then
+            -- The first marks belong to the volcano; its mountain and lava are one drawing now.
+            refs.foot = frame * cf(CRATER * e[6])
+            refs.caldera = scenery("Caldera", e[6], refs.foot, "Volcano")
+            refs.home = refs.foot:PointToObjectSpace(refs.caldera.Position)
+            refs.lava = scenery("Fissures", e[6], refs.foot, "Volcano")
+            Pieces.glow(refs.lava, Art.LavaCore)
+        end
+        if i <= Data.Terraces then continue end
+        local city = e[1]:sub(1, 4) == "City"
+        local part, home = put(CFrame.identity, e)
+        distant(part, home, frame.Position, city and "City" or i)
+        if city then part.Color = Art.Steel:Lerp(Art.Sky, .53) end
+        if e[1] == "CitySpire" then scenery("Waterfront", e[6], frame, "City") end
     end
-    -- The mesh's own origin lies beside the mountain; the crater is its middle.
     refs.peak = groups.Volcano
     refs.peak.at, refs.peak.wide = v(Data.Crater[1], 0, Data.Crater[3]), 130 * Data.Grown
-    for i, e in clouds do distant(e, "Cloud" .. i, i) end
+    for i, e in clouds do
+        local part, home = put(CFrame.identity, e)
+        distant(part, home, home.Position, "Cloud" .. i, i)
+    end
+    -- Low banks of cloud all around. Dress goes on with the same row of random numbers.
+    local rng = Random.new(15841)
+    for i = 1, 12 do
+        local a = (i + .2 * math.sin(i)) * math.pi / 6
+        local d, y, scale = rng:NextNumber(594, 711), rng:NextNumber(79, 142), rng:NextNumber(.81, 1.53)
+        scenery("Cloudbank", scale, cf(d * math.cos(a), y, d * math.sin(a)) * CFrame.Angles(0, 1.57 - a, 0), "Bank" .. i, rng:NextNumber(0, 6.28))
+    end
 
     -- Yellow buoy in the middle of the lagoon: {part, place in the buoy's own frame}.
     local up = CFrame.Angles(0, 0, math.pi / 2)

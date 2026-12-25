@@ -255,32 +255,36 @@ check("nature leaves every pad and route free on every coast", function()
 end)
 check("combat: shields, one receipt per raid, relay armor, no loot in the processor", function()
     local Z, D, L, A = require(shared.Zones), require(src.Destruction), require(src.RaidLoot), require(src.Defense)
-    local s = {zone = Z.Town, key = "Town", threat = 1, rules = require(shared.Threat).rules(1), twist = {}, sites = {}, dead = 0, level = 5,
+    local arena = require(shared.AttackWorlds.Arena).of("Town")
+    local s = {zone = Z.ById.Town, key = "Town", arena = arena, threat = 1, rules = require(shared.Threat).rules(1), twist = {}, sites = {}, pos = arena.Start, dead = 0, level = 5,
         profile = {data = {}, cargo = {Scrap = 0, Cell = 0, Core = 0, Module = 0}, known = {}, research = {Salvage = 0}, threat = {Village = 1, Town = 1}, hunt = 0}, ticket = "session_1", bag = {Scrap = 2, Module = 1}, player = Instance.new("Folder")}
     D.populate(s)
-    assert(D.hit(s, s.sites[3], 500, Vector3.zero).shield == 1 and s.sites[3].hp == 330)
-    D.hit(s, s.sites[1], 500, Vector3.zero)
-    assert(D.hit(s, s.sites[3], 500, Vector3.zero).hp == 0)
+    -- A building behind a shield takes nothing until its grid is down.
+    local hall
+    for _, site in s.sites do if site.guard then hall = site break end end
+    assert(hall and hall.max > 0 and D.hit(s, hall, 5000).shield == hall.guard and hall.hp == hall.max)
+    assert(D.hit(s, s.sites[hall.guard], 5000).hp == 0 and D.hit(s, hall, 5000).hp == 0 and s.dead == 2)
+    assert(not D.hit(s, hall, 5000), "a ruin takes nothing")
     assert(L.settle(s, "Defeated").total.Scrap == 2)
     s.settled = false
     assert(not L.settle(s, "Extracted") and s.profile.cargo.Module == 1)
     s.ticket = "session_2"
     assert(L.settle(s, "Extracted").total.Scrap == 4 and not L.settle(s, "Extracted"))
     s.player:Destroy()
-    s.units, s.serial, s.pos, s.form = {}, 0, Vector3.zero, P.stats(2400, 4)
-    s.notify = function() end
-    s.sites = {}
+    s.units, s.serial, s.pos, s.yaw, s.form = {}, 0, arena.Start, arena.Yaw, P.stats(2400, 4)
+    local ahead = require(shared.RampageConfig).forward(s.yaw)
+    s.notify, s.onKill, s.kills = function() end, function() end, 0
     for i, k in {"Heavy", "Relay"} do
         assert(A.spawn(s, k, 0))
-        s.units[i].pos = v(i == 1 and 10 or 21, 0, 0)
+        s.units[i].pos = s.pos + ahead * (i == 1 and 10 or 21)
     end
     A.step(s, 1, s.notify)
     assert(s.units[1].guarded)
-    A.strike(s, 1, Vector3.xAxis)
+    A.strike(s, 1, ahead)
     local reduced = 116 - s.units[1].hp
     s.units[2] = nil
     A.step(s, 1.1, s.notify)
-    A.strike(s, 1, Vector3.xAxis)
+    A.strike(s, 1, ahead)
     assert(not s.units[1].guarded and 116 - s.units[1].hp > 2 * reduced)
     local place = {set = function() end, get = function() end, origin = CFrame.identity, bufferFolder = Instance.new("Folder"), modules = {}}
     local fake = {place = place, materials = table.clone(F.Cargo), tier = 3, field = 1, input = {}, spec = F.machine(3)}
