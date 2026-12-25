@@ -1,5 +1,5 @@
--- Everything that outlives one Kaiju: the Titans and their log, research, threat levels, the luck of the next
--- egg, the Harvest Drone and the Night Kitchen. Works on a session (see Feeding) and publishes what clients need.
+-- Growth and everything that outlives one Kaiju: the Titans and their log, rest, research, threat levels, the luck of
+-- the next egg, the Harvest Drone and the Night Charger. Works on a session (see Feeding) and publishes what clients need.
 -- s.kaiju is the one being raised, s.titans are the full-grown ones. A Titan never loses anything: a new egg only
 -- ever adds one.
 local Http = game:GetService("HttpService")
@@ -17,7 +17,7 @@ local Persistence = require(script.Parent.Kaiju.Persistence)
 local Kaiju = require(script.Parent.Kaiju.DiscoveryService)
 local Dynasty = {}
 
--- The strain a Kaiju shows now: plain while young, then what it eats most, then fixed for good.
+-- The strain a Kaiju shows now: plain while young, then the element it got most of, then fixed for good.
 function Dynasty.strain(s)
     if s.strain then return s.strain end
     if s.stage ~= 3 then return "Tide" end
@@ -32,7 +32,11 @@ function Dynasty.look(s)
     if s.kaiju.dna.version > 0 and not Discovery.known("Mutation", s.stage) then finish = "Wild" end
     return L.look(Dynasty.strain(s), finish)
 end
+-- Fully grown. The next egg also asks for a Guardian beaten since the last one, so every Kaiju has its own fight.
 function Dynasty.ready(s) return s.stage == 4 and s.xp >= L.TitanXP end
+function Dynasty.egg(s) return Dynasty.ready(s) and s.hunt > 0 end
+-- The Kaiju at home holds all the growth of its stage.
+function Dynasty.full(s) return s.stage > 1 and s.xp >= C.limit(s.stage) end
 
 local function boost(s, traits, copies)
     return P.boost(traits, copies, s.research.Might, s.research.Armor)
@@ -58,13 +62,30 @@ function Dynasty.titan(s, id)
         if titan.id == id and titan.owner == s.player.UserId and L.Strain[titan.strain] and Persistence.known(titan) then return titan end
     end
 end
--- Who fights: "Current" or the id of a Titan. Without a choice the Kaiju at home, or else the strongest Titan.
+-- A Kaiju that came home from an attack rests first. The end is saved with its id, so leaving does not shorten it.
+local function resting(s, choice) return s.rest[if choice == "Current" then s.kaiju.id else choice] or 0 end
+function Dynasty.rested(s, choice) return resting(s, choice) <= os.time() end
+local function rests(s)
+    local list = {}
+    for id, till in s.rest do
+        if till <= os.time() then s.rest[id] = nil else list[if id == s.kaiju.id then "Current" else id] = till end
+    end
+    s.place.set("Rests", Http:JSONEncode(list))
+end
+function Dynasty.tire(s, choice)
+    local fighters = #each(s) + (if s.stage >= 3 then 1 else 0)
+    s.rest[if choice == "Current" then s.kaiju.id else choice] = os.time() + C.rest(fighters, S.bonus("Rest", s.research.Rest))
+    rests(s)
+end
+-- Who fights: "Current" or the id of a Titan. Without a choice the Kaiju at home, or else the strongest Titan that is
+-- not resting.
 function Dynasty.fighter(s, choice)
     if choice == nil then
-        if s.stage >= 3 then choice = "Current"
+        if s.stage >= 3 and Dynasty.rested(s, "Current") then choice = "Current"
         else
             local best = 0
             for _, titan in each(s) do
+                if not Dynasty.rested(s, titan.id) then continue end
                 local score = strength(s, titan).Score
                 if score > best then best, choice = score, titan.id end
             end
@@ -95,7 +116,7 @@ end
 local function diet(s)
     local list, total = {}, 0
     for _, strain in L.Strains do
-        if strain.Food then table.insert(list, s.diet[strain.Food]) total += s.diet[strain.Food] end
+        if strain.Element then table.insert(list, s.diet[strain.Element]) total += s.diet[strain.Element] end
     end
     for i, n in list do list[i] = total > 0 and math.floor(n / total * 100 + .5) or 0 end
     s.place.set("Diet", table.concat(list, "/"))
@@ -107,7 +128,7 @@ local function short(traits)
     return list
 end
 -- Size reaches everybody, so every client draws this body as large as it is. What its genetics do to a fight
--- and to its food is for the owner.
+-- and to its growth is for the owner.
 local function body(s)
     local traits = Stats.traits(s.kaiju.dna, s.xp)
     s.place.set("Size", if s.stage >= 3 then math.floor(traits.Size * 1000 + .5) / 1000 else 1)
@@ -152,8 +173,11 @@ function Dynasty.publish(s)
     set("Look", Dynasty.look(s))
     set("Hunt", s.hunt)
     set("Pity", s.pity)
-    set("Seed", s.seed or "")
     set("Pantry", s.pantry)
+    set("Raids", s.raids)
+    set("Lab", s.lab)
+    set("Fought", s.fought)
+    set("Element", s.element or "")
     set("Film", s.film)
     set("Soft", s.soft)
     set("Appetite", L.appetite(s.gen) * Stats.appetite(s.kaiju.dna))
@@ -163,36 +187,46 @@ function Dynasty.publish(s)
     titans(s)
     guard(s)
     diet(s)
+    rests(s)
     Kaiju.publish(s)
     Dynasty.power(s)
 end
 
--- The first bite of a new player's first Kaiju is still to come.
-function Dynasty.first(s) return s.gen == 1 and s.xp == 0 end
-
--- One meal: what the player reads, and how much of it counts on the growth curve.
-function Dynasty.meal(s, kind)
-    local meal = C.meal(kind, s.tier)
-    local eats = L.appetite(s.gen) * Stats.appetite(s.kaiju.dna)
-    local shown = meal.XP * S.bonus("Growth", s.research.Growth) * (1 + L.LogGrowth * L.entries(s.log))
-    if Dynasty.first(s) then shown = math.max(shown, C.FirstBite * eats) end
-    local grow = shown / eats
-    local room = L.TitanXP - s.xp
-    if room <= 0 then return 0, meal.Credits end
-    if s.stage == 3 and s.diet[kind] then
-        s.diet[kind] += grow
+-- Adds growth to the Kaiju at home, never more than its stage holds. element: what it came from, if from one: that
+-- decides the strain, until it evolves. Returns the whole points that were added.
+function Dynasty.grow(s, growth, element)
+    local room = C.limit(s.stage) - s.xp
+    if room <= 0 then return 0 end
+    if element and s.stage < 4 then
+        s.diet[element] += growth
         diet(s)
     end
-    s.part += grow
+    s.part += growth
     local whole = math.floor(s.part + 1e-6)
     s.part = math.max(0, s.part - whole)
     if whole >= room then whole, s.part = room, 0 end
     s.xp += whole
     s.peak = math.max(s.peak, s.xp)
     s.place.set("Peak", s.peak)
-    return math.floor(shown + .5), meal.Credits
+    return whole
 end
--- Call after every meal, when the stage may have changed.
+-- One charge from the station, with an element or without. Returns what the player reads.
+function Dynasty.charge(s, element)
+    local own = element ~= nil and s.stage == 4 and (s.strain == "Aurora" or L.Strain[s.strain].Element == element)
+    local shown = C.charge(s.tier, element, own) * S.bonus("Growth", s.research.Growth) * (1 + L.LogGrowth * L.entries(s.log))
+    Dynasty.grow(s, shown / (L.appetite(s.gen) * Stats.appetite(s.kaiju.dna)), element)
+    return math.floor(shown + .5), own
+end
+-- The player lets a full Kaiju grow up: the next stage starts here.
+function Dynasty.advance(s)
+    if not Dynasty.full(s) or s.stage >= 4 then return false end
+    s.xp, s.part = C.Forms[s.stage + 1].From, 0
+    s.peak = math.max(s.peak, s.xp)
+    s.place.set("Peak", s.peak)
+    s.stage += 1
+    return true
+end
+-- Call after every change of growth, also when the stage changed.
 function Dynasty.grown(s)
     if s.stage == 4 and not s.strain then s.strain = L.strain(s.diet) end
     s.place.set("Look", Dynasty.look(s))
@@ -204,7 +238,7 @@ end
 -- The full-grown Kaiju becomes a Titan and its egg appears. Returns the new Titan and whether its cell is new.
 -- Everything about the next Kaiju is decided here, once. Without a next egg nothing changes at all.
 function Dynasty.release(s)
-    if not Dynasty.ready(s) then return end
+    if not Dynasty.egg(s) then return end
     local luck = L.luck(s.hunt, S.bonus("Luck", s.research.Luck))
     local egg = Generation.create("Standard", s.player.UserId, s.nextEgg, luck, L.floor(s.gen + 1, s.pity))
     if not egg then return end
@@ -224,7 +258,8 @@ function Dynasty.release(s)
     s.pity = if Rarity.ById[egg.dna.rarity].Order >= L.Promise then 0 else s.pity + 1
     s.stage, s.strain, s.hunt = 1, nil, 0
     s.xp, s.part = 0, 0
-    for food in s.diet do s.diet[food] = 0 end
+    s.fought, s.element = false, nil
+    for element in s.diet do s.diet[element] = 0 end
     return titan, entry == nil
 end
 function Dynasty.guard(s, id)
@@ -254,12 +289,7 @@ function Dynasty.improve(s, id)
     return Dynasty.power(s)
 end
 
--- Meals cooked since the last visit, in the recipe of the plant this base grows.
-function Dynasty.recipe(s)
-    local seed = s.seed
-    if not seed or seed == "Mix" or not C.recipe(seed, s.tier) then seed = C.seeds(s.field, s.tier)[1] end
-    return C.Recipes[seed]
-end
+-- Energy stored since the last visit.
 function Dynasty.night(s, left, now)
     if s.gen == 1 and s.stage == 1 or not left then return 0 end
     local room = S.nights(s.research.Night) - s.pantry

@@ -184,7 +184,7 @@ local function start(id,index,scale,hp,key,look,threat,species)
     end)
 end
 -- Places in a message are flat. Which of its values is a place, and on what height it lies, is settled here and only here.
-local PLACE={Shot=2,Drop=3,Impact=4,Burn=1,Heal=2,Pose=1}
+local PLACE={Shot=2,Drop=3,Impact=4,Burn=1,Heal=2,Pose=1,Cash=2}
 remote.OnClientEvent:Connect(function(op,id,...)
     if op=="Begin" then start(id,...) return end
     if op=="End" and id==coming then

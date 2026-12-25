@@ -6,6 +6,7 @@ local tween = game:GetService("TweenService")
 local clock = function() return workspace:GetServerTimeNow() end
 local Processor = {}
 
+-- Plants go in, energy comes out and waits on the rack at the mouth of the pipe.
 local function buffer(s)
     s.place.set("Input", #s.input)
     for i, item in s.input do
@@ -16,13 +17,8 @@ end
 function Processor.deposit(s, batch)
     local n = 0
     local capacity = math.min(s.spec.Input - #s.input, batch and C.ResourceLimit or 1)
-    for _ = 1, capacity do
-        local index
-        for i, k in s.materials do
-            if C.recipe(k, s.tier) then index = i break end
-        end
-        if not index then break end
-        local item = build(table.remove(s.materials, index))
+    for _ = 1, math.min(capacity, #s.materials) do
+        local item = build(table.remove(s.materials))
         item:ScaleTo(.5)
         n += 1
         table.insert(s.input, item)
@@ -52,7 +48,7 @@ end
 
 -- A plant that arrives without the player: the Harvest Drone drops it in the hopper.
 function Processor.receive(s, kind)
-    if #s.input >= s.spec.Input or not C.recipe(kind, s.tier) then return false end
+    if #s.input >= s.spec.Input or not C.Recipes[kind] then return false end
     local item = build(kind)
     item:ScaleTo(.5)
     table.insert(s.input, item)
@@ -60,11 +56,20 @@ function Processor.receive(s, kind)
     Processor.refresh(s)
     return true
 end
--- A finished meal from the Night Kitchen goes on the rack when there is room for it.
-function Processor.serve(s, kind)
+-- The station takes one energy off the rack. False when there is none.
+function Processor.draw(s)
+    local item = table.remove(s.stock)
+    if not item then return false end
+    item:Destroy()
+    s.place.set("Stored", #s.stock)
+    Processor.refresh(s)
+    return true
+end
+-- Energy from the Night Charger goes on the rack when there is room for it.
+function Processor.serve(s)
     if #s.stock + (s.job and 1 or 0) >= s.spec.Capacity then return false end
     if s.job and s.job.landing then return false end
-    local item = build(kind)
+    local item = build("Raw")
     table.insert(s.stock, item)
     item:PivotTo(s.place.origin * CFrame.new(Layout.rack(#s.stock)))
     item.Parent = s.place.stockFolder
@@ -82,8 +87,7 @@ function Processor.tick(s)
         local input = s.input[1]
         if not input or #s.stock >= s.spec.Capacity then return end
         local kind = input.Name
-        local result = C.recipe(kind, s.tier)
-        if not result or not C.Food[result] then return end
+        local result = C.Recipes[kind]
         local token = table.remove(s.input, 1)
         s.job = {input = kind, output = result, finish = t + s.spec.Interval, model = token}
         token.Parent = place.lineFolder
@@ -117,14 +121,12 @@ function Processor.tick(s)
         s.job = nil
         place.set("Stored", #s.stock)
         if s.onFood then s.onFood() end
-        if job.output == "Charged" then place.tell("Special") end
         Processor.refresh(s)
     end
 end
 
 function Processor.restore(s, data)
     for _, k in data.input do
-        assert(C.recipe(k, s.tier))
         local item = build(k)
         item:ScaleTo(.5)
         item.Parent = s.place.bufferFolder

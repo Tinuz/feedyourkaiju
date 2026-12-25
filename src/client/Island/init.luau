@@ -82,13 +82,13 @@ return function(plot, kaiju)
     local due = {}
     local function plan(name, range) due[name] = ctx.t + rng:NextNumber(range[1], range[2]) end
     for name, range in First do plan(name, range) end
-    -- Hatching, feeding and evolution own the screen: no crater, no new visitors, softer sound.
+    -- Hatching, the mech and evolution own the screen: no crater, no new visitors, softer sound.
     local quiet = 0
     ctx.keep(plot:GetAttributeChangedSignal("Stage"):Connect(function()
         quiet = ctx.t + 12
         if plot:GetAttribute("Stage") == 2 then cast.hatched() end
     end))
-    local function busy() return plot:GetAttribute("Busy") == true or ctx.t < quiet end
+    local function busy() return plot:GetAttribute("Duel") ~= nil or ctx.t < quiet end
     local function leaving()
         local root = player.Character and player.Character:FindFirstChild("HumanoidRootPart")
         if not root or (plot:GetAttribute("Stage") or 1) < 3 then return false end

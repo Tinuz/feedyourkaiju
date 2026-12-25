@@ -254,8 +254,8 @@ return function(s)
     function seq.land(k, height, _, t)
         egg.only({})
         baby.scale(mix(s.height, height, k))
-        -- Down from the stand with a little jump. The very first one stays on it and waits for its first bite.
-        local stand = if s.plot:GetAttribute("Nest") then 1.08 else 1.08 * (1 - k)
+        -- Down from the stand with a little jump. Then it runs to the charging station.
+        local stand = 1.08 * (1 - k)
         baby.place(home * cf(0, stand + .9 * math.sin(k * math.pi), 0))
         baby.pose(t, {{Poses.Tilt, .9 * (1 - k)}}, 0, .25 * (1 - k))
     end

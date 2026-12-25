@@ -30,6 +30,12 @@ local function finish(s,reason)
     local result=Loot.settle(s,reason or "Defeated")
     -- Recovered loot arrives in the Loot Intake and can open new modules.
     local home=s.profile
+    if result then
+        -- Won, lost or left: it counts, and whoever fought rests.
+        home.raids+=1
+        home.place.set("Raids",home.raids)
+        Dynasty.tire(home,s.fighter)
+    end
     if result and not home.gone then
         for _,n in result.total do if n>0 then Milestones.mark(home,"FirstLoot") break end end
         if result.opened then
@@ -55,7 +61,7 @@ local function begin(player,index,stats,zone,key,profile,look,fighter,threat,spe
         id=serial,index=index,pos=arena.Start,yaw=arena.Yaw,vel=zero,dir=zero,last=-1,send=0,dead=0,sites={},cool={}}
     s.form=stats
     s.zone,s.key,s.profile,s.ticket=zone,key,profile,profile.token.."_"..serial
-    s.threat,s.rules=threat,T.rules(threat,key)
+    s.threat,s.rules,s.fighter,s.cash=threat,T.rules(threat,key),fighter,0
     s.twist=s.rules.Twist or {}
     s.trait,s.fires=Lineage.read(look),{}
     profile.endRaid=function() finish(s,"Defeated") end
@@ -68,6 +74,7 @@ local function begin(player,index,stats,zone,key,profile,look,fighter,threat,spe
     s.onKill=function(e)
         if e.kind=="Guardian" then s.guardian=true end
         Loot.drop(s,e.kind,e.pos)
+        Loot.cash(s,e.pos,nil,e.kind)
     end
     D.populate(s)
     rounds[player]=s
@@ -104,7 +111,9 @@ end
 
 -- A building fell: loot, and for an Aurora some health.
 local function razed(s,b)
-    Loot.drop(s,b.class,D.nearest(b,s.pos))
+    local at=D.nearest(b,s.pos)
+    Loot.drop(s,b.class,at)
+    Loot.cash(s,at,b.max/s.rules.Building)
     if s.trait=="Aurora" and b.solid and s.hp<s.maxHP then
         local gain=math.min(s.maxHP-s.hp,math.round(s.maxHP*.03))
         s.hp+=gain
@@ -164,7 +173,7 @@ remote.OnServerEvent:Connect(function(player,op,id,arg,aim)
     if op=="Deploy" and not s and t-(lastStart[player] or -1)>.4 then
         lastStart[player]=t
         local profile=Profiles.active[player]
-        if not profile or not profile.place or profile.busy then return end
+        if not profile or not profile.place then return end
         local zone=type(arg)=="string" and Z.ById[arg]
         if profile.closing or profile.lost or profile.gone or not zone then return end
         local pick=type(aim)=="table" and aim or {}
@@ -174,7 +183,7 @@ remote.OnServerEvent:Connect(function(player,op,id,arg,aim)
         if not Z.open(arg,profile.town,function(key) return profile.threat[key] end) then return end
         if not Battlefield.has(arg) then warn("The world of "..arg.." is not in this place") return end
         local stats,look,index,fighter,species=Dynasty.fighter(profile,pick.fighter)
-        if not stats then return end
+        if not stats or not Dynasty.rested(profile,fighter) then return end
         begin(player,index,stats,zone,arg,profile,look,fighter,threat,species)
         return
     end

@@ -1,13 +1,9 @@
--- One raw material, recovered part or portion as a small model.
+-- One plant, recovered material or energy as a small model.
 local C=require(script.Parent.FeedingConfig)
--- Plants and food are faceted meshes from ReplicatedStorage.FacilityArt. Without that folder the
+-- The plant is a faceted mesh from ReplicatedStorage.FacilityArt. Without that folder the
 -- plain parts below take over, so the game also runs in a place without the art.
-local meshes = {
-    Organic = "PlantOrganic", Mutated = "PlantMutated", Thermal = "PlantThermal",
-    Raw = "MealBasic", Enhanced = "MealEnhanced", ThermalMeal = "MealThermal",
-}
+local meshes = {Organic = "PlantOrganic"}
 return function(kind)
-    local charged = kind == "Charged"
     local model = Instance.new("Model")
     model.Name = kind
     local function piece(size,offset,color,glow)
@@ -61,38 +57,16 @@ return function(kind)
             for i=-1,1 do piece(v(1.55,.33,.83),CFrame.new(0,.35*i,0)*CFrame.Angles(0,i*.22,0),i==0 and "4B6994" or resource.Color) end
             piece(v(.26,1.14,1.22),CFrame.identity,"FDBB33")
             return model
-        elseif kind=="Thermal" then
-            piece(v(1,.6,1),CFrame.identity,"753327")
-            for i=-1,1 do piece(v(.39,1.25,.42),CFrame.new(i*.42,.65,0)*CFrame.Angles(0,0,-i*.45),i==0 and "FFDA33" or resource.Color,true) end
-            return model
         end
-        local rare=resource.Quality>1
-        piece(v(1,.58,1),CFrame.identity,rare and "612B9B" or "107746")
+        piece(v(1,.58,1),CFrame.identity,"107746")
         for i=-1,1 do
-            piece(v(.48,i==0 and 1.5 or 1,.54),CFrame.new(.5*i,.49,0)*CFrame.Angles(0,.6,-i*.58),resource.Color,rare)
+            piece(v(.48,i==0 and 1.5 or 1,.54),CFrame.new(.5*i,.49,0)*CFrame.Angles(0,.6,-i*.58),resource.Color)
         end
-        if rare then piece(v(.55,.55,.55),CFrame.new(0,1.27,0)*CFrame.Angles(0,.5,.75),"FF8DFF",true) end
         return model
     end
-    assert(C.Food[kind],"Unknown food")
-    piece(v(1.12,.74,.96),CFrame.identity,charged and "FF9700" or "ED2545")
-    piece(v(1.16,.19,1),CFrame.new(0,-.12,0),charged and "48FFFF" or "FFB5A2",charged)
-    piece(v(.34,.34,1.37),CFrame.new(.18,.09,0),"FFF3CF")
-    if C.Food[kind].Color then
-        piece(v(1.27,.38,1.12),CFrame.new(0,.25,0),C.Food[kind].Color,true)
-        piece(v(.42,.39,.45),CFrame.new(0,.55,0),"FFDB67")
-    end
-    if kind=="Enhanced" then
-        piece(v(1.22,.5,1.04),CFrame.new(0,.52,0),"FF8423")
-        piece(v(.3,1.52,1.07),CFrame.new(0,.3,0),"FFDF4E")
-        model:ScaleTo(1.24)
-    end
-    if charged then
-        for _,side in {-1,1} do
-            piece(v(.28,.99,.32),CFrame.new(side*.53,.46,0)*CFrame.Angles(0,0,-side*.54),"43FFFF",true)
-        end
-        piece(v(.55,.55,.55),CFrame.new(0,.39,0)*CFrame.Angles(0,.6,.78),"FFEB20",true)
-        model:ScaleTo(1.14)
-    end
+    -- One energy: a bright bar in a dark holder, the same on the belt, in the rack and in the pipe.
+    assert(C.Food[kind],"Unknown energy")
+    piece(v(.9,.62,.9),CFrame.identity,"9DFF7A",true)
+    for _,side in {-1,1} do piece(v(.26,.8,1.06),CFrame.new(.52*side,0,0),"234874") end
     return model
 end

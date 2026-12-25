@@ -46,16 +46,14 @@ local function base(more)
     for k, x in more or {} do d[k] = x end
     return d
 end
--- Raises the Kaiju of a session to `goal` the way Feeding does.
+-- Raises the Kaiju of a session to `goal` the way the charging station does.
 local function raise(s, goal, kind)
     local n = 0
     while s.xp < goal and n < 9000 do
         n += 1
         if s.stage == 1 then s.stage = 2 Dynasty.grown(s) Events.entered(s) end
-        Dynasty.meal(s, kind or "ThermalMeal")
-        local stage = F.stage(s.xp)
-        local entered = stage ~= s.stage
-        s.stage = stage
+        Dynasty.charge(s, kind or "Core")
+        local entered = s.xp < goal and Dynasty.advance(s)
         Dynasty.grown(s)
         if entered then Events.entered(s) end
     end
@@ -305,7 +303,7 @@ return function(count)
             function(d) d.kaiju.owner = 78 end, function(d) d.kaiju.id = "" end, function(d) d.kaiju = nil end, function(d) d.kaiju.dna.rarity = "Ultra" end,
             function(d) d.titans = {{id = "a", owner = 5, created = 1, dna = clone(good), strain = "Tide", xp = 3200, gen = 1}} end,
             function(d) d.titans = {{id = "a", owner = 77, created = 1, dna = clone(good), strain = "Tide", xp = 1, gen = 1}, {id = "a", owner = 77, created = 1, dna = clone(good), strain = "Tide", xp = 1, gen = 2}} end,
-            function(d) d.version = 5 end, function(d) d.log = {["Tide/Rare"] = {n = 0, xp = 3200}} end, function(d) d.nextEgg = -4 end,
+            function(d) d.version = Profile.Version + 1 end, function(d) d.log = {["Tide/Rare"] = {n = 0, xp = 3200}} end, function(d) d.nextEgg = -4 end,
         } do
             local d = clone(memory.value)
             change(d)
@@ -324,8 +322,8 @@ return function(count)
         assert(same(Profile.normalize(clone(a), 77), a), "stable once migrated")
         local s, _, shown = open(clone(raw))
         Dynasty.publish(s)
-        assert(s.gen == 7 and s.xp == 3000 and s.strain == "Aurora" and s.part == .25 and s.peak == 3200 and s.hunt == 11 and s.pity == 4 and s.seed == "Mix" and s.pantry == 12 and s.soft and s.film == "Short")
-        assert(s.balance == 900 and s.cargo.Scrap == 12 and s.field == 3 and s.tier == 3 and s.research.Growth == 5 and s.threat.Town == 9 and #s.materials == 1 and #s.bag == 1)
+        assert(s.gen == 7 and s.xp == 3000 and s.strain == "Aurora" and s.part == .25 and s.peak == 3200 and s.hunt == 11 and s.pity == 4 and s.seed == nil and s.pantry == 12 and s.soft and s.film == "Short")
+        assert(s.balance == 900 and s.cargo.Scrap == 12 and s.field == 3 and s.tier == 3 and s.research.Growth == 5 and s.threat.Town == 9 and #s.materials == 1 and #s.data.stock == 4)
         assert(s.kaiju.dna.rarity == "Rare" and s.kaiju.dna.mutation == "Golden" and s.kaiju.dna.category == 3 and s.kaiju.dna.version == 0 and s.kaiju.owner == 77)
         assert(Dynasty.look(s) == "Aurora/Golden" and #s.titans == 4 and L.entries(s.log) == 4 and s.log["Frost/Prismatic"].n == 1)
         assert(shown.Guard:find("Magma/Cosmic/Legendary/1.000", 1, true) and s.log["Tide/Uncommon"].n == 14)
@@ -371,7 +369,7 @@ return function(count)
     check("a double request, a crash and a failing store never make two", function()
         local s, memory = open(nil)
         raise(s, L.TitanXP)
-        s.nextEgg = 987654321
+        s.nextEgg, s.hunt = 987654321, 1
         assert(Profile.save(s, true))
         local function release()
             local x, m = open(clone(memory.value))
@@ -402,6 +400,7 @@ return function(count)
     check("every Kaiju has one owner, and nobody uses somebody else's", function()
         local mine, theirs = open(nil, 77), open(nil, 78)
         raise(mine, L.TitanXP) raise(theirs, L.TitanXP)
+        mine.hunt, theirs.hunt = 1, 1
         local a, b = Dynasty.release(mine), Dynasty.release(theirs)
         assert(a.owner == 77 and b.owner == 78 and a.id ~= b.id)
         assert(Dynasty.fighter(mine, a.id) and Dynasty.fighter(mine, b.id) == nil and not Dynasty.guard(theirs, a.id))

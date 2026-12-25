@@ -1,4 +1,5 @@
--- Everybody this player can send into an attack: the Kaiju at home once it is an Adult, and the Titans.
+-- Everybody this player can send into an attack: the Kaiju at home once it is an Adult, and the Titans. After an
+-- attack each of them rests for a while.
 -- Read from the player's own state with the same rules the server uses.
 local Http = game:GetService("HttpService")
 local shared = game.ReplicatedStorage:WaitForChild("FeedYourKaijuShared")
@@ -72,6 +73,10 @@ function Roster.list()
     return list
 end
 function Roster.marks(entry) return Rarity.marks(entry.rarity) end
+local rests = reader("Rests")
+-- Seconds this fighter still has to sleep off its last attack; 0 when it can go.
+function Roster.rest(id) return math.max(0, math.ceil((rests()[id] or 0) - workspace:GetServerTimeNow())) end
+function Roster.clock(seconds) return ("%d:%02d"):format(seconds // 60, seconds % 60) end
 -- The highest threat level of a zone that suits this power. Never above what has been opened.
 function Roster.advice(zone, power)
     local open = get("Threat" .. zone) or 1

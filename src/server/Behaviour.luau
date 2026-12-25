@@ -1,10 +1,9 @@
 local C=require(game.ReplicatedStorage.FeedYourKaijuShared.FeedingConfig)
-local Layout=require(game.ReplicatedStorage.FeedYourKaijuShared.Layout)
 local B=C.Behaviour
 local rng=Random.new()
 
 -- Share intent, not frame-by-frame animation, across observers.
--- Goals are offsets in the feeding frame of the plot (see Layout.FeedFrame).
+-- Goals are offsets in the feeding frame of the plot (see Layout.FeedFrame): zero is the middle of the station.
 return function(s,t)
     if s.stage==1 then return end
     local p=B[s.stage]
@@ -18,17 +17,11 @@ return function(s,t)
         place.set("Goal",Vector3.new(x,0,z))
         place.set("Mood",state)
     end
-    if s.busy then choose("Eating",0,0,.2) return end
     if t<(s.cheer or 0) then choose("Roaring",0,0,.15) return end
-    if s.nest then
-        -- The very first hatchling waits in its nest for its first bite, or until the player walks off with it.
-        local far=root and (place.point(root.Position)-Layout.Egg.Position).Magnitude>B.Nest
-        if s.xp==0 and not far then choose("Anticipation",0,0,.25) return end
-        s.nest=false
-        place.set("Nest",false)
-    end
-    if t<(s.happy or 0) then choose("Satisfied",0,0,.15) return end
-    if near and #s.bag>0 then choose("Anticipation",math.clamp(delta.X*.25,-2,2),0,.25) return end
+    -- A mech in front of it, energy on its way or an attack to sleep off: then its place is on the station.
+    if s.mech then choose("Anticipation",0,0,.25) return end
+    if s.rest[s.kaiju.id] and s.rest[s.kaiju.id]>os.time() then choose("Resting",0,0,.5) return end
+    if t<(s.charged or 0)+B.Stay then choose("Charging",0,0,.25) return end
     if t<(s.untilTime or 0) and not (near and not s.near) then return end
     s.near=near
     local a=rng:NextNumber()
@@ -39,8 +32,8 @@ return function(s,t)
     elseif a<p.Roar and t>=(s.roar or 0) then
         s.roar=t+B.RoarCooldown
         choose("Roaring",goal.X,goal.Z,B.RoarDuration)
-    elseif a<p.Roar+p.Rest and t>=(s.rest or 0) then
-        s.rest=t+B.RestCooldown
+    elseif a<p.Roar+p.Rest and t>=(s.nap or 0) then
+        s.nap=t+B.RestCooldown
         choose("Resting",goal.X,goal.Z,pause+B.RestExtra)
     elseif s.intent~="Roaming" and rng:NextNumber()<p.Wander then
         local x=rng:NextNumber(-p.Range,p.Range)

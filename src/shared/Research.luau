@@ -1,25 +1,28 @@
--- Endless improvements in the Research Laboratory. Credits come from feeding and materials from attacks, so
--- both halves of the game keep paying for something. Income grows with threat and never doubles by itself, so
--- prices follow a power of the level instead of a fixed factor: there is always a next level within reach.
+-- Endless improvements in the Research Laboratory, paid with dollars and alloy from attacks. Elements are never asked:
+-- those are for the Kaiju. Income grows with threat and never doubles by itself, so prices follow a power of the level
+-- instead of a fixed factor: there is always a next level within reach.
 -- design/Core-Loop/Simulate.luau plays hundreds of hours on these numbers.
+local Converter = require(script.Parent.FeedingConfig).Converter
 local Research = {}
 
 -- Cost: {first price, power}. Per: what one level adds. Max only where the machine has a limit.
 Research.Tracks = {
-    {Id = "Growth", Name = "Rich Recipes", Per = .08, Cost = {Credits = {180, 2.5}, Cell = {2, 3.8}}},
+    {Id = "Growth", Name = "Stronger Charge", Per = .08, Cost = {Credits = {180, 2.5}}},
+    {Id = "Rest", Name = "Quick Rest", Per = .12, Max = 8, Cost = {Credits = {200, 2.8}}},
+    {Id = "Convert", Name = "Better Converter", Max = 2, Cost = {Credits = {600, 6}, Scrap = {10, 4}}},
     {Id = "Might", Name = "Sharper Claws", Per = .06, Cost = {Credits = {140, 2.5}, Scrap = {5, 3.5}}},
     {Id = "Armor", Name = "Thicker Scales", Per = .06, Cost = {Credits = {140, 2.5}, Scrap = {5, 3.5}}},
-    {Id = "Salvage", Name = "Salvage Crew", Per = .08, Cost = {Credits = {220, 2.5}, Core = {1, 3.4}}},
-    {Id = "Luck", Name = "Egg Incubator", Per = .04, Cost = {Credits = {220, 2.5}, Module = {2, 3.8}}},
-    {Id = "Drone", Name = "Harvest Drone", Max = 6, Cost = {Credits = {300, 3.4}, Module = {1, 3.4}}},
-    {Id = "Night", Name = "Night Kitchen", Per = 10, Max = 8, Cost = {Credits = {200, 3}, Cell = {3, 3}}},
+    {Id = "Salvage", Name = "Salvage Crew", Per = .08, Cost = {Credits = {220, 2.5}, Scrap = {4, 3.4}}},
+    {Id = "Luck", Name = "Egg Incubator", Per = .04, Cost = {Credits = {220, 2.5}}},
+    {Id = "Drone", Name = "Harvest Drone", Max = 6, Cost = {Credits = {300, 3.4}, Scrap = {5, 3}}},
+    {Id = "Night", Name = "Night Charger", Per = 10, Max = 8, Cost = {Credits = {200, 3}}},
 }
 Research.ById = {}
 for i, track in Research.Tracks do track.Order = i Research.ById[track.Id] = track end
 
--- Seconds between two plants the drone brings to the processor, per level.
+-- Seconds between two plants the drone brings to the press, per level.
 Research.DroneTime = {14, 10, 7.5, 5.5, 4, 3}
--- Meals the kitchen can make while the player is away, and how long one takes.
+-- Energy the station can store while the player is away, and how long one takes.
 Research.NightMeals, Research.NightTime = 20, 6 * 60
 
 local function round(n)
@@ -39,13 +42,15 @@ function Research.nights(level) return Research.NightMeals + Research.ById.Night
 
 -- One line for the player: what this level does.
 function Research.effect(id, level)
-    if id == "Growth" then return ("+%d%% growth from every meal"):format(level * 8)
+    if id == "Growth" then return ("+%d%% growth from every charge"):format(level * 8)
+    elseif id == "Rest" then return ("Rest after an attack is %d%% shorter"):format(100 - 100 / Research.bonus("Rest", level) + .5)
+    elseif id == "Convert" then return ("Makes %d from %d"):format(Converter[level + 1][2], Converter[level + 1][1])
     elseif id == "Might" then return ("+%d%% attack for all Kaiju"):format(level * 6)
     elseif id == "Armor" then return ("+%d%% health for all Kaiju"):format(level * 6)
-    elseif id == "Salvage" then return ("+%d%% loot when you extract"):format(level * 8)
+    elseif id == "Salvage" then return ("+%d%% dollars and alloy when you extract"):format(level * 8)
     elseif id == "Luck" then return ("+%d%% luck for every new egg"):format(level * 4)
-    elseif id == "Drone" then return level == 0 and "Brings plants to the processor" or ("Brings a plant every %gs"):format(Research.DroneTime[level])
-    elseif id == "Night" then return ("%d meals while you are away"):format(Research.nights(level)) end
+    elseif id == "Drone" then return level == 0 and "Brings plants to the press" or ("Brings a plant every %gs"):format(Research.DroneTime[level])
+    elseif id == "Night" then return ("%d energy while you are away"):format(Research.nights(level)) end
 end
 
 return Research

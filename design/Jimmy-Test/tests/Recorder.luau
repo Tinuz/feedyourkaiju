@@ -59,7 +59,7 @@ while true do
     local pg=player:FindFirstChild("PlayerGui")
     if pg then
         track("Slot",player:GetAttribute("Slot"))
-        for _,k in {"Stage","XP","Credits","Materials","ReadyPlants","Input","Processing","Stored","Carried","Busy"} do track("#"..k,get(k)) end
+        for _,k in {"Stage","XP","Credits","Materials","Input","Processing","Stored","Duel","Element","Mood"} do track("#"..k,get(k)) end
         local r=pg:FindFirstChild("Research")
         if r then
             track("HUD",r.Enabled)

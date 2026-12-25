@@ -1,5 +1,5 @@
 -- The Kaiju part of a save: the one that is being raised, every Titan, and how often each cell of the Titan
--- Log was raised. Reads version 4 strictly and turns version 3, from before genetics, into it.
+-- Log was raised. Reads version 4 and later strictly and turns version 3, from before genetics, into it.
 -- A value that is there but wrong stops the load, and the save stays as it is.
 local shared = game.ReplicatedStorage.FeedYourKaijuShared
 local L = require(shared.Lineage)
@@ -44,7 +44,7 @@ end
 -- d.gen, d.xp and d.stage are known already.
 function Persistence.read(raw, d, owner, fresh)
     d.titans, d.log = {}, {}
-    if raw.version == 4 then
+    if (raw.version or 1) >= 4 then
         local kaiju, problems = individual(raw.kaiju, owner)
         assert(#problems == 0, "Kaiju " .. table.concat(problems, ", "))
         d.kaiju = kaiju

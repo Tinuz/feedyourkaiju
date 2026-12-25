@@ -9,7 +9,7 @@ Threat.Twists = {
     {Name = "Big Guns", Text = "Shots hit a wider area", Prize = "Cell", Radius = 1.3},
     {Name = "Red Alert", Text = "The response rises faster", Prize = "Core", Rate = 1.6},
     {Name = "Plated", Text = "Vehicles take more hits", Prize = "Scrap", HP = 1.3, Weight = 1.1},
-    {Name = "Escort", Text = "Relays protect the vehicles", Prize = "Cell", Escort = "Relay", Weight = 1.2},
+    {Name = "Escort", Text = "Relays protect the vehicles", Prize = "Module", Escort = "Relay", Weight = 1.2},
 }
 -- What a zone adds to the luck of the next egg, on top of how strong its army is.
 Threat.Rank = {Village = 0, Town = 2, Palmshore = 3, Ironhaven = 3, NovaPrime = 3}
@@ -45,10 +45,12 @@ function Threat.feel(zone, level, power)
     return if ratio >= 1.45 then "Easy" elseif ratio >= .98 then "Fair" elseif ratio >= .75 then "Hard" else "Brutal"
 end
 function Threat.rank(zone, level) return (Threat.Rank[zone] or 0) + math.floor(Threat.even(zone, level) + .5) end
--- How much of a material one recovered piece is worth after a successful extraction.
+-- How much of a material one recovered piece is worth after a successful extraction. Dollars and alloy pay for things
+-- without an end, so they rise fully with the threat. Elements rise half as fast: what they do also grows in the station.
+local element = {Cell = true, Core = true, Module = true}
 function Threat.value(level, kind, zone)
     local twist = Threat.twist(level)
-    return 1 + .2 * (Threat.even(zone, level) - 1) + (if twist and twist.Prize == kind then .5 else 0)
+    return 1 + (if element[kind] then .1 else .2) * (Threat.even(zone, level) - 1) + (if twist and twist.Prize == kind then .5 else 0)
 end
 
 return Threat

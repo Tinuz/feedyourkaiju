@@ -39,8 +39,9 @@ local function lineage(raw,d,owner,fresh)
     d.part=part(raw.part,1)
     d.peak=math.max(whole(raw.peak,0,0,1e11),d.xp)
     d.diet={}
-    for _,strain in L.Strains do
-        if strain.Food then d.diet[strain.Food]=part((raw.diet or {})[strain.Food],1e9) end
+    local before=(raw.version or 1)<5
+    for old,element in L.OldDiet do
+        d.diet[element]=part((raw.diet or {})[if before then old else element],1e9)
     end
     -- The strain is decided when the Kaiju evolves.
     d.strain=if d.stage<4 then nil else raw.strain or L.strain(d.diet)
@@ -57,25 +58,41 @@ local function lineage(raw,d,owner,fresh)
     for zone in T.Rank do d.threat[zone]=whole((raw.threat or {})[zone],1,1,T.Limit) end
     d.hunt=whole(raw.hunt,0,0,1e6)
     d.pity=whole(raw.pity,0,0,1e9)
-    d.seed=if raw.seed and (F.Recipes[raw.seed] or raw.seed=="Mix") then raw.seed else nil
     d.pantry=whole(raw.pantry,0,0,1e4)
+    -- Finished attacks. A save from before they were counted keeps every building it had: those came with growth.
+    d.raids=whole(raw.raids,if before then (if d.peak>=1400 then 6 elseif d.peak>=480 then 1 else 0) else 0,0,1e9)
+    -- The laboratory once opened with the first Mutagen Module. Whoever has it that way keeps it.
+    d.lab=if before then d.raids>0 and raw.SeenModule==true else raw.lab==true
+    -- The training fight of the Kaiju at home, and what the station charges it with.
+    d.fought=if before then d.stage>2 else raw.fought==true
+    d.element=if raw.element=="Mix" or F.element(raw.element) then raw.element else nil
+    -- Until when a Kaiju rests, by its id. Long over by the time a player comes back, so an odd value is dropped.
+    d.rest={}
+    for id,till in type(raw.rest)=="table" and raw.rest or {} do
+        if type(id)=="string" and #id<=64 and type(till)=="number" and till>os.time() and till<os.time()+3600 then d.rest[id]=till end
+    end
     d.left=type(raw.left)=="number" and raw.left or nil
     -- How the owner wants to see the great moments. Only a taste, so an odd value is not worth a stopped load.
     d.film=if raw.film=="Short" or raw.film=="Off" then raw.film else "Full"
     d.soft=raw.soft==true
 end
 
--- Version 4 holds genetics. Every older version is turned into it without losing anything; a newer one is left
--- alone. owner: the player whose key this is; every Kaiju in the save has to be theirs. fresh: a first egg.
-Profile.Version=4
+-- Version 5 charges with elements instead of food: a cooked meal counts as energy, and every plant as the one plant
+-- there still is. Version 4 brought genetics. Every older version is turned into the newest without losing anything; a
+-- newer one is left alone. owner: the player whose key this is; every Kaiju in the save has to be theirs. fresh: a first egg.
+Profile.Version=5
+-- What the plants of old saves asked of the press. Only a save from before version 3 can hold one it could not cook.
+local quality={Organic=1,Mutated=2,Thermal=3}
 function Profile.normalize(raw,owner,fresh)
     if raw==nil then raw={xp=0,stage=1} end
     assert(type(raw)=="table" and valid(raw.xp))
-    local old=(raw.version or 1)<3
-    assert(old or raw.version==3 or raw.version==Profile.Version)
+    local version=raw.version or 1
+    local old,before=version<3,version<5
+    assert(old or version==3 or version==4 or version==Profile.Version)
     local d=table.clone(raw)
     if not old then
-        for _,k in {"species","stage","field","tier","cargo","materials","bag","input","stock","credits","speed","storage"} do assert(d[k]~=nil,k) end
+        for _,k in {"species","stage","field","tier","cargo","materials","input","stock","credits","speed","storage"} do assert(d[k]~=nil,k) end
+        assert(not before or d.bag~=nil,"bag")
     end
     d.species=d.species or "Voltide"
     assert(Species.ById[d.species])
@@ -107,23 +124,26 @@ function Profile.normalize(raw,owner,fresh)
         for i=1,count do
             local kind=list[i]
             if old and (legacy[kind] or table.find(F.Cargo,kind)) then add(kind,1)
+            elseif key=="stock" or key=="bag" then
+                local energy=if before then F.Meals[kind] else F.Food[kind] and 1
+                assert(energy)
+                for _=1,energy do table.insert(d[key],"Raw") end
             else
-                if key=="stock" or key=="bag" then assert(F.Food[kind])
-                else
-                    assert(F.Recipes[kind])
-                    if old and key=="input" then d.tier=math.max(d.tier,F.Resources[kind].Quality) end
-                    if key=="input" then assert(F.recipe(kind,d.tier)) end
-                end
-                table.insert(d[key],kind)
+                assert(F.Recipes[kind] or before and F.OldPlants[kind])
+                if old and key=="input" then d.tier=math.max(d.tier,quality[kind]) end
+                table.insert(d[key],"Organic")
             end
         end
     end
     if old and d.job then
         local k=d.job.input
         if legacy[k] or table.find(F.Cargo,k) then add(k,1)
-        else assert(F.Recipes[k]) d.tier=math.max(d.tier,F.Resources[k].Quality) table.insert(d.input,1,k) end
+        else assert(quality[k]) d.tier=math.max(d.tier,quality[k]) table.insert(d.input,1,"Organic") end
         d.job=nil
     end
+    -- What was carried to the Kaiju by hand now waits at the station with the rest.
+    for _,energy in d.bag do table.insert(d.stock,energy) end
+    d.bag,d.seed=nil,nil
     -- Optional since the progressive facility: first-time moments and active play time.
     local marks={}
     for k,n in type(raw.marks)=="table" and raw.marks or {} do
@@ -138,7 +158,7 @@ function Profile.normalize(raw,owner,fresh)
 end
 
 -- Fields of the save that a session keeps under the same name.
-Profile.Carried={"gen","kaiju","part","peak","diet","strain","log","titans","research","threat","hunt","pity","nextEgg","seed","guard","pantry","film","soft"}
+Profile.Carried={"gen","kaiju","part","peak","diet","strain","log","titans","research","threat","hunt","pity","nextEgg","guard","pantry","film","soft","raids","lab","fought","element","rest"}
 local function copy(value)
     if type(value)~="table" then return value end
     local new={}
@@ -178,7 +198,7 @@ function Profile.open(player,store)
         local value=data[k]
         s[k]=type(value)=="table" and copy(value) or value
     end
-    s.materials,s.bag=table.clone(data.materials),table.clone(data.bag)
+    s.materials=table.clone(data.materials)
     s.input,s.stock,s.crops,s.respawn,s.seen={},{},{},{},{}
     s.last=-1
     s.cargo,s.known={},{}
@@ -193,6 +213,13 @@ end
 function Profile.cargo(s,k,delta)
     s.cargo[k]+=delta
     show(s,"Cargo"..k,s.cargo[k])
+end
+-- Dollars. False when there are not enough, and then nothing changes.
+function Profile.money(s,delta)
+    if s.balance+delta<0 then return false end
+    s.balance+=delta
+    show(s,"Credits",s.balance)
+    return true
 end
 -- True the first time this player finds the material.
 function Profile.discover(s,k)
@@ -211,18 +238,19 @@ end
 local function snapshot(s)
     local input=names(s.input)
     if s.job then table.insert(input,1,s.job.input) end
-    local bag=table.clone(s.bag)
-    if s.bite then table.insert(bag,s.bite) end
+    -- A charge that is still in the pipe goes back to where it came from.
+    local stock=names(s.stock)
+    if s.flow then table.insert(stock,"Raw") end
     local d={version=Profile.Version,species=s.kaiju.dna.species,xp=s.xp,stage=s.stage,field=s.field,tier=s.tier,
         credits=s.balance,speed=s.speed,storage=s.storage,materials=table.clone(s.materials),
-        input=input,stock=names(s.stock),bag=bag,cargo={},guardian=s.data.guardian,lastRaid=s.data.lastRaid,
+        input=input,stock=stock,cargo={},guardian=s.data.guardian,lastRaid=s.data.lastRaid,
         marks=s.marks or s.data.marks,playtime=s.joined and s.playtime+os.clock()-s.joined or s.data.playtime}
     for _,k in F.Cargo do
-        d.cargo[k]=s.cargo[k]
+        d.cargo[k]=s.cargo[k]+(s.flow==k and 1 or 0)
         d["Seen"..k]=s.known[k]
     end
     for _,k in Profile.Carried do d[k]=copy(s[k]) end
-    -- The Night Kitchen counts from here.
+    -- The Night Charger counts from here.
     d.left=os.time()
     return Profile.normalize(d,s.player.UserId,s.kaiju)
 end

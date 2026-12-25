@@ -22,7 +22,7 @@ function remember(root)
     local own=gui.FacilityState
     local function get(k) local v=own:GetAttribute(k) if v==nil then v=plot:GetAttribute(k) end return v or 0 end
     local to
-    if get("Carried")>0 then to="Feed" elseif get("ReadyPlants")>=3 then to="Supply" elseif get("Stored")>0 then to="Collect" end
+    if get("Materials")>=3 then to="Supply" end
     local goal
     if to then goal=origin:PointToWorldSpace(Layout.Pads[to]) else
         local best=math.huge

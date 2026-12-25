@@ -1,17 +1,17 @@
--- What all the food is for: the Adult this hatchling will be, standing beside the Feeding Deck in its real size,
+-- What all the energy is for: the Adult this hatchling will be, standing beside the charging station in its real size,
 -- as a figure of light. It fills from the feet up, one part of the body after the other, at exactly the pace of
--- the growth bar. Every bite lights up the newest part. The reveal of the Adult takes over when it is full.
+-- the growth bar. Every charge lights up the newest part. The reveal of the Adult takes over when it is full.
 -- Drawn for the owner only. Pale light and one bright colour, so it does not give away what the film will show.
 local Tween, GuiService = game:GetService("TweenService"), game:GetService("GuiService")
 local shared = game.ReplicatedStorage:WaitForChild("FeedYourKaijuShared")
 local C = require(shared:WaitForChild("FeedingConfig"))
 local Art = require(shared:WaitForChild("ArtTokens")).Color
 local Bodies = require(script.Parent.Bodies)
--- On the lawn of the smallest habitat, left behind the hatchling as the feeding view shows it, facing the deck.
+-- On the lawn of the smallest habitat, left behind the hatchling as the feeding view shows it, facing the station.
 local SPOT = CFrame.new(-20, .2, 0) * CFrame.Angles(0, math.rad(-90), 0)
 local ADULT = C.Forms[3].From
 -- The empty part is a glow without inside. At transparency 0 it vanishes against the cliff; below 0 it glows
--- stronger, until the whole figure reads from the egg to the deck.
+-- stronger, until the whole figure reads from the egg to the station.
 local GLOW = -8
 
 -- Lowest parts first. The height is measured at the middle of a part.
@@ -50,7 +50,7 @@ return function(plot)
     -- Called with every update of the screen. shown: false during a film and an attack.
     return function(shown)
         local xp = plot:GetAttribute("XP") or 0
-        if plot:GetAttribute("Stage") ~= 2 or plot:GetAttribute("Nest") then clear() return end
+        if plot:GetAttribute("Stage") ~= 2 then clear() return end
         if not shown then
             if model then model.Parent = nil end
             return
@@ -66,7 +66,7 @@ return function(plot)
         local now = math.clamp(math.ceil(xp / ADULT * #parts), 0, #parts)
         if now == lit and xp == eaten then return end
         for i = lit + 1, now do dress(parts[i], true) end
-        -- The newest parts flash, also when a bite is too small for a whole one.
+        -- The newest parts flash, also when a charge is too small for a whole one.
         for i = GuiService.ReducedMotionEnabled and now + 1 or math.max(1, math.min(lit + 1, now)), now do
             parts[i].Color = Art.Paper
             Tween:Create(parts[i], TweenInfo.new(.7, Enum.EasingStyle.Quad), {Color = Art.Charge}):Play()

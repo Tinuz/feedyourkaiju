@@ -1,6 +1,6 @@
 """The playing bot of design/Core-Loop in a running playtest. Use a test save: workspace attribute ProgressTest.
 
-  python tools/studio/bot.py start [BotMinutes=12 BotLaps=1 BotSkill=typical BotRest=330 BotSeeds=Thermal,Mix]
+  python tools/studio/bot.py start [BotMinutes=12 BotLaps=1 BotSkill=typical BotElements=Core,Mix BotPeek=2]
   python tools/studio/bot.py log          what it did so far; ends with DONE once it has stopped
 """
 import os
