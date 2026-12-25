@@ -45,8 +45,8 @@ local plot, island
 local active, last
 
 -- The place of the Kaiju at the Feeding Deck, facing the pad, as FeedingMotion has it.
-local function deck(origin, height)
-    return origin * Layout.FeedFrame * CFrame.new(C.centerX(height), .22, -3.15 - height * Bodies.of(plot:GetAttribute("Species")).Stand)
+local function deck(origin, height, stage)
+    return origin * Layout.FeedFrame * CFrame.new(C.centerX(height), .22, -3.15 - height * Bodies.room(Bodies.of(plot:GetAttribute("Species")), "Stand", stage))
 end
 local function heightNow(stage)
     return Bodies.height(Bodies.of(plot:GetAttribute("Species")), stage, plot:GetAttribute("XP") or 0, plot:GetAttribute("Size"))
@@ -178,7 +178,7 @@ local function open(r)
     r.folder.Name = "Reveal"
     r.folder.Parent = workspace
     local height = r.height or heightNow(r.stage)
-    local frame = r.stage <= 2 and origin * Layout.Egg or deck(origin, height)
+    local frame = r.stage <= 2 and origin * Layout.Egg or deck(origin, height, r.stage)
     -- The player stands still and looks at the Kaiju.
     r.humanoid = player.Character.Humanoid
     if not r.first then
@@ -194,7 +194,7 @@ local function open(r)
     local s = {
         plot = plot, origin = origin, frame = frame, height = height, before = r.before or heightNow(math.max(2, r.stage - 1)), look = look, oldLook = r.oldLook or look,
         strain = strain, finish = coat, body = L.Finish[coat].Order, rarity = rarity, order = L.Finish[rarity.Film].Order, species = species, generation = r.generation or MyPlot.value("Generation") or 1, xp = xp,
-        color = Looks.energy(look), avatar = frame:PointToObjectSpace(foot), motion = calm and .3 or 1, calm = calm, level = level,
+        color = Looks.energy(look, species), avatar = frame:PointToObjectSpace(foot), motion = calm and .3 or 1, calm = calm, level = level,
         draw = r.draw, light = r.light, lamps = Light.lamps(MyPlot.folder(plot, "Modules"), frame.Position), island = island, folder = r.folder,
         face = r.face or 0,
     }
@@ -271,7 +271,7 @@ local function step(r, dt)
     if back > 0 then
         local stage = r.stage
         local height = heightNow(stage)
-        if seq.land then seq.land(back, height, if stage > 2 then deck(r.s.origin, height) else r.s.frame, t) end
+        if seq.land then seq.land(back, height, if stage > 2 then deck(r.s.origin, height, stage) else r.s.frame, t) end
         r.light.release(back)
     end
     r.light.apply()

@@ -8,9 +8,9 @@
 -- The models look along +Z, as the Kaiju do.
 local PhysicsService = game:GetService("PhysicsService")
 local RunService = game:GetService("RunService")
--- Weight: the part of gravity a thrown soldier feels. Roblox pulls for bodies of five studs; at 1 a man of two studs is down
--- again before anyone has seen him fly.
-local Ragdoll = {Group = "Ragdoll", Weight = .4}
+-- Pull: the gravity a thrown soldier feels, whatever the place or a raid has set. Roblox pulls for bodies of five studs, at
+-- 196: a man of two studs would be down again before anyone has seen him fly.
+local Ragdoll = {Group = "Ragdoll", Pull = 78.5}
 
 local function v3(t) return Vector3.new(t[1], t[2], t[3]) end
 
@@ -88,7 +88,7 @@ function Ragdoll.fall(model, data, push, spin)
         local middle, lift = Instance.new("Attachment"), Instance.new("VectorForce")
         middle.Name, middle.Parent = "Middle", part
         lift.Name, lift.Attachment0, lift.ApplyAtCenterOfMass, lift.RelativeTo = "Lift", middle, true, Enum.ActuatorRelativeTo.World
-        lift.Force, lift.Parent = Vector3.yAxis * part.Mass * workspace.Gravity * (1 - Ragdoll.Weight), part
+        lift.Force, lift.Parent = Vector3.yAxis * part.Mass * (workspace.Gravity - Ragdoll.Pull), part
         motor.Enabled = false
         part.CanCollide = true
     end

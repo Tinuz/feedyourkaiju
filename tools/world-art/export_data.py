@@ -1,10 +1,13 @@
-# Writes the plans as Luau data for the Studio place: what stands where, what moves, where it is solid, views and routes.
+# Writes the plans as Luau data: what stands where, what moves, where it is solid, views and routes for the builder and
+# the street, and per world a field for the raids: targets, walls, floors and the place where the Kaiju comes in.
 import importlib, json, math, os, sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import world_routes as wr
 from floors import floor
-from plankit import inside
-HERE = os.path.dirname(os.path.abspath(__file__)); UP = os.path.join(HERE, "..", "..", "assets", "upload", "worlds"); OUT = os.path.join(HERE, "..", "..", "worlds", "src")
+from plankit import inside, along
+HERE = os.path.dirname(os.path.abspath(__file__)); UP = os.path.join(HERE, "..", "..", "assets", "upload", "worlds"); OUT = os.path.join(HERE, "..", "..", "worlds", "src"); GAME = os.path.join(HERE, "..", "..", "src", "shared", "AttackWorlds")
+# Far from the research island and from each other: x of the middle, all of them on the same z.
+FAR = -9000
 WORLDS = [("harborfields", -10000), ("willow", -5000), ("palmshore", 0), ("ironhaven", 5000), ("novaprime", 10000)]
 def lua(v):
     if v is None: return "nil"
@@ -23,13 +26,41 @@ for n in ["common", "harborfields", "willow", "palmshore", "ironhaven", "novapri
 write(os.path.join(OUT, "build", "Manifest.luau"), HEAD + "return {\n" + "".join("\t%s = %s,\n" % (k, lua(v)) for k, v in man.items()) + "}\n")
 # Decks a player can walk on: x1, z1, x2, z2 and the height of the top, in the model's own axes.
 DECK = dict(StoneBridge=(-15, -19.5, 15, 19.5, .1), Boardwalk=(-1.6, -2.4, 1.6, 2.4, .34), PierDeck=(-7.5, -6, 7.5, 6, 0), Dock=(-2.86, -2.77, 2.86, 2.77, 10.65))
+# Targets of a raid: what a building is called in the game, by model or else by kind. A landmark lies under the shield of
+# the generator beside it. Whatever is fixed and not a target only stands in the way.
+CLASS = dict(FarmHouse="Villa", HarborHouse="Villa", FishHall="Hall", TownHall="Hall", CubaHall="Hall", Pavilion="Pavilion", ShieldCore="Grid", NovaLift="Lift")
+KIND = dict(house="House", barn="Barn", mill="Mill", silo="Silo", greenhouse="Greenhouse", shop="Shop", shed="Garage", tower="Tower", hotel="Hotel", kiosk="Kiosk", brick="Block", office="Office", container="Containers", tank="Tank", terminal="Terminal", warehouse="Warehouse", hall="Hall")
+KIND[""] = "Kiosk"
+SHIELD = dict(willow=("TownHall", "ClockTower", "WaterTower"), palmshore=("CubaHall", "Pavilion"), ironhaven=("Terminal", "WarehouseRed"), novaprime=("NovaHall",))
+def field(which, P, floors, walls):
+    place = {id(i): n for n, i in enumerate(P.items, 1)}; sites, blocks = [], []
+    for m, x, z, c, s, k, x1, z1, x2, z2, lo, hi, item in wr.fixed(P, True):
+        mx, mz = (x1 + x2) / 2 * k, (z1 + z2) / 2 * k; at = [round(x + mx * c + mz * s, 2), round(z - mx * s + mz * c, 2), round(math.degrees(math.atan2(s, c)), 2), round((x2 - x1) * k, 2), round((z2 - z1) * k, 2)]
+        kind = item.get("kind") or ""; name = CLASS.get(m) or ("Spire" if which == "novaprime" and kind == "tower" else KIND.get(kind))
+        if item.get("solid") and name and m not in wr.FOOT: sites.append([name, *at, round(hi, 1), "%s_%03d" % (m, place[id(item)])])
+        elif lo <= 12 and hi > 1.7: blocks.append([*at, round(hi, 1)])
+    for x1, z1, x2, z2 in walls: blocks.append([(x1 + x2) / 2, (z1 + z2) / 2, 0, max(1, x2 - x1), max(1, z2 - z1), 24])
+    grids = [n for n, q in enumerate(sites, 1) if q[0] == "Grid"]
+    for q in sites:
+        if grids and q[7].rsplit("_", 1)[0] in SHIELD.get(which, ()):
+            n = min(grids, key=lambda g: math.dist(sites[g - 1][1:3], q[1:3]))
+            if math.dist(sites[n - 1][1:3], q[1:3]) < 60: q.append(n)
+    decks = []
+    for i in P.items:
+        if i["m"] in DECK: x1, z1, x2, z2, top = (v * i["s"] for v in DECK[i["m"]]); decks.append([i["x"], i["z"], i["t"], x2 - x1, z2 - z1, i["y"] + top])
+    line = P.routes[0]["line"]; d = min(range(0, 400, 2), key=lambda d: math.dist(along(line, d)[0], P.spawn)); a, b = P.spawn, along(line, d + 40)[0]
+    data = dict(Start=[round(v, 2) for v in P.spawn], Yaw=round(math.degrees(math.atan2(b[0] - a[0], a[1] - b[1])), 1))
+    rows = lambda l: "{\n" + "".join("\t\t%s,\n" % lua(r) for r in l) + "\t}"
+    write(os.path.join(GAME, "Fields", P.id + ".luau"), HEAD + "-- Site: class, x, z, turn, width, depth, height, name of the building, the generator that shields it.\nreturn {\n" + "".join("\t%s = %s,\n" % (k, lua(v)) for k, v in data.items())
+          + "\tFloor = %s,\n\tDeck = %s,\n\tBlock = %s,\n\tSites = %s,\n}\n" % (lua(floors), lua(decks), rows(blocks), rows(sites)))
+    print("   field", len(sites), "targets", len(blocks), "blocks", len(decks), "decks", "shielded", [q[7] for q in sites if len(q) > 8], data)
 index = []
 for which, ox in WORLDS:
     P = importlib.import_module("plan_" + which).PLAN; grounds = [k for k, m in json.load(open(os.path.join(UP, "ground_%s.json" % which)))["models"].items()]
     rows = []
     for i in P.items: rows.append([i["m"], i["x"], i["y"], i["z"], i["t"], i["s"], i.get("kind") or "", ("s" if i.get("solid") else "") + ("r" if i.get("roof") else "") + ("f" if i.get("far") else "")])
     solid = []
-    for m, x, z, c, s, k, x1, z1, x2, z2, lo, hi in wr.fixed(P, True):
+    for m, x, z, c, s, k, x1, z1, x2, z2, lo, hi, item in wr.fixed(P, True):
         if lo > 12: continue
         mx, mz = (x1 + x2) / 2 * k, (z1 + z2) / 2 * k; solid.append([x + mx * c + mz * s, (lo + hi) / 2, z - mx * s + mz * c, math.degrees(math.atan2(s, c)), (x2 - x1) * k, hi - lo, (z2 - z1) * k])
     for i in P.items:
@@ -37,6 +68,7 @@ for which, ox in WORLDS:
         x1, z1, x2, z2, top = (v * i["s"] for v in DECK[i["m"]]); solid.append([i["x"], i["y"] + top - 1, i["z"], i["t"], x2 - x1, 2, z2 - z1])
     floors, walls = floor(P)
     write(os.path.join(OUT, "build", "Plans", P.id + ".luau"), HEAD + "return {\n\tGround = %s,\n\tFloor = %s,\n\tEdge = %s,\n\tItems = {\n%s\t},\n\tSolid = {\n%s\t},\n}\n" % (lua(grounds), lua(floors), lua(walls), "".join("\t\t%s,\n" % lua(r) for r in rows), "".join("\t\t%s,\n" % lua(r) for r in solid)))
+    field(which, P, floors, walls)
     mv = []
     for m in P.movers:
         d = {k: v for k, v in m.items() if k not in ("m", "kind")}; d["Model"], d["Kind"] = m["m"], m["kind"]
@@ -44,9 +76,9 @@ for which, ox in WORLDS:
         d.pop("train", None); d.pop("group", None); d.pop("order", None)
         if "pts" in d: d["pts"] = [round(v, 2) for p in d["pts"] for v in p[:2]]
         mv.append(d)
-    data = dict(Id=P.id, Name=P.name, Origin=[ox, 0, 0], Spawn=list(P.spawn), Square=list(P.square))
+    data = dict(Id=P.id, Name=P.name, Origin=[ox, 0, FAR], Spawn=list(P.spawn), Square=list(P.square))
     views = [dict(Name=n, Pos=list(v["pos"]), Look=list(v["look"]), Fov=v["fov"]) for n, v in P.views if n != "map"]
     routes = [dict(Name=r["name"], Width=r["width"], Small=r.get("small"), Points=[round(v, 2) for p in r["line"] for v in p]) for r in P.routes]
-    write(os.path.join(OUT, "shared", "Worlds", P.id + ".luau"), HEAD + "return {\n" + "".join("\t%s = %s,\n" % (k, lua(v)) for k, v in data.items()) + "\tViews = {\n" + "".join("\t\t%s,\n" % lua(v) for v in views) + "\t},\n\tRoutes = {\n" + "".join("\t\t%s,\n" % lua(r) for r in routes) + "\t},\n\tMovers = {\n" + "".join("\t\t%s,\n" % lua(m) for m in mv) + "\t},\n}\n")
+    write(os.path.join(GAME, "Worlds", P.id + ".luau"), HEAD + "return {\n" + "".join("\t%s = %s,\n" % (k, lua(v)) for k, v in data.items()) + "\tViews = {\n" + "".join("\t\t%s,\n" % lua(v) for v in views) + "\t},\n\tRoutes = {\n" + "".join("\t\t%s,\n" % lua(r) for r in routes) + "\t},\n\tMovers = {\n" + "".join("\t\t%s,\n" % lua(m) for m in mv) + "\t},\n}\n")
     index.append(P.id); print(P.id, len(rows), "items", len(mv), "movers", len(solid), "solid boxes", len(floors), "floors", len(walls), "edges")
-write(os.path.join(OUT, "shared", "Worlds", "init.luau"), HEAD + "local Worlds = { Order = %s }\nfor _, id in Worlds.Order do\n\tWorlds[id] = require(script:WaitForChild(id))\nend\nreturn Worlds\n" % lua(index))
+write(os.path.join(GAME, "Worlds", "init.luau"), HEAD + "local Worlds = { Order = %s }\nfor _, id in Worlds.Order do\n\tWorlds[id] = require(script:WaitForChild(id))\nend\nreturn Worlds\n" % lua(index))

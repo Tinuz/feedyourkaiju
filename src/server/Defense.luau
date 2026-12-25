@@ -1,66 +1,123 @@
 local C=require(game.ReplicatedStorage.FeedYourKaijuShared.DefenseConfig)
 local RC=require(game.ReplicatedStorage.FeedYourKaijuShared.RampageConfig)
+local Arena=require(game.ReplicatedStorage.FeedYourKaijuShared.AttackWorlds.Arena)
+local D=require(script.Parent.Destruction)
 local v=Vector3.new
 local A={}
 
--- Segment vs expanded building footprints. Re-evaluated as buildings fall.
+-- A free line between two points: walls and standing buildings block it. Re-evaluated as buildings fall.
 local function clear(s,a,b,pad)
-    local d=b-a
-    for _,m in s.sites do
-        if m.hp<=0 then continue end
-        local x,z=m.pos.X-a.X,m.pos.Z-a.Z
-        local w,h=m.hx+pad,m.hz+pad
-        local dx=math.abs(d.X)<.00001 and .00001 or d.X
-        local dz=math.abs(d.Z)<.00001 and .00001 or d.Z
-        local x1,x2=(x-w)/dx,(x+w)/dx
-        local z1,z2=(z-h)/dz,(z+h)/dz
-        if math.max(0,math.min(x1,x2),math.min(z1,z2))<=math.min(1,math.max(x1,x2),math.max(z1,z2)) then return false end
+    for _,m in D.close(s) do
+        if m.hp>0 and not Arena.misses(m,a.X,a.Z,b.X,b.Z,pad) then return false end
     end
     return true
 end
 A.clear=clear
 
--- Only search for a detour when a straight path is obstructed.
-local function detour(s,e,r)
-    local queue={{pos=e.pos}}
-    local seen={}
-    for i=1,240 do
-        local node=queue[i]
-        if not node then break end
-        if node.first and clear(s,node.pos,s.pos,r) then return node.first end
-        local angle=math.atan2(s.pos.X-node.pos.X,s.pos.Z-node.pos.Z)
-        for _,j in {0,1,-1,2} do
-            local a=(math.round(angle/(math.pi/2))+j)*math.pi/2
-            local to=node.pos+v(math.round(math.sin(a))*5,0,math.round(math.cos(a))*5)
-            local key=math.round(to.X)*300+math.round(to.Z)
-            if not seen[key] and math.max(math.abs(to.X),math.abs(to.Z))<92 and clear(s,node.pos,to,r) then
-                seen[key]=true
-                table.insert(queue,{pos=to,first=node.first or to})
+-- The way to the Kaiju through the streets: a grid around it with how many cells every place lies away from it. One
+-- grid serves all vehicles of a width; it is made again twice a second.
+local CELL,SIDE=6,45
+local HALF=CELL*SIDE/2
+local function flow(s,size,t)
+    local key=if size>4 then "Wide" else "Slim"
+    s.flows=s.flows or {}
+    local f=s.flows[key]
+    if f and t<f.till then return f end
+    local pad=if key=="Wide" then 6.3 else 3.3
+    f={till=t+.5,x=s.pos.X-HALF,z=s.pos.Z-HALF,far=table.create(SIDE*SIDE,-1),list={}}
+    s.flows[key]=f
+    local shut=table.create(SIDE*SIDE,false)
+    for _,b in D.close(s) do
+        if b.hp<=0 then continue end
+        local r=b.reach+pad
+        for i=math.max(0,(b.x-r-f.x)//CELL),math.min(SIDE-1,(b.x+r-f.x)//CELL) do
+            for j=math.max(0,(b.z-r-f.z)//CELL),math.min(SIDE-1,(b.z+r-f.z)//CELL) do
+                local _,_,near=Arena.nearest(b,f.x+(i+.5)*CELL,f.z+(j+.5)*CELL)
+                if near<pad then shut[j*SIDE+i+1]=true end
             end
         end
     end
+    -- From the cells under the Kaiju outwards. It may stand closer to a wall than a vehicle can.
+    local far,list=f.far,f.list
+    local mid=SIDE//2
+    for i=mid-1,mid+1 do for j=mid-1,mid+1 do far[j*SIDE+i+1]=0 table.insert(list,j*SIDE+i+1) end end
+    local n=1
+    while list[n] do
+        local at=list[n]
+        n+=1
+        local i,j,d=(at-1)%SIDE,(at-1)//SIDE,far[at]+1
+        for _,step in {{1,0},{-1,0},{0,1},{0,-1}} do
+            local a,b=i+step[1],j+step[2]
+            if a<0 or b<0 or a>=SIDE or b>=SIDE then continue end
+            local k=b*SIDE+a+1
+            if far[k]<0 and not shut[k] and s.arena:Height(f.x+(a+.5)*CELL,f.z+(b+.5)*CELL) then
+                far[k]=d
+                table.insert(list,k)
+            end
+        end
+    end
+    return f
+end
+local function middle(f,k) return v(f.x+((k-1)%SIDE+.5)*CELL,0,f.z+((k-1)//SIDE+.5)*CELL) end
+-- The next place on the way from p to the Kaiju, or nil when no street leads there.
+local function onward(s,size,p,t)
+    local f=flow(s,size,t)
+    local i,j=(p.X-f.x)//CELL,(p.Z-f.z)//CELL
+    local best,near=nil,math.huge
+    for a=math.max(0,i-1),math.min(SIDE-1,i+1) do
+        for b=math.max(0,j-1),math.min(SIDE-1,j+1) do
+            local k=b*SIDE+a+1
+            local d=f.far[k]
+            if d<0 or d>=near or a~=i and b~=j and (f.far[j*SIDE+a+1]<0 or f.far[b*SIDE+i+1]<0) then continue end
+            best,near=k,d
+        end
+    end
+    return best and middle(f,best)
 end
 
-function A.spawn(s,kind,t)
-    local spec=C.Kinds[kind]
-    local pos
-    for j=1,48 do
-        local p=s.pos+RC.forward(j*2.4+s.serial*1.7)*(41+j%4*6)
-        if math.max(math.abs(p.X),math.abs(p.Z))>90 or not clear(s,p,p,spec.Size) then continue end
+-- A free place in the streets around the Kaiju: preferably in sight and in front of it.
+local function place(s,size,t)
+    local f=flow(s,size,t)
+    local best,score=nil,-math.huge
+    local ahead=RC.forward(s.yaw)
+    local n=#f.list
+    if n==0 then return end
+    local from=math.random(n)
+    for j=1,math.min(n,420) do
+        local k=f.list[(from+j*97)%n+1]
+        local p=middle(f,k)
+        local gap=p-s.pos
+        local dist=gap.Magnitude
+        if dist<41 or dist>62 or f.far[k]*CELL>120 then continue end
         local free=true
         for _,other in s.units do if (p-other.pos).Magnitude<10 then free=false end end
         if not free then continue end
-        pos=p
-        if clear(s,p,s.pos,0) then break end
+        local value=gap.Unit:Dot(ahead)*.6+math.random()*.5+(if clear(s,p,s.pos,0) then 1 else 0)
+        if value>score then best,score=p,value end
     end
+    return best
+end
+function A.spawn(s,kind,t)
+    local spec=C.Kinds[kind]
+    local pos=place(s,spec.Size,t)
     if not pos then return end
     s.serial+=1
     local hp=math.round(spec.HP*s.rules.HP*(s.twist.HP or 1))
     s.units[s.serial]={kind=kind,id=s.serial,pos=pos,hp=hp,max=hp,state="Arrival",untilAt=t+.65,side=s.serial%2==0 and 1 or -1}
     return true
 end
+-- The Kaiju is faster than the army and its world is large. Whoever is left behind drives up again further on.
+local function rejoin(s,e,t)
+    local pos=place(s,C.Kinds[e.kind].Size,t)
+    if not pos then return end
+    s.units[e.id]=nil
+    s.serial+=1
+    e.id,e.pos,e.state,e.untilAt,e.back,e.stuck=s.serial,pos,"Arrival",t+.65,true,0
+    s.units[e.id]=e
+end
 
 local function steer(s,e,spec,t,delta,dist)
+    if dist>125 or (e.stuck or 0)>3 then rejoin(s,e,t) return end
     local visible=clear(s,e.pos,s.pos,0)
     local dir=dist>.01 and delta.Unit or Vector3.xAxis
     local side=v(-dir.Z,0,dir.X)*e.side
@@ -68,11 +125,8 @@ local function steer(s,e,spec,t,delta,dist)
     local speed=spec.Speed
     e.state="Approach"
     if not visible then
-        if t>=(e.repath or 0) then
-            e.via=detour(s,e,spec.Size)
-            e.repath=t+.65
-        end
-        if e.via and (e.via-e.pos).Magnitude>.5 then desired=(e.via-e.pos).Unit else desired=side end
+        local to=onward(s,spec.Size,e.pos,t)
+        desired=if to and (to-e.pos).Magnitude>.3 then (to-e.pos).Unit else side
         e.state="Flank"
     elseif dist<spec.Range*.56 and e.kind~="Guardian" and t<(e.evade or 0) then
         desired=-dir+side*.6
@@ -94,13 +148,18 @@ local function steer(s,e,spec,t,delta,dist)
     for _,vec in {desired,side,-side} do
         if vec.Magnitude<.01 then continue end
         local p=e.pos+vec.Unit*speed*C.Tick
-        if math.max(math.abs(p.X),math.abs(p.Z))<92 and clear(s,e.pos,p,spec.Size) then e.pos=p return end
+        if s.arena:Height(p.X,p.Z) and clear(s,e.pos,p,spec.Size) then
+            e.pos=p
+            e.stuck=if vec==desired then 0 else (e.stuck or 0)+C.Tick
+            return
+        end
     end
     e.side*=-1
+    e.stuck=(e.stuck or 0)+C.Tick
 end
 
 function A.escalate(s,t)
-    local score=s.dead*C.BuildingPoints+s.kills*C.KillPoints+math.min(C.TimeCap,(t-s.started)*C.TimeRate*(s.twist.Rate or 1))
+    local score=s.dead*(s.zone.Points or C.BuildingPoints)+s.kills*C.KillPoints+math.min(C.TimeCap,(t-s.started)*C.TimeRate*(s.twist.Rate or 1))
     while s.zone.Levels[s.level+1] and score>=s.zone.Levels[s.level+1][1] do
         s.level+=1
         for _,kind in s.zone.Levels[s.level][5] do table.insert(s.pending,kind=="Guardian" and 1 or #s.pending+1,kind) end
@@ -125,7 +184,8 @@ function A.escalate(s,t)
 end
 
 function A.step(s,t,notify)
-    for _,e in s.units do
+    -- A copy: whoever drives up again gets a new number.
+    for _,e in table.clone(s.units) do
         local spec=C.Kinds[e.kind]
         e.guarded=false
         if not spec.Aura then

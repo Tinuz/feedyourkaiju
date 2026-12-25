@@ -24,8 +24,10 @@ folder.Parent = workspace
 -- Like the Kaiju at home: nothing is drawn or animated further off, and far away it moves less often.
 local VIEW, SMALL = 700, 260
 local SPOT, DEEP, RISE = Layout.Guard, 38, 2.6
--- Where the two legs of Voltide break the surface, seen from the Titan. Two thin rings of foam widen around each of them.
+-- Where the hind legs of Voltide break the surface, seen from the Titan. Two thin rings of foam widen around each of them.
 local LEGS, THIN, WIDE, SPREAD = {v(5.6, 0, .8), v(-5.6, 0, .8)}, 4.3, 7.6, 4.4
+-- Its front paws shift with every breath, so their rings go along: where a paw is, seen from its joint at size 1.
+local PAWS, PAW = {ClawL = v(1.96, 0, 7.3), ClawR = v(-1.96, 0, 7.3)}, {2.6, 5.4}
 -- Thin legs, such as the six of an insect, make small rings: one each.
 local NARROW = {Thin = .9, Wide = 3.4}
 -- The places on the legs of this body where the water stands, at size 1.
@@ -37,7 +39,8 @@ local function legs(body)
         local at = foot:Lerp(knee, math.clamp((Layout.Water.Lagoon - SPOT.Position.Y) / knee.Y, 0, 1))
         table.insert(list, v(at.X, 0, at.Z))
     end
-    return list, 1, NARROW.Thin, NARROW.Wide
+    local ring = body.Ring or {NARROW.Thin, NARROW.Wide}
+    return list, 1, ring[1], ring[2]
 end
 
 -- text: the public Guard value of the plot, see Lineage.guard.
@@ -83,7 +86,16 @@ local function guard(plot, text, arriving)
         for n = 1, count do
             local part, foot = World.mesh(actor, "Ripple", 1)
             local at = (SPOT * cf(leg * size)).Position * v(1, 0, 1) + v(0, Layout.Water.Lagoon + .08, 0)
-            table.insert(rings, {part = part, size = part.Size, at = origin * cf(at) * CFrame.Angles(0, i * 2 + n, 0) * foot, phase = n / 2 + i * .2})
+            table.insert(rings, {part = part, size = part.Size, at = origin * cf(at) * CFrame.Angles(0, i * 2 + n, 0) * foot, phase = n / 2 + i * .2, thin = thin, wide = wide})
+        end
+    end
+    if not body.Legs then
+        for name, reach in PAWS do
+            for n = 1, 2 do
+                local part, foot = World.mesh(actor, "Ripple", 1)
+                table.insert(rings, {part = part, size = part.Size, joint = actor.Rig[name], reach = reach * spec.Max * size, turn = CFrame.Angles(0, n + reach.X, 0) * foot,
+                    phase = n / 2 + reach.X * .1, thin = PAW[1], wide = PAW[2]})
+            end
         end
     end
     local begun, offset, skipped = os.clock(), math.random() * 6, 0
@@ -105,8 +117,12 @@ local function guard(plot, text, arriving)
         Bodies.apply(motors, motion.pose(4, t + offset, 0, arriving and t < RISE + 1.4 and smooth((t - RISE + .9) / .6) * (1 - smooth((t - RISE - .7) / .7)) or 0), spec.Max * size)
         for _, ring in rings do
             local u = (t / SPREAD + ring.phase) % 1
-            local r = (thin + (wide - thin) * u) * size
+            local r = (ring.thin + (ring.wide - ring.thin) * u) * size
             ring.part.Size = v(ring.size.X * r, ring.size.Y, ring.size.Z * r)
+            if ring.joint then
+                local p = ring.joint.CFrame * ring.reach
+                ring.at = cf(p.X, origin.Y + Layout.Water.Lagoon + .08, p.Z) * ring.turn
+            end
             ring.part.CFrame = ring.at
             ring.part.Transparency = if far > SMALL then 1 else 1 - .9 * (1 - u) * up
         end

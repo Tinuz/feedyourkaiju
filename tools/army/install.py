@@ -3,19 +3,18 @@
 
   STUDIO_ID=... python3 tools/army/install.py [unit ...]       without units: all fifteen
 
-Needs the numbers of upload.py, and Rojo connected (the rig data comes from src/shared/Army). Units that a raid uses go to
-ReplicatedStorage.ArmyModels, the others wait in ServerStorage.ArmyModels, where they cost a player nothing. Saves nothing:
-use "studio.py save" for that. Can be run again: a unit takes the place of its older self.
+Needs the numbers of upload.py, and Rojo connected (the rig data comes from src/shared/Army). The units go to
+ReplicatedStorage.ArmyModels. Saves nothing: use "studio.py save" for that. Can be run again: a unit takes the place of its
+older self.
 """
 import json, os, sys
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.join(HERE, "..", "studio"))
 import studio
 BOOK = os.path.join(HERE, "..", "..", "assets", "upload", "army", "assets.json")
-WAITING = ("Drone", "Elite", "Guardian3", "Gunship", "SiegeTank")  # for a metropolis, which the game does not have yet
 
 BUILD = r'''
-local NAME, ID, WAITS = "%s", %s, %s
+local NAME, ID = "%s", %s
 local storage = game:GetService("ReplicatedStorage")
 local shared = storage.FeedYourKaijuShared
 local Ragdoll, Art = require(shared.Ragdoll), require(shared.ArtTokens).Color
@@ -89,13 +88,12 @@ for _, place in {storage, game:GetService("ServerStorage")} do
     local old = place:FindFirstChild("ArmyModels")
     if old and old:FindFirstChild(NAME) then old[NAME]:Destroy() end
 end
-local place = if WAITS then game:GetService("ServerStorage") else storage
-local folder = place:FindFirstChild("ArmyModels") or Instance.new("Folder")
-folder.Name, folder.Parent = "ArmyModels", place
+local folder = storage:FindFirstChild("ArmyModels") or Instance.new("Folder")
+folder.Name, folder.Parent = "ArmyModels", storage
 model.Parent = folder
 local joints = 0
 for _ in rig:GetChildren() do joints += 1 end
-return ("%%s: %%d meshes, %%d joints, %%.4f off, in %%s"):format(NAME, found, joints, worst, place.Name)'''
+return ("%%s: %%d meshes, %%d joints, %%.4f off"):format(NAME, found, joints, worst)'''
 
 
 def main(a):
@@ -105,7 +103,7 @@ def main(a):
         if "asset" not in book.get(n, {}): raise SystemExit("Error: %s has no number, run upload.py first" % n)
     s = studio.Studio(True)
     try:
-        for n in names: print(s.lua(BUILD % (n, book[n]["asset"], "true" if n in WAITING else "false"), "Edit"), flush=True)
+        for n in names: print(s.lua(BUILD % (n, book[n]["asset"]), "Edit"), flush=True)
         s.lua('game:GetService("ChangeHistoryService"):SetWaypoint("Install the army") return "ok"', "Edit")
     finally:
         s.p.terminate()

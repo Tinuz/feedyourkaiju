@@ -86,7 +86,11 @@ if type(scene) == "string" and scene ~= "mp" and scene ~= "" then
     api.entry = require(src.Facility).entry
     api.P, api.Plots, api.Profile, api.Layout, api.F = P, Plots, Profile, Layout, F
     local lines, failed, begun = {}, 0, os.clock()
-    function api.say(text) table.insert(lines, ("%6.1f  %s"):format(os.clock() - begun, text)) end
+    function api.say(text) -- also in the log of the test server, to follow a scene that is still running
+        local line = ("%6.1f  %s"):format(os.clock() - begun, text)
+        table.insert(lines, line)
+        print("[Scene] " .. line)
+    end
     function api.expect(ok, text) if not ok then failed += 1 end api.say((ok and "PASS  " or "FAIL  ") .. text) end
     function api.wait(seconds, fn) local limit = os.clock() + seconds repeat if fn() then return true end task.wait(.05) until os.clock() > limit return false end
     task.spawn(function()

@@ -1,5 +1,6 @@
 -- One local manager for everything that moves around the facility. Three layers stay apart:
 --   World          the shared horizon, drawn once per client
+--   Dress          stones, plants, foam and equipment on what the server built
 --   Nature, Cast   cosmetic motion, one step per frame with one shared clock and one wind
 --   gameplay       lives on the server; this code only reads its signals and never writes them
 -- The clock stands still while the player fights, so the island goes on where it was.
@@ -15,6 +16,7 @@ local Now = require(script.Parent.Reveal.Now)
 local World = require(script.World)
 local Nature = require(script.Nature)
 local Cast = require(script.Cast)
+local Dress = require(script.Dress)
 local Sound = require(script.Sound)
 
 -- Seconds between two moments, {shortest, longest}. Starting values; change them freely.
@@ -74,7 +76,7 @@ return function(plot, kaiju)
         return at and origin:PointToObjectSpace(at)
     end
 
-    local nature, cast = Nature(ctx), Cast(ctx)
+    local nature, cast, dress = Nature(ctx), Cast(ctx), Dress(ctx)
     local sound = Sound(ctx)
 
     local due = {}
@@ -169,6 +171,7 @@ return function(plot, kaiju)
 
     local function rest()
         folder.Parent = nil
+        dress.rest()
         sound.pause()
         cast.land()
         Attention.Point = nil
@@ -180,6 +183,7 @@ return function(plot, kaiju)
             away = deployed
             if away then rest() else
                 folder.Parent = workspace
+                dress.back()
                 sound.resume()
                 quiet = ctx.t + 3
             end
@@ -199,6 +203,7 @@ return function(plot, kaiju)
         direct(t)
         nature(t, dt)
         cast.step(t, dt)
+        dress.step(t)
         attend(t)
         for i = #parts, n + 1, -1 do parts[i], frames[i] = nil, nil end
         if n > 0 then workspace:BulkMoveTo(parts, frames, Enum.BulkMoveMode.FireCFrameChanged) end
@@ -206,7 +211,7 @@ return function(plot, kaiju)
         debug.profileend()
     end))
 
-    started = {ctx = ctx, cast = cast, due = due}
+    started = {ctx = ctx, cast = cast, dress = dress, due = due}
     -- A reveal may ask the island to answer: a blast of wind, birds that flee, the crater that lights up.
     function started.react(what)
         if what == "Gust" then table.insert(gusts, {start = ctx.t - 3.4, long = 2.2, power = 1.2})
@@ -216,6 +221,7 @@ return function(plot, kaiju)
     -- Leaves nothing behind: used when the client is torn down and by tests.
     function started.destroy()
         for _, connection in connections do connection:Disconnect() end
+        dress.destroy()
         folder:Destroy()
         Attention.Plot, Attention.Point, started = nil, nil, nil
     end

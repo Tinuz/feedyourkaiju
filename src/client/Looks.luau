@@ -1,6 +1,6 @@
 -- Colours of a Kaiju: its strain sets the scales and the energy, its mutation the finish on top. The models are
 -- built from flat-coloured parts, so one set of four models carries every look. Tide/Wild is the model as it
--- was made. A new strain or finish needs a row here and in Lineage; a mutation points at one, see MutationRegistry.
+-- was made. Species with colours of their own keep most of them in every strain. A new strain or finish needs a row here and in Lineage; a mutation points at one, see MutationRegistry.
 local Tween = game:GetService("TweenService")
 local shared = game.ReplicatedStorage:WaitForChild("FeedYourKaijuShared")
 local L = require(shared:WaitForChild("Lineage"))
@@ -23,6 +23,20 @@ local strains = {
     Aurora = {Deep = "10261A", Skin = "1A3A26", Limb = "2C5C3A", Back = "3E7E4C", Plate = "4AA45C", Light = "A4E4A0", Pale = "E4FFDC",
         Energy = "3CF03C", Bone = "F8FFE8", Accent = "14C85A", Spark = "CCFFC0"},
 }
+-- The colours of a species that was not painted in the blue of Tide. As Tide it wears these; another strain takes over its
+-- energy and tints the rest, so that a crab stays a crab.
+local own = {
+    Voltide = {Deep = "0A131A", Skin = "173B46", Limb = "285967", Back = "17242F", Plate = "3A5163", Light = "82939E", Pale = "93A4AF", Energy = "00D9FF", Bone = "E6DECB", Accent = "1FB4DE", Spark = "BFFFFF"},
+    Basalgor = {Deep = "120C0A", Skin = "3A241B", Limb = "573626", Back = "211512", Plate = "5B5F6B", Light = "8A7A68", Pale = "A89A86", Energy = "FF8A1E", Bone = "E3D5BC", Accent = "FF8A1E", Spark = "FFE9C0"},
+    Scarabrax = {Deep = "09060F", Skin = "2B1D3D", Limb = "402C54", Back = "160F20", Plate = "6A5280", Light = "9A86A0", Pale = "CBBAD0", Energy = "B4FF2E", Bone = "CBBAD0", Accent = "41631A", Spark = "F6FFD2"},
+    Lanthorn = {Deep = "050A12", Skin = "12273D", Limb = "1F465C", Back = "0B1626", Plate = "3D6072", Light = "6C8E94", Pale = "A7C6C0", Energy = "2BFF9E", Bone = "DDE6DC", Accent = "17806F", Spark = "E9FFF8"},
+    Razorok = {Deep = "120A0E", Skin = "2D242C", Limb = "5E2433", Back = "2D242C", Plate = "575364", Light = "8C7458", Pale = "B9A78C", Energy = "FF3355", Bone = "E3D3B4", Accent = "A81F45", Spark = "FFE3DC"},
+    Krakshell = {Deep = "12070A", Skin = "38161D", Limb = "5E2428", Back = "38161D", Plate = "94504A", Light = "B59A7E", Pale = "CDB596", Energy = "2FE6D0", Bone = "E4D2B4", Accent = "2FE6D0", Spark = "E6FFFB"},
+    Eldroot = {Deep = "0D0906", Skin = "382A1F", Limb = "584331", Back = "382A1F", Plate = "71604A", Light = "2C4423", Pale = "BBA87F", Energy = "FFC93A", Bone = "BBA87F", Accent = "5B8538", Spark = "FFF3C8"},
+    Oculon = {Deep = "070B12", Skin = "1E383D", Limb = "37595A", Back = "1E383D", Plate = "8A93A0", Light = "6E9A8E", Pale = "C9CFCB", Energy = "E05CFF", Bone = "C9CFCB", Accent = "7B2E9E", Spark = "FBE3FF"},
+    Cyberox = {Deep = "080A0E", Skin = "35242C", Limb = "573B40", Back = "171C23", Plate = "4E5A66", Light = "87939C", Pale = "C6BCA6", Energy = "2F7DFF", Bone = "D9CEB4", Accent = "A5683A", Spark = "DCEBFF"},
+}
+local TINT, KEEP = .42, {Bone = true, Pale = true}
 -- A finish lies over the strain, so the strain stays readable, and a rarer one is louder than a common one.
 -- Mix: {colour, how much of it}. Glow: parts that turn neon, and how bright.
 local finishes = {
@@ -38,11 +52,23 @@ local finishes = {
 }
 
 local cache = {}
-local function palette(look)
+local function palette(look, species)
     look = look or "Tide/Wild"
-    if cache[look] then return cache[look] end
+    local key = if own[species] then look .. "/" .. species else look
+    if cache[key] then return cache[key] end
     local strain, name = L.read(look)
-    local base, finish = strains[strain or "Tide"] or strains.Tide, finishes[name or "Wild"] or finishes.Wild
+    local base = strains[strain or "Tide"] or strains.Tide
+    if own[species] then
+        local tint = if base == strains.Tide then nil else base
+        base = table.clone(own[species])
+        if tint then
+            for role, hex in base do
+                base[role] = if role == "Energy" or role == "Accent" or role == "Spark" then tint[role]
+                    elseif KEEP[role] then hex else Color3.fromHex(hex):Lerp(Color3.fromHex(tint[role]), TINT):ToHex()
+            end
+        end
+    end
+    local finish = finishes[name or "Wild"] or finishes.Wild
     local set = {Shine = finish.Shine or 0, Stars = finish.Stars, Glow = finish.Glow or {}, Color = {}}
     for role, hex in base do
         local mix = finish.Mix and finish.Mix[role]
@@ -50,16 +76,19 @@ local function palette(look)
         if mix then color = color:Lerp(Color3.fromHex(base[mix[1]] or mix[1]), mix[2]) end
         set.Color[role] = Color3.new():Lerp(color, set.Glow[role] or 1)
     end
-    cache[look] = set
+    cache[key] = set
     return set
 end
-function Looks.energy(look) return palette(look).Color.Energy end
-function Looks.plate(look) return palette(look).Color.Plate end
+-- species: without one it is Voltide, as in every save from before there were more.
+function Looks.energy(look, species) return palette(look, species or "Voltide").Color.Energy end
+function Looks.plate(look, species) return palette(look, species or "Voltide").Color.Plate end
 
--- Dresses a clone of one of the Voltide models. fade: seconds, for a Kaiju that changes while you watch.
+-- Dresses a clone of a model. Its attribute Species, set by the installer, says whose colours it has. fade: seconds,
+-- for a Kaiju that changes while you watch.
 function Looks.apply(actor, look, fade)
     look = look or "Tide/Wild"
-    local set = palette(look)
+    local species = actor:GetAttribute("Species")
+    local set = palette(look, species)
     for _, part in actor:GetDescendants() do
         if not part:IsA("MeshPart") then continue end
         local role = part:GetAttribute("Role")
@@ -87,7 +116,7 @@ function Looks.apply(actor, look, fade)
         stars.Rotation = NumberRange.new(0, 90)
         stars.LightEmission = 1
         stars.Transparency = NumberSequence.new({NumberSequenceKeypoint.new(0, 1), NumberSequenceKeypoint.new(.3, 0), NumberSequenceKeypoint.new(1, 1)})
-        stars.Color = ColorSequence.new(Color3.new(1, 1, 1), Looks.energy(look))
+        stars.Color = ColorSequence.new(Color3.new(1, 1, 1), Looks.energy(look, species))
         stars.Parent = chest
     elseif stars and not set.Stars then
         stars:Destroy()

@@ -11,7 +11,7 @@ BODY = dict(tall=(18, 42, 30), long=(22, 20, 56), broad=(30, 28, 40))      # wid
 FOOT = dict(RingHigh=[(-6.4, -6.4, 6.4, 6.4)], RingMid=[(-6.4, -6.4, 6.4, 6.4)], RingLow=[(-6.4, -6.4, 6.4, 6.4)], MonoPierHigh=[(-5.4, -4.4, 5.4, 4.4)], MonoPierLow=[(-5.4, -4.4, 5.4, 4.4)], Crane=[(-11.6, -21.8, 11.6, 1.8)])
 FIXED = ("pier", "viaduct", "track", "tower", "bridge", "wall")
 def fixed(P, kiosks=False):
-    """[(name, x, z, cos, sin, scale, x1, z1, x2, z2, bottom, top)] for every fixed item."""
+    """[(name, x, z, cos, sin, scale, x1, z1, x2, z2, bottom, top, item)] for every fixed item."""
     M = {}
     for n in ["common"] + P.sets: M.update(json.load(open(os.path.join(UP, n + ".json")))["models"])
     out = []
@@ -21,7 +21,7 @@ def fixed(P, kiosks=False):
         lo = [min(p["center"][k] - p["size"][k] / 2 for p in m["parts"]) for k in range(3)]; hi = [max(p["center"][k] + p["size"][k] / 2 for p in m["parts"]) for k in range(3)]
         if i["m"] == "ViaSpan": lo[1] = 52.4
         a = math.radians(i["t"])
-        for b in FOOT.get(i["m"], [(lo[0], lo[2], hi[0], hi[2])]): out.append((i["m"], i["x"], i["z"], math.cos(a), math.sin(a), i["s"], *b, i["y"] + lo[1] * i["s"], i["y"] + hi[1] * i["s"]))
+        for b in FOOT.get(i["m"], [(lo[0], lo[2], hi[0], hi[2])]): out.append((i["m"], i["x"], i["z"], math.cos(a), math.sin(a), i["s"], *b, i["y"] + lo[1] * i["s"], i["y"] + hi[1] * i["s"], i))
     return out
 def gap(o, q):
     m, x, z, c, s, k, x1, z1, x2, z2 = o[:10]; dx, dz = q[0] - x, q[1] - z; lx, lz = (dx * c - dz * s) / k, (dx * s + dz * c) / k

@@ -21,11 +21,11 @@ def misplaced(P):
         if i["m"].startswith(GREEN):
             if any(near((x, z), ln) < half - .6 for ln, half in roads): why = "on a road"
             elif any(within(d, x, z, DECK[d["m"]], .4) for d in decks): why = "on a deck"
-        for m, ox, oz, c, s, k, x1, z1, x2, z2, lo, hi in hard if not why else ():
+        for m, ox, oz, c, s, k, x1, z1, x2, z2, lo, hi, _ in hard if not why else ():
             dx, dz = x - ox, z - oz; lx, lz = (dx * c - dz * s) / k, (dx * s + dz * c) / k
             if m != i["m"] and i["y"] < 2 and x1 + .8 < lx < x2 - .8 and z1 + .8 < lz < z2 - .8: why = "inside " + m; break
         if why: found.append((why, i))
-    for m, ox, oz, c, s, k, x1, z1, x2, z2, lo, hi in hard:
+    for m, ox, oz, c, s, k, x1, z1, x2, z2, lo, hi, _ in hard:
         a = [((x1 + .6 + (x2 - x1 - 1.2) * u / 6) * k, (z1 + .6 + (z2 - z1 - 1.2) * v / 6) * k) for u in range(7) for v in range(7)]; pts = [(ox + p * c + q * s, oz - p * s + q * c) for p, q in a]
         deep = max(half - near(p, ln) for ln, half in roads for p in pts) if roads else 0
         if deep > .5: found.append(("%.1f onto a road" % deep, dict(m=m, x=ox, z=oz, house=True)))

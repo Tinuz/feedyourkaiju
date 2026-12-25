@@ -171,7 +171,9 @@ return function(count)
         end
         -- Known results, written down once: a change here means every stored seed has changed its meaning.
         local a, b = G.roll(standard, 123456789012345, 1, 1), G.roll(standard, 42, 1, 1)
-        assert(a.rarity == "Legendary" and a.category == 4 and a.mutation == "None" and a.origin == "Elemental" and a.potential.Mass == 1045 and a.potential.Defense == 998, "golden seed 1")
+        assert(a.rarity == "Legendary" and a.category == 4 and a.mutation == "None" and a.potential.Mass == 1045 and a.potential.Defense == 998, "golden seed 1")
+        -- The species, and with it the origin, may change when a species is added. The version of the tables goes up then.
+        assert(a.version == 3 and a.species == "Razorok" and a.origin == "Primordial", "species of golden seed 1")
         -- A new mutation or origin does not change the rarity, category or potential of an old seed.
         local w = world()
         w.Mutation = clone(Mutation)
@@ -439,9 +441,9 @@ return function(count)
     check("traits show when they should, and the eight events come once each", function()
         local s, _, shown, told = open(nil)
         s.gen, s.pity, s.nextEgg = 3, 0, nil
-        -- A Common with a mutation, found by seed.
-        local seed = 0
-        repeat seed += 1 until G.roll(standard, seed, 1, 1).mutation == "Golden"
+        -- A Voltide with a mutation, found by seed.
+        local seed, found = 0, nil
+        repeat seed += 1 found = G.roll(standard, seed, 1, 1) until found.mutation == "Golden" and found.species == "Voltide"
         s.kaiju = Service.create("Standard", 77, seed, 1, 1)
         local heard = {}
         local links = {}

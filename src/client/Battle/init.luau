@@ -36,7 +36,9 @@ function Battle.start(s)
     local b = {now = 0, queue = {}, rockets = {}, marks = {}, wrecks = {}, meshes = {}, trauma = 0, punch = 0, pain = 0, hold = 0,
         lean = Vector3.zero, leaning = Vector3.zero, push = Vector3.zero, pushing = Vector3.zero, step = 0, smoke = 0, voice = 0, growl = 0}
     b.density = if Input.TouchEnabled and not Input.MouseEnabled then .55 else 1
-    b.pool, b.sound = Pool.new(folder, b.density), Sound.new(folder)
+    -- The height of the ground under a place in the world.
+    function b.floor(at) return s.stage:Floor(at) end
+    b.pool, b.sound = Pool.new(folder, b.density, b.floor), Sound.new(folder)
     b.k = math.sqrt(s.form.Height / 26)
     -- The plates a hit can land on: large and visible ones.
     for _, part in s.actor:GetDescendants() do
@@ -86,7 +88,7 @@ local function fireball(b, at, n, size, life)
     end
 end
 local function ring(b, at, radius, color, life)
-    b.pool.add("Ring", {at = v(at.X, C.Origin.Y + .45, at.Z), size = v(radius * .4, .35, radius * .4), grow = 5, life = life, color = color, cool = color, clear = color == dust and .62 or .1, stay = .1})
+    b.pool.add("Ring", {at = v(at.X, b.floor(at) + .45, at.Z), size = v(radius * .4, .35, radius * .4), grow = 5, life = life, color = color, cool = color, clear = color == dust and .62 or .1, stay = .1})
 end
 local function chips(b, at, dir, n, size, color, reach)
     for _ = 1, b.pool.count(n) do
@@ -197,7 +199,7 @@ end
 local function missed(s, at, power, first)
     local b = s.battle
     local size = 1.4 + power * 4.6
-    at = v(at.X, C.Origin.Y + .4, at.Z)
+    at = v(at.X, b.floor(at) + .4, at.Z)
     chips(b, at, up * 1.4, 2 + power * 9, .5 + power * .9, clay, 18 + power * 22)
     plume(b, at, 1 + power * 4, size, dust, 5 + power * 5, .75)
     if not first then return end
@@ -300,7 +302,7 @@ function styles.Shell(s, u, target, hit)
     end
     -- The gun throws the vehicle back.
     u.kick = (u.kick or 0) + 2.2 * power
-    plume(b, u.m:GetPivot().Position, 3, 3, dust, 1.5, .7)
+    if not u.hover then plume(b, u.m:GetPivot().Position, 3, 3, dust, 1.5, .7) end
 end
 function styles.Beam(s, u, target, hit)
     local b, power = s.battle, u.arms.Power
@@ -418,8 +420,12 @@ local function wreck(s, u)
             if not p.Parent then continue end
             p.Color = p.Color:Lerp(soot, .72)
             p.Material = Enum.Material.SmoothPlastic
-            if i <= loose then debris.scatter(s, p, away * rng:NextNumber(6, 20) + around(10) * v(1, 0, 1), 14 + weight * 16)
+            if i <= loose or u.hover then debris.scatter(s, p, away * rng:NextNumber(6, 20) + around(10) * v(1, 0, 1), 14 + weight * 16)
             else p.CFrame = p.CFrame * rot(rng:NextNumber(-.14, .14), 0, rng:NextNumber(-.14, .14)) - v(0, .25, 0) end
+        end
+        if u.hover then
+            game.Debris:AddItem(m, 3)
+            return
         end
         table.insert(b.wrecks, {m = m, at = at, till = b.now + 2 + weight, next = 0, size = 2 + weight * 3})
     end
@@ -429,7 +435,7 @@ local function wreck(s, u)
             for _ = 1, 5 do zigzag(b, at + up * 6, at + around(15) * v(1, .4, 1) + up * 6, Art.Lab, .5, .3, 3) end
             b.sound.play("Zap", at, 1)
         end
-        b.pool.add("Scorch", {at = at + up * .1, size = v(11, .1, 11), life = 4.5, color = soot, clear = .3, stay = .6})
+        b.pool.add("Scorch", {at = v(at.X, b.floor(at) + .1, at.Z), size = v(11, .1, 11), life = 4.5, color = soot, clear = .3, stay = .6})
         b.sound.play("Crash", at, 1)
         after(b, .35, function() b.sound.play("Scrap", at, .8) end)
         shake(s, .2 + weight * .35, at)
@@ -486,7 +492,7 @@ local function arrive(s, u)
     u.drop = {from = b.now, long = long, height = weight >= 1 and 150 or 34}
     if weight >= 1 then b.sound.play("Launch", C.Origin + u.pos + up * 40, 1.2, .55) end
     after(b, long, function()
-        if not u.m.Parent then return end
+        if not u.m.Parent or u.hover then return end
         local at = C.Origin + u.pos
         plume(b, at, 4 + weight * 9, 3 + weight * 6, dust, 2 + weight * 4, .8 + weight * .5)
         ring(b, at, 7 + weight * 22, dust, .5)
@@ -506,11 +512,12 @@ end
 
 function Battle.unit(s, u)
     local b = s.battle
-    local lift, back = 0, -(u.kick or 0)
+    -- What flies hangs in the air and is never quite still.
+    local lift, back = if u.hover then u.hover + math.sin(b.now * 2.1 + u.data.id) * .6 else 0, -(u.kick or 0)
     local drop = u.drop
     if drop then
         local k = math.clamp((b.now - drop.from) / drop.long, 0, 1)
-        if k >= 1 then u.drop = nil else lift = drop.height * (1 - k * k) end
+        if k >= 1 then u.drop = nil else lift += drop.height * (1 - k * k) end
     end
     local hurt = u.hurt or 0
     -- It rocks when it is hit and squats when it fires.
@@ -560,14 +567,8 @@ function Battle.event(s, op, a, d, c, name)
         -- a: which attack, d: what it did to buildings, name: where the Kaiju stood.
         local at = C.Origin + (name or s.pos)
         if a == 2 then
+            -- The dust, the stones and the bodies that fly are the work of the world, see Panic:Impact.
             local spot = at + C.forward(s.angle) * C.Attacks[2].Range * s.form.Reach
-            local wide = C.Attacks[2].Width * s.form.Reach
-            ring(b, spot, wide * 1.15, dust, .6)
-            for i = 1, b.pool.count(9) do
-                local way = C.forward(i * .7 + rng:NextNumber(0, .4))
-                b.pool.add("Puff", {at = spot + way * wide * .5 + up, size = 3 * b.k, grow = 2, life = rng:NextNumber(.5, .85), speed = way * wide * 1.7 + up * 3, drag = 3.4, color = dust, clear = .15, stay = .2})
-            end
-            chips(b, spot, up, 14, 1.1, clay, 40)
             b.sound.play("Sub", spot, .8)
             b.sound.play("Rocks", spot, .7)
             shake(s, .5)
@@ -576,22 +577,9 @@ function Battle.event(s, op, a, d, c, name)
             shake(s, .32)
             b.punch = math.max(b.punch, 3)
         elseif #d > 0 then shake(s, .1) end
-        for i, hit in d do
-            if hit.shield or i > 4 then continue end
-            local site = s.zone.Sites[hit.id]
-            local class = C.Classes[site[1]]
-            local foot = C.Origin + v(site[2], 0, site[3])
-            if hit.hp == 0 then
-                plume(b, foot + up * 2, 3 + class[2] * .3, 3 + class[2] * .35, dust, 5, 1.3, .15)
-                if class[4] > 5 then
-                    b.sound.play("Collapse", foot, .5 + math.min(.5, class[4] * .03))
-                    shake(s, math.min(.35, class[4] * .018), foot)
-                end
-            else plume(b, foot + up * class[4] * .5, 2, 2.6, dust, 3, .7) end
-        end
     elseif op == "Level" and a >= 2 then
         local far = C.Origin + s.pos + C.forward(rng:NextNumber(0, 6)) * 120 + up * 20
-        b.sound.play("Siren", far, .9, 1, 6.5)
+        s.stage:Siren(8 + a * 2)
         b.sky:alarm(a)
         if a >= 3 then after(b, 1.6, function() b.sound.play("Distant", far, 1) end) end
     end
@@ -601,7 +589,7 @@ function Battle.arrive(s, u, kind)
     u.arms = if u.army then Arms.Army[u.army.Name] else Arms[kind]
     u.walked, u.last = 0, u.pos
     arrive(s, u)
-    if kind == "Light" or kind == "Heavy" then after(s.battle, .7, function() if u.m.Parent and s.foes[u.data.id] == u then s.battle.troops:land(u) end end) end
+    if (kind == "Light" or kind == "Heavy") and not u.hover then after(s.battle, .7, function() if u.m.Parent and s.foes[u.data.id] == u then s.battle.troops:land(u) end end) end
 end
 Battle.wreck = wreck
 
@@ -649,7 +637,7 @@ local function foes(s, dt)
         end
         u.last = u.pos
         if u.drop or moved > 20 then continue end
-        u.walked += moved
+        if not u.hover then u.walked += moved end
         local pace = weight >= 1 and 6 or 3.4
         if u.walked > pace then
             u.walked = 0

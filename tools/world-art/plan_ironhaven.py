@@ -165,6 +165,7 @@ for i in range(5): P.move("Gull", "orbit", x=60 + i * 26, y=34 + i * 4, z=-250 -
 for x, z, y, t, s in ((-300, -900, 300, 10, 4), (300, -980, 270, 190, 4.6), (720, -820, 300, 30, 4), (-800, -600, 290, 80, 4), (1000, -300, 260, 60, 4)): P.move("Cloud", "drift", x=x, y=y, z=z, t=t, s=s, speed=1.2)
 import check_items
 P.routes = [dict(name="Open quay", line=quay)]; check_items.aside(P, "Open quay", ("CratePile", "Forklift", "Container", "Van", "Truck"), 18.5)
+for x, z in ((-20, -122), (74, -125), (290, -106)): P.put("ShieldCore", x, z, 0, kind="grid", solid=True)      # shields the landmark beside it
 check_items.tidy(P)                             # nothing loose on roads, bridges or inside buildings
 P.light = dict(toward=(-.72, .46, .4), sun=3.6, suncolor=(255, 226, 184), ambient=(178, 200, 236), fill=.72, horizon=(246, 222, 206), zenith=(84, 142, 214), haze=(196, 208, 230), fog=(320, 1700, .72), clock=16.2)
 P.views = [("key", dict(pos=(8, 45, 214), look=(24, 31, 80), fov=56)), ("game", dict(pos=(-2, 52, 128), look=(8, 4, 60), fov=62)), ("under", dict(pos=(4, 12, 66), look=(20, 18, -30), fov=66)), ("quay", dict(pos=(70, 22, -128), look=(190, 12, -178), fov=62)), ("square", dict(pos=(26, 34, -44), look=(14, 8, -140), fov=64)), ("back", dict(pos=(-8, 16, 184), look=(-14, 18, 300), fov=62)), ("map", dict(x=30, z=20, size=560))]

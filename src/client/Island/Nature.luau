@@ -8,7 +8,8 @@ local Data = require(shared.Archipelago)
 local Art = require(shared.ArtTokens).Color
 local C = require(shared.FeedingConfig)
 local World = require(script.Parent.World)
-local Path = require(script.Parent.Path)
+local Pieces = require(script.Parent.Pieces)
+local Flows = require(script.Parent.Flows)
 local MyPlot = require(script.Parent.Parent.MyPlot)
 local v, cf = Vector3.new, CFrame.new
 local tau = math.pi * 2
@@ -173,64 +174,83 @@ return function(ctx)
         end
     end
 
-    -- Lava: patches of light ride down the stream, thin smoke leans with the wind.
+    -- Lava: glints ride down the two streams, a plume leans with the wind and now and then the crater throws sparks.
     -- All of it hangs on the volcano, which is drawn nearer and smaller than it is: far() does the same to a point.
-    local stream = Path.new(Data.Stream)
-    local grown, peak = Data.Grown, refs.peak
+    local foot, grown, peak = refs.foot, Data.Grown, refs.peak
     local function far(point) return ctx.camera + (point - ctx.camera) * peak.k end
-    local embers, smoke, steam = {}, {}, {}
-    for i = 1, 9 do
-        local part, offset = World.mesh(folder, "LavaGlow", 1)
-        embers[i] = {part = part, size = part.Size * v(1.5, 2, 1.4) * grown, turn = offset.Rotation, phase = i / 9}
+    local glints = {}
+    for i = 1, 5 do
+        local part = Pieces.make("Jet", 1)
+        part.Name = "LavaGlint"
+        Pieces.glow(part, Art.LavaCore)
+        part.Parent = folder
+        glints[i] = {part = part, row = Flows[if i <= 2 then 1 else 2], phase = i * .377}
     end
-    local mouth = v(table.unpack(Data.Crater)) + v(0, 14, 4) * grown
-    local surf = v(table.unpack(Data.Stream[#Data.Stream - 1])) + v(0, 1, 0) * grown
-    for i = 1, 8 do
-        local part, offset = World.mesh(folder, "Puff", 1)
-        part.Color = Color3.fromRGB(205, 212, 220)
-        smoke[i] = {part = part, size = part.Size, offset = offset, phase = i / 8, spin = rng:NextNumber(-.2, .2)}
-    end
-    for i = 1, 3 do
-        local part, offset = World.mesh(folder, "Puff", 1)
-        steam[i] = {part = part, size = part.Size, offset = offset, phase = i / 3}
-    end
-    local hot, pale = Art.LavaCore, Color3.fromRGB(255, 214, 138)
-    local lastHeat
+    local mouth = Instance.new("Attachment")
+    mouth.Parent = refs.caldera
+    local plume = Instance.new("ParticleEmitter")
+    plume.Texture = "rbxasset://textures/particles/smoke_main.dds"
+    plume.Color = ColorSequence.new(Art.Basalt, Art.Mist)
+    plume.Transparency = NumberSequence.new({NumberSequenceKeypoint.new(0, .72), NumberSequenceKeypoint.new(.2, .5), NumberSequenceKeypoint.new(.54, .69), NumberSequenceKeypoint.new(1, 1)})
+    plume.LightInfluence = .3
+    plume.LockedToPart = true
+    plume.Acceleration = v(2.29, .21, -.54)
+    plume.SpreadAngle = Vector2.new(9, 9)
+    plume.Lifetime = NumberRange.new(4.4, 7.3)
+    plume.RotSpeed = NumberRange.new(-20, 25)
+    plume.Rate = 4.1
+    plume.Parent = mouth
+    local sparks = Instance.new("ParticleEmitter")
+    sparks.Texture = "rbxasset://textures/particles/sparkles_main.dds"
+    sparks.LightEmission = 1
+    sparks.LockedToPart = true
+    sparks.Color = ColorSequence.new(Art.Window, Art.Feed)
+    sparks.Transparency = NumberSequence.new(.2, 1)
+    sparks.Size = NumberSequence.new(2.4, .4)
+    sparks.Lifetime = NumberRange.new(1.1, 2.1)
+    sparks.SpreadAngle = Vector2.new(32, 32)
+    sparks.Acceleration = v(3, -6, 0)
+    sparks.Rate = 0
+    sparks.Parent = mouth
+    local pale = Color3.fromRGB(255, 214, 138)
+    local lastHeat, lastScale, burst, awake = nil, 0, 4, false
     local function stepLava(t)
-        local k = peak.k
-        local scale = grown * k
-        for _, e in embers do
-            local s = (t * 4 * grown / stream.length + e.phase) % 1 * stream.length
-            local here = stream:point(s)
-            local ahead = stream:point(s + 2 * grown)
-            if (ahead - here).Magnitude < .1 then ahead = here + Vector3.zAxis end
-            if math.abs(e.part.Size.X / (e.size.X * k) - 1) > .004 then e.part.Size = e.size * k end
-            ctx.put(e.part, CFrame.lookAt(Vector3.zero, ahead - here) * e.turn + far(here + v(0, .9 * grown, 0)))
+        local scale = grown * peak.k
+        if math.abs(scale / lastScale - 1) > .004 then
+            lastScale = scale
+            mouth.Position = v(0, 84, 0) * scale - refs.home * peak.k
+            plume.Size = NumberSequence.new(14 * scale, 43 * scale)
+            plume.Speed = NumberRange.new(9 * scale, 13 * scale)
+            sparks.Speed = NumberRange.new(12 * scale, 21 * scale)
+        end
+        for _, g in glints do
+            local u = (t * .046 + g.phase) % 1 * (#g.row - 1)
+            local j = math.floor(u) + 1
+            local from, to = g.row[j], g.row[j + 1]
+            local start = v(from[1], from[2], from[3])
+            local way = v(to[1], to[2], to[3]) - start
+            local wide = math.min(1.2, from[4] * .5) * scale
+            g.part.Size = v(wide, math.min(3.1, way.Magnitude * .78) * scale, wide * .72)
+            g.part.Transparency = 1 - .65 * math.sin(math.pi * u / (#g.row - 1)) ^ .43
+            local at = foot * ((start + way * (u % 1) + v(0, .14, 0)) * grown)
+            ctx.put(g.part, cf(far(at)) * foot.Rotation * CFrame.lookAlong(Vector3.zero, way) * CFrame.Angles(-math.pi / 2, 0, 0))
         end
         ctx.put(refs.crater, cf(far(v(table.unpack(Data.Crater)) + v(0, 6 * grown, 0))))
         local heat = ctx.pulse
-        for i, p in smoke do
-            local u = (t / 17 + p.phase) % 1
-            local size = (3.4 + 11 * u) * (1 + .5 * heat)
-            p.part.Size = p.size * size * scale
-            local at = mouth + (v(math.sin(i * 2.4) * 3, 46 * u ^ .85 - 6, math.cos(i * 2.4) * 3) + breeze * (62 * u * u + 8 * u)) * grown
-            ctx.put(p.part, cf(far(at)) * CFrame.Angles(0, i + p.spin * t, 0) * cf(p.offset.Position * size * scale) * p.offset.Rotation)
-            fade(p.part, if u < .08 then 1 - u / .08 * .55 else .45 + .55 * smooth((u - .1) / .9))
+        -- A pulse of the crater throws a real burst, together with the birds and the low sound.
+        if heat > .5 and not awake then
+            sparks:Emit(ctx.level == 3 and 8 or 26)
+            plume:Emit(9)
+        elseif t > burst then
+            burst = t + 11 + 4 * math.sin(t)
+            sparks:Emit(9)
+            plume:Emit(4)
         end
-        for i, p in steam do
-            local u = (t / 5 + p.phase) % 1
-            local size = 1.6 + 3.4 * u
-            p.part.Size = p.size * size * scale
-            local at = surf + (v(i * 1.6 - 3, 9 * u, i % 2 * 2) + breeze * 6 * u * u) * grown
-            ctx.put(p.part, cf(far(at)) * CFrame.Angles(0, i * 2, 0) * cf(p.offset.Position * size * scale) * p.offset.Rotation)
-            fade(p.part, .3 + .7 * u)
-        end
-        -- The crater breathes a little; a rare pulse makes it flare without a flash.
+        awake = heat > .5
         local level = math.round((.12 * math.sin(t * .7) + heat) * 24) / 24
         if level ~= lastHeat then
             lastHeat = level
-            local color = hot:Lerp(pale, math.clamp(level, 0, 1))
-            refs.lava.Color = color
+            refs.lava.Color = Art.Feed:Lerp(Art.LavaCore, math.clamp(.52 + 1.2 * level, 0, 1)):Lerp(pale, math.clamp(heat, 0, 1))
             refs.light.Brightness = 2 + 3 * level
             refs.light.Range = 60
         end

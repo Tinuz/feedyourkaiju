@@ -10,6 +10,8 @@ local shared=game.ReplicatedStorage.FeedYourKaijuShared
 local L=require(shared.Lineage)
 local T=require(shared.Threat)
 local S=require(shared.Research)
+local Arena=require(shared.AttackWorlds.Arena)
+local Army=require(script.Parent.Army)
 local Roster=require(script.Parent.Roster)
 local value=require(script.Parent.MyPlot).value
 return function(send,plot)
@@ -51,6 +53,7 @@ return function(send,plot)
         return b
     end
     local Z=require(game.ReplicatedStorage.FeedYourKaijuShared.Zones)
+    local ROW=92 -- one zone in the list, with the space under it
     local P=require(game.ReplicatedStorage.FeedYourKaijuShared.Progression)
     local results
     local Navigation=game:GetService("GuiService")
@@ -58,7 +61,7 @@ return function(send,plot)
     -- A controller needs a selected button as soon as a screen opens.
     local function focus(button) Navigation.SelectedObject=gamepad() and button or nil end
     local choices={}
-    local selectZone=panel(.5,.5,480,350,0,0,modal)
+    local selectZone=panel(.5,.5,480,376,0,0,modal)
     selectZone.Visible=false
     local heading=box(selectZone,"",0,0,480,52,aqua)
     -- Who goes: the Kaiju at home or one of the Titans. Only shown when there is a choice.
@@ -84,6 +87,18 @@ return function(send,plot)
     box(swap,"<",0,0,56,52,"EAF4FF",function() turn(-1) end)
     local who=box(swap,"",60,0,360,52,"FFFFFF")
     box(swap,">",424,0,56,52,"EAF4FF",function() turn(1) end)
+    -- The zones, in the order in which they open. A phone shows two and a bit, so you see that it goes on.
+    local list=Instance.new("ScrollingFrame")
+    list.Name="Zones"
+    list.BackgroundTransparency,list.BorderSizePixel=1,0
+    list.ScrollBarThickness,list.ScrollBarImageColor3=6,Art.Charge
+    list.ScrollingDirection=Enum.ScrollingDirection.Y
+    list.CanvasSize=UDim2.fromOffset(0,#Z.Order*ROW-4)
+    list.Selectable=false
+    list.Parent=selectZone
+    local function isOpen(k)
+        return Z.open(k,power>=P.TownPower,function(key) return value("Threat"..key) or 1 end)
+    end
     -- The laboratory and the Titan Log own the screen while they are open.
     local function reading()
         local other=player.PlayerGui:FindFirstChild("Laboratory")
@@ -96,7 +111,13 @@ return function(send,plot)
         results.Visible=false
         selectZone.Visible=not selectZone.Visible
         table.clear(levels)
-        focus(selectZone.Visible and choices.Village)
+        if not selectZone.Visible then focus() return end
+        -- The newest place this player can go to is in the picture at once.
+        power=value("Power") or 0
+        local newest=1
+        for i,k in Z.Order do if isOpen(k) then newest=i end end
+        list.CanvasPosition=Vector2.new(0,math.max(0,(newest-2)*ROW))
+        focus(choices[Z.Order[newest]])
     end
     -- The console at the Deployment Gate opens the same screen.
     local open=Instance.new("BindableEvent")
@@ -104,11 +125,11 @@ return function(send,plot)
     open.Parent=gui
     open.Event:Connect(function() choose() end)
     local steps={}
-    for i,k in {"Village","Town"} do
-        local rowY=112+(i-1)*92
-        choices[k]=box(selectZone,"",0,rowY,312,88,i==1 and aqua or yellow,function()
+    for i,k in Z.Order do
+        local rowY=(i-1)*ROW
+        choices[k]=box(list,"",0,rowY,300,88,i%2==1 and aqua or yellow,function()
             local entry=pick()
-            if entry and power>=(Z[k].Access>1 and P.TownPower or 0) and not plot:GetAttribute("Busy") then
+            if entry and isOpen(k) and not plot:GetAttribute("Busy") then
                 selectZone.Visible=false
                 focus()
                 send("Deploy",k,{threat=levels[k] or 1,fighter=entry.id})
@@ -119,13 +140,13 @@ return function(send,plot)
         local function step(by)
             levels[k]=math.clamp((levels[k] or 1)+by,1,value("Threat"..k) or 1)
         end
-        local minus=box(selectZone,"-",316,rowY,52,88,"EAF4FF",function() step(-1) end)
-        local shown=box(selectZone,"",372,rowY,52,88,"FFFFFF")
-        local plus=box(selectZone,"+",428,rowY,52,88,"EAF4FF",function() step(1) end)
+        local minus=box(list,"-",304,rowY,52,88,"EAF4FF",function() step(-1) end)
+        local shown=box(list,"",360,rowY,52,88,"FFFFFF")
+        local plus=box(list,"+",416,rowY,52,88,"EAF4FF",function() step(1) end)
         minus.TextSize,plus.TextSize=24,24
         steps[k]={minus=minus,plus=plus,shown=shown}
     end
-    local shut=box(selectZone,"Close",0,298,480,52,"EAF4FF",function() choose() end)
+    local shut=box(selectZone,"Close",0,324,480,52,"EAF4FF",function() choose() end)
     local launch=panel(.5,0,234,48,0,9)
     local deploy=box(launch,"",0,0,234,48,yellow,function() choose() end)
     local top=panel(0,0,316,100,12,10)
@@ -180,24 +201,29 @@ return function(send,plot)
         local dir=C.forward(s.yaw)
         local best,score=nil,math.huge
         local def=C.Attacks[1]
-        for i,b in s.zone.Sites do
-            if s.buildings[i]:GetAttribute("Health")<=0 then continue end
-            local spec=C.Classes[b[1]]
-            local dx,dz=b[2]-s.pos.X,b[3]-s.pos.Z
-            local closest=Vector3.new(dx-math.clamp(dx,-spec[2]/2,spec[2]/2),0,dz-math.clamp(dz,-spec[3]/2,spec[3]/2))
+        local px,pz=s.pos.X,s.pos.Z
+        local far=def.Range*s.form.Reach
+        for i,site in s.sites do
+            if site.hp<=0 or (site.x-px)^2+(site.z-pz)^2>(site.reach+far)^2 then continue end
+            local x,z=Arena.nearest(site,px,pz)
+            local closest=Vector3.new(x-px,0,z-pz)
             local forward=closest:Dot(dir)
             local side=(closest-dir*forward).Magnitude
-            if closest.Magnitude<=def.Range*s.form.Reach and forward>=-.01 and side<=def.Width*s.form.Reach and closest.Magnitude+side<score then
+            if closest.Magnitude<=far and forward>=-.01 and side<=def.Width*s.form.Reach and closest.Magnitude+side<score then
                 best,score=i,closest.Magnitude+side
             end
         end
-        s.outline.Adornee=best and s.buildings[best] or nil
-        s.outline.Enabled=best~=nil
-        local pos=C.Origin+s.pos+dir*def.Range*s.form.Reach
-        if best then
-            local b=s.zone.Sites[best]
-            pos=C.Origin+Vector3.new(b[2],C.Classes[b[1]][4]+.6,b[3])
-            target.Text=b[1].."  "..s.buildings[best]:GetAttribute("Health").." HP"
+        local site=best and s.sites[best]
+        local thing=site and site.build and site.build.Object
+        if s.outline.Adornee~=thing then s.outline.Adornee=thing end
+        s.outline.Enabled=thing~=nil
+        local pos=C.Origin+s.pos+dir*far
+        if site then
+            -- Over its roof, but never above the picture: a tower is marked at the height of the eyes of the Kaiju.
+            local x,z=Arena.nearest(site,px,pz)
+            pos=if site.height<s.form.Height*.8 then site.foot+Vector3.new(0,site.height+.6,0)
+                else Vector3.new(C.Origin.X+x,site.foot.Y+s.form.Height*.8,C.Origin.Z+z)
+            target.Text=site.class.."  "..site.hp.." HP"
         end
         local pt,visible=workspace.CurrentCamera:WorldToScreenPoint(pos)
         aim.Visible=visible
@@ -210,7 +236,7 @@ return function(send,plot)
             results.Visible=true
             focus(done)
             local news=if result.opened then "THREAT "..result.opened.." IS OPEN   •   egg luck ×"..("%.2g"):format(L.luck(result.hunt,S.bonus("Luck",value("ResearchLuck") or 0)))
-                elseif result.guardian then "Guardian MK-I defeated"..(result.reason=="Extracted" and "" or ". Extract next time to win")
+                elseif result.guardian then Army.title(result.zone,"Guardian").." defeated"..(result.reason=="Extracted" and "" or ". Extract next time to win")
                 elseif result.reason=="Extracted" then "Safe at home. Beat the Guardian to open the next threat" else "Loot is safe. Extract in time for the bonus"
             summary.Text=("%s   •   Threat %d   •   %d destroyed   •   %d %s\n%s\nSecured  +  bonus  =  transferred"):format(result.reason,result.threat or 1,result.dead,result.kills,result.kills==1 and "kill" or "kills",news)
             -- Where this loot goes next: the workshop until it is complete, research after that.
@@ -245,7 +271,7 @@ return function(send,plot)
         bottom.UIScale.Scale=math.min(1,gui.AbsoluteSize.X/535)
         launch.UIScale.Scale=math.max(scale,math.min(.92,gui.AbsoluteSize.X/760))
         launch.Visible=not s and ((plot:GetAttribute("Stage") or 0)>=3 or (value("Titans") or "[]")~="[]") and not plot:GetAttribute("Busy")
-        launch.Visible=launch.Visible and not results.Visible and not selectZone.Visible and not reading()
+        launch.Visible=launch.Visible and not player:GetAttribute("Deployed") and not results.Visible and not selectZone.Visible and not reading()
         if selectZone.Visible then
             roster=Roster.list()
             power=value("Power") or 0
@@ -256,39 +282,47 @@ return function(send,plot)
             swap.Visible=many
             local strain=L.read(entry.look)
             heading.Text=("%s   •   Lv %d   •   Power %d\n%s"):format(entry.name:upper(),stats.Level,stats.Score,
-                (power<P.TownPower) and "Breakwater opens at power "..P.TownPower or L.Strain[strain].Id..":  "..L.Strain[strain].Trait)
+                (power<P.TownPower) and Z.ById.Town.Name.." opens at power "..P.TownPower or L.Strain[strain].Id..":  "..L.Strain[strain].Trait)
             who.Text=many and Roster.marks(entry).."  "..entry.name..(entry.id=="Current" and "" or "  ×"..entry.copies) or ""
             -- Without Titans the rows move up into the free space.
             local rise=many and 0 or -56
-            for i,k in {"Village","Town"} do
-                local z,b=Z[k],choices[k]
+            local tall=math.clamp(room.Y-8-168-rise,206,#Z.Order*ROW-4)
+            list.Position,list.Size=UDim2.fromOffset(0,112+rise),UDim2.fromOffset(480,tall)
+            for i,k in Z.Order do
+                local z,b=Z.ById[k],choices[k]
                 levels[k]=levels[k] or Roster.advice(k,stats.Score)
                 local level,top=levels[k],value("Threat"..k) or 1
-                local rules=T.rules(level)
+                local rules=T.rules(level,k)
                 local rewards={}
                 for _,item in F.Cargo do
                     for _,rule in z.Loot do
                         if rule[1]==item then table.insert(rewards,F.Resources[item].Short..(rules.Twist and rules.Twist.Prize==item and " +50%" or "")) break end
                     end
                 end
-                local open=power>=(z.Access>1 and P.TownPower or 0) and not plot:GetAttribute("Busy")
-                b.BackgroundTransparency=open and 0 or .23
-                b.Text=("%s   •   %s\n%s\n%s   •   power %d   •   loot ×%.4g\n%s"):format(z.Name,open and "GO" or plot:GetAttribute("Busy") and "Feeding…" or "Locked",
+                local unlocked=isOpen(k)
+                local open=unlocked and not plot:GetAttribute("Busy")
+                b.BackgroundTransparency=(open or not unlocked) and 0 or .23
+                b.Text=if not unlocked then ("%s   •   Locked\n%s\n%s"):format(z.Name,z.Description,
+                    (not z.After or isOpen(z.After)) and (z.After and "Beat the Guardian of "..Z.ById[z.After].Name or "Reach power "..P.TownPower) or "Opens after "..Z.ById[z.After].Name)
+                    else ("%s   •   %s\n%s\n%s   •   power %d   •   loot ×%.4g\n%s"):format(z.Name,open and "GO" or "Feeding…",
                     rules.Twist and rules.Twist.Name..": "..rules.Twist.Text or z.Description,T.feel(k,level,stats.Score),T.power(k,level),rules.Loot,table.concat(rewards,"   /   "))
-                local row,y=steps[k],112+(i-1)*92+rise
-                b.Position=UDim2.fromOffset(0,y)
+                local row=steps[k]
+                -- The scroll bar only takes its room when there is one.
+                local wide=tall<#Z.Order*ROW-4 and 468 or 480
                 for j,item in {row.minus,row.shown,row.plus} do
-                    item.Position=UDim2.fromOffset(({316,372,428})[j],y)
-                    item.Visible=top>1
+                    item.Visible=unlocked and top>1
+                    item.Position=UDim2.fromOffset(wide-(4-j)*56+4,item.Position.Y.Offset)
                 end
-                b.Size=UDim2.fromOffset(top>1 and 312 or 480,88)
+                b.Size=UDim2.fromOffset(unlocked and top>1 and wide-168 or wide,88)
+                b.BackgroundColor3=if unlocked then (if i%2==1 then Art.Charge else Art.Build) else Art.Ink
+                b.TextColor3=if unlocked then Art.Ink else Art.Shelf
                 row.shown.Text="Threat\n"..level.."\nof "..top
                 row.shown.TextSize=13
                 row.minus.BackgroundTransparency=level>1 and 0 or .6
                 row.plus.BackgroundTransparency=level<top and 0 or .6
             end
-            shut.Position=UDim2.fromOffset(0,298+rise)
-            selectZone.Size=UDim2.fromOffset(480,350+rise)
+            shut.Position=UDim2.fromOffset(0,116+rise+tall)
+            selectZone.Size=UDim2.fromOffset(480,168+rise+tall)
         end
         local kind=game:GetService("UserInputService").PreferredInput
         local key=if kind==Enum.PreferredInput.KeyboardAndMouse then "[V] " elseif kind==Enum.PreferredInput.Gamepad then "(D-pad up) " else ""
@@ -300,13 +334,15 @@ return function(send,plot)
         controls.Text=if kind==Enum.PreferredInput.Gamepad then "Left stick  Move    •    Right stick  Look    •    R2  X  Y  Attack"
             elseif kind==Enum.PreferredInput.Touch then "Left side  Move    •    Drag right side  Look"
             else "WASD   Move    •    Hold right mouse to aim    •    Scroll to zoom"
-        top.Visible=s~=nil
-        actions.Visible=s~=nil
-        bottom.Visible=s~=nil
-        if not s then aim.Visible=false target.Visible=false return end
+        -- The first look at a place has the screen for itself.
+        local playing=s~=nil and not s.film
+        top.Visible=playing
+        actions.Visible=playing
+        bottom.Visible=playing
+        if not playing then aim.Visible=false target.Visible=false return end
         sight(s)
-        local n=#s.zone.Sites
-        status.Text=("%d / %d HP   •   %d / %d destroyed\nThreat %d   •   %s"):format(s.hp,s.maxHP,s.dead,n,s.threat,s.zone.Levels[s.level][2])
+        local n=#s.sites
+        status.Text=("%d / %d HP   •   %d destroyed\nThreat %d   •   %s"):format(s.hp,s.maxHP,s.dead,s.threat,s.zone.Levels[s.level][2])
         bar.Size=UDim2.fromOffset(316*s.hp/s.maxHP,7)
         bar.BackgroundColor3=Color3.fromHex(s.hp<s.maxHP*.3 and Art.Danger:ToHex() or aqua)
         hit.Visible=time()<(s.untilTime or 0)
@@ -321,7 +357,7 @@ return function(send,plot)
             local amount=s.bag[k] or 0
             table.insert(parts,F.Resources[k].Short.." "..amount)
             local extra=D.bonus(k,amount,s.level,s.zone.Levels)
-            bonus+=extra+math.floor((amount+extra)*(T.value(s.threat,k)*salvage-1)+.5)
+            bonus+=extra+math.floor((amount+extra)*(T.value(s.threat,k,s.key)*salvage-1)+.5)
         end
         loot.Text=table.concat(parts,"   ")..("\nSafe • extract for +%d"):format(bonus)
         notice.Visible=s.notice~=nil or s.dead==n
@@ -329,7 +365,7 @@ return function(send,plot)
         for i,b in buttons do
             local t=(s.cool[i] or 0)-workspace:GetServerTimeNow()
             b.BackgroundTransparency=t>0 and .37 or 0
-            b.Text=("[%d] %s\n%s"):format(i,C.Attacks[i].Name,t>0 and ("%.1fs"):format(t) or ({"Claw","Area slam","Lightning"})[i])
+            b.Text=("%s%s\n%s"):format(if kind==Enum.PreferredInput.KeyboardAndMouse then "["..i.."] " elseif kind==Enum.PreferredInput.Gamepad then ({"(R2) ","(X) ","(Y) "})[i] else "",C.Attacks[i].Name,t>0 and ("%.1fs"):format(t) or ({"Claw","Area slam","Lightning"})[i])
         end
     end,choose,back
 end

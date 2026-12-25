@@ -212,7 +212,7 @@ De overige afwijkingen, met reden, staan in [FACILITY.md](FACILITY.md#afwijkinge
 | Script | Waar | Doel |
 | --- | --- | --- |
 | `Checks.luau` | Server in Play, na een verse start | Automatische controles |
-| `Player.luau` | Client in Play | Bot die vanaf een lege opslag speelt |
+| `Player.luau` | Client in Play | Bot die vanaf een lege opslag speelt. Vervangen door [Core-Loop/Player.luau](../Core-Loop/Player.luau), die ook de vijf werelden kent |
 | `Stages.server.luau` | Kopie als `src/server/_QA.server.luau`, met Workspace-attribuut `PreviewStages` | Fasen naast elkaar en bereikbaarheid |
 | `Measure.luau` | Client in Play | Beeldtijd, tekenopdrachten en geheugen |
 

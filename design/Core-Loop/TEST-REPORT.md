@@ -45,22 +45,24 @@ De tweede ronde duurde 12:47 en leverde een Crystal Tide op. Vroeger hield het s
 
 Gesimuleerd met de spelregels zelf, zie [Simulate.luau](Simulate.luau). Speeltempo en gevonden buit zijn aannames.
 
-| Speeltijd, gemiddelde speler | Kaiju grootgebracht | Hoogste niveau Breakwater | Nieuw onderzoeksniveau elke |
+| Speeltijd, gemiddelde speler | Kaiju grootgebracht | Hoogste niveau Nova Prime | Nieuw onderzoeksniveau elke |
 | --- | --- | --- | --- |
-| 1 uur | 2 | | |
-| 10 uur | 21 | 16 | 0,3 uur |
-| 21 uur | | 20 | |
-| 41 uur | 81 | | |
-| 80 uur | | 31 | |
+| 1 uur | 1 | | |
+| 10 uur | 20 | 5 | 0,3 uur |
+| 20 uur | 40 | 6 | |
+| 39 uur | 80 | 10 | |
 | 100 uur | | | 2 uur |
-| 160 uur | 321 | 40 | |
-| 600 uur | circa 1.140 | 56 | 8,6 uur |
+| 154 uur | 320 | 15 | |
+| 600 uur | circa 1.230 | 20 | 8 uur |
 
+Opnieuw gedraaid op 25 december 2026 met vijf gebieden. Niveau 1 van Nova Prime is ongeveer even zwaar als niveau 6 van Willow Creek, niveau 20 als niveau 60.
+
+- **Eerste Guardian per gebied, gemiddelde speler:** Willow Creek na 48 minuten, Palmshore na 58, Ironhaven na 69 en Nova Prime na 79.
 - **Eerste Titan:** 26 minuten voor een fanatieke speler, 38 voor een gemiddelde, 55 voor wie rustig speelt.
 - **Eén ronde:** 16 tot 29 minuten met één tot drie aanvallen. Na honderden uren blijft dat rond 25 minuten.
-- **Zeldzame genen:** de helft heeft Golden binnen 1,6 uur, Crystal binnen 3,5 uur en Cosmic binnen 24 uur. Voor Cosmic heeft 90% hem binnen 53 uur.
-- **Volledig Titan Log:** de helft binnen 134 uur. Bij de langzaamste 10% duurt het meer dan 250 uur.
-- **Credits:** na 600 uur is ongeveer 1% over. Van de buit blijft 50 tot 65% liggen. Dat is ruimte voor een nieuw doel voor materialen.
+- **Zeldzaam:** de helft heeft een Legendary binnen 4,5 uur, een Mythical binnen 16 uur en een Titan-zeldzaamheid binnen 90 uur. Golden komt voor de helft binnen 11 uur. Minder dan de helft heeft na 250 uur een Cosmic.
+- **Volledig Titan Log:** 20 van de 28 vakjes na 26 uur, 24 na 106 uur, alles pas na meer dan 250 uur.
+- **Credits:** na 600 uur is ongeveer 1% over. Van de buit blijft 18 tot 70% liggen, van Alloy het minst. Dat is ruimte voor een nieuw doel voor materialen.
 
 Na het volle log blijven onderzoek, hogere niveaus en kopieën over. Dat zijn vooral grotere getallen. Vóór dat punt moet er dus nieuwe inhoud zijn: soorten, regels of gebieden.
 

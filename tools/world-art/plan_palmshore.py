@@ -199,6 +199,7 @@ P.move("Speedboat", "path", pts=smooth([(120, 150), (170, 90), (250, 20), (330, 
 for i in range(6): P.move("Gull", "orbit", x=170 + i * 9, y=26 + i * 2.5, z=60 - i * 30, r=22 + i * 5, speed=7 + i, phase=i * 1.1)
 import check_items
 P.routes = [dict(name="Shopping street", line=shopst), dict(name="Beach", line=offset(main, 51))]; check_items.clear(P, "Beach", ("Palm", "LampTall", "Bench"), 17); check_items.clear(P, "Shopping street", ("LampTall", "Palm", "Parasol", "BigParasol", "Table", "Van", "Car", "Taxi", "Bench"), 13)
+for x, z in ((66, -88), (148, -133)): P.put("ShieldCore", x, z, 0, kind="grid", solid=True)      # shields the landmark beside it
 check_items.tidy(P)                             # nothing loose on roads, bridges or inside buildings
 P.light = dict(toward=(.46, .72, .52), sun=3.5, suncolor=(255, 244, 218), ambient=(190, 214, 240), fill=.7, horizon=(206, 232, 246), zenith=(58, 142, 222), haze=(196, 220, 238), fog=(300, 1500, .74), clock=10.6)
 P.views = [("key", dict(pos=(-29, 13.5, 131), look=(20.5, 8.5, 42), fov=52)), ("game", dict(pos=(-4, 50, 128), look=(24, 4, 64), fov=62)), ("shop", dict(pos=(-78, 9, 36), look=(20, 6, 76), fov=60)), ("plaza", dict(pos=(62, 30, -40), look=(150, 8, -110), fov=60)), ("beach", dict(pos=(76, 12, 70), look=(180, 14, -60), fov=60)), ("back", dict(pos=(-60, 17, 208), look=(-118, 8, 340), fov=62)), ("map", dict(x=20, z=20, size=520))]

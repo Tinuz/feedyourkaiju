@@ -152,15 +152,35 @@ check("research: prices rise, limits hold, never paid with food", function()
     assert(#S.DroneTime == S.ById.Drone.Max and S.cost("Nope", 0) == nil)
 end)
 check("threat: harder and richer every level, only the top one opens the next", function()
-    for _, zone in {"Village", "Town"} do
+    for _, zone in Z.Order do
         for level = 1, 200 do
-            local a, b = T.rules(level), T.rules(level + 1)
+            local a, b = T.rules(level, zone), T.rules(level + 1, zone)
             assert(b.HP > a.HP and b.Damage > a.Damage and b.Loot > a.Loot and T.power(zone, level) > 0)
         end
     end
     local s = open(table.clone(full))
     assert(Dynasty.victory(s, "Town", 1) == 2 and s.hunt == 3 and Dynasty.victory(s, "Town", 1) == nil and s.threat.Town == 2)
     assert(Dynasty.victory(s, "Village", 1) == 2 and s.hunt == 3, "the best hunt counts")
+end)
+check("zones: each opens after the first Guardian of the one before, and only for a strong Kaiju", function()
+    local top = {}
+    local function threat(zone) return top[zone] end
+    local function list(strong)
+        local open = {}
+        for _, zone in Z.Order do if Z.open(zone, strong, threat) then table.insert(open, zone) end end
+        return table.concat(open, " ")
+    end
+    assert(#Z.Order == 5 and not Z.open("Nowhere", true, threat) and not Z.open(5, true, threat))
+    assert(list(false) == "Village" and list(true) == "Village Town")
+    for i = 2, #Z.Order do
+        assert(T.power(Z.Order[i], 1) > T.power(Z.Order[i - 1], 1), Z.Order[i])
+        top[Z.Order[i]] = 2
+        assert(list(true) == table.concat(Z.Order, " ", 1, math.min(i + 1, #Z.Order)))
+    end
+    assert(list(false) == "Village")
+    -- A later victory without the ones before it opens nothing.
+    top = {Palmshore = 5}
+    assert(list(true) == "Village Town")
 end)
 check("only an owned fighter goes, whatever the client asks", function()
     local raw = table.clone(full)
@@ -180,7 +200,7 @@ check("loot: a safe return multiplies, a defeat keeps what was picked up", funct
     local function settle(threat, reason, salvage)
         local s = open(table.clone(full))
         s.threat.Town, s.research.Salvage = threat, salvage
-        local r = {zone = Z.Town, key = "Town", threat = threat, level = 1, dead = 3, kills = 2, guardian = true, ticket = "t" .. threat .. reason .. salvage, profile = s, bag = {Cell = 10, Core = 1}}
+        local r = {zone = Z.ById.Town, key = "Town", threat = threat, level = 1, dead = 3, kills = 2, guardian = true, ticket = "t" .. threat .. reason .. salvage, profile = s, bag = {Cell = 10, Core = 1}}
         local before = s.cargo.Cell
         local result = Loot.settle(r, reason)
         assert(s.cargo.Cell - before == result.total.Cell and Loot.settle(r, reason) == nil)

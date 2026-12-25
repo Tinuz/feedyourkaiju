@@ -11,9 +11,17 @@ local shared = storage.FeedYourKaijuShared
 local Clips = require(shared.Kaiju.Clips)
 local Army = {}
 
--- A metropolis is not in the game yet. For that day: Drone, SiegeTank, Guardian3, with Elite and Gunship beside them.
+-- The further from home, the heavier the army. Soldiers and aircraft: Battle/Troops and Battle/Sky.
 local village = {Light = "Car", Heavy = "Tank", Relay = "Relay", Guardian = "Guardian1"}
-Army.Zones = {Village = village, Town = {Light = "Car", Heavy = "Launcher", Relay = "Relay", Guardian = "Guardian2"}}
+Army.Zones = {
+    Village = village,
+    Town = {Light = "Car", Heavy = "Launcher", Relay = "Relay", Guardian = "Guardian2"},
+    Palmshore = {Light = "Car", Heavy = "Tank", Relay = "Relay", Guardian = "Guardian2"},
+    Ironhaven = {Light = "Car", Heavy = "SiegeTank", Relay = "Relay", Guardian = "Guardian2"},
+    NovaPrime = {Light = "Drone", Heavy = "SiegeTank", Relay = "Relay", Guardian = "Guardian3"},
+}
+-- What flies, and how many studs over the street.
+Army.Hover = {Drone = 8.5}
 Army.Names = {Guardian1 = "Guardian MK-I", Guardian2 = "Guardian MK-II", Guardian3 = "Guardian MK-III"}
 -- What the player calls it in this area.
 function Army.title(zone, kind) return Army.Names[(Army.Zones[zone] or village)[kind]] or kind end

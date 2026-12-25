@@ -1,7 +1,6 @@
 -- Everything that flies, burns or smokes in a battle, out of a fixed number of parts that are used again and again. So a
 -- big fight never costs more than a set amount, and leaving the raid clears it all with one folder.
 -- Smoke and fire are faceted puffs, as the rest of the world, and not blurred pictures.
-local C = require(game.ReplicatedStorage.FeedYourKaijuShared.RampageConfig)
 local v, cf, rot = Vector3.new, CFrame.new, CFrame.Angles
 local AWAY = cf(0, -4000, 0)
 local LIMIT = {Puff = 72, Glow = 26, Streak = 60, Chip = 64, Ring = 9, Scorch = 9}
@@ -30,11 +29,10 @@ local function blank(kind)
     return part, not source and (kind == "Ring" or kind == "Scorch")
 end
 
--- density: 1, or less on a phone.
-function Pool.new(folder, density)
+-- density: 1, or less on a phone. floor(at): how high the ground lies under a place in the world.
+function Pool.new(folder, density, floor)
     local rng = Random.new()
     local sets, lights = {}, {}
-    local floor = C.Origin.Y + .3
     local self = {folder = folder, live = 0, peak = 0}
     for kind, limit in LIMIT do sets[kind] = {limit = math.max(3, math.ceil(limit * density)), all = {}, free = {}} end
     for i = 1, LIGHTS do
@@ -71,6 +69,7 @@ function Pool.new(folder, density)
         one.speed, one.drag, one.fall, one.grow = spec.speed or Vector3.zero, spec.drag or 0, spec.fall or 0, spec.grow or 1
         one.color, one.cool, one.hot, one.clear = spec.color, spec.cool or spec.color, spec.hot, spec.clear or 0
         one.follow, one.stay = spec.follow, spec.stay or 0
+        one.ground = if one.fall > 0 then floor(spec.at) + .3 else nil
         one.turn = if spec.face then CFrame.lookAt(Vector3.zero, spec.face) elseif kind == "Ring" or kind == "Scorch" then rot(0, rng:NextNumber(0, 6), 0)
             else rot(rng:NextNumber(0, 6), rng:NextNumber(0, 6), 0)
         one.spin = if spec.face or kind == "Ring" or kind == "Scorch" then nil else rng:NextUnitVector() * (spec.spin or 1)
@@ -106,8 +105,8 @@ function Pool.new(folder, density)
                 local part = one.part
                 one.speed = one.speed * math.exp(-one.drag * dt) - v(0, one.fall * dt, 0)
                 one.at += one.speed * dt
-                if one.fall > 0 and one.at.Y < floor then
-                    one.at = v(one.at.X, floor, one.at.Z)
+                if one.ground and one.at.Y < one.ground then
+                    one.at = v(one.at.X, one.ground, one.at.Z)
                     one.speed *= v(.55, -.3, .55)
                     if one.spin then one.spin *= .5 end
                 end

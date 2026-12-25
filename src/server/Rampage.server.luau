@@ -14,16 +14,10 @@ local Dynasty=require(script.Parent.Dynasty)
 local Z=require(storage.FeedYourKaijuShared.Zones)
 local Facility=require(script.Parent.Facility)
 local Milestones=require(script.Parent.Milestones)
+local Arena=require(storage.FeedYourKaijuShared.AttackWorlds.Arena)
+local Battlefield=require(script.Parent.Battlefield)
 local zero=Vector3.zero
--- The battlefield lies far from the island. A client only runs physics where the world has been streamed in, so without this
--- second focus the thrown soldiers of client/Battle/Troops hang still in the air.
-local ground=Instance.new("Part")
-ground.Name="RaidGround"
-ground.Anchored,ground.CanCollide,ground.CanQuery,ground.CanTouch=true,false,false,false
-ground.Transparency=1
-ground.Size=Vector3.one
-ground.Position=C.Origin-Vector3.new(0,4,0)
-ground.Parent=workspace
+local WAIT=20 -- a round starts when the client has its world on screen, and at the latest after this many seconds
 -- One independent round per player.
 local rounds,serial,lastStart={},0,{}
 local function finish(s,reason)
@@ -46,8 +40,8 @@ local function finish(s,reason)
     end
     if s.player.Parent then
         remote:FireClient(s.player,"End",s.id,result)
-        s.player:RemoveReplicationFocus(ground)
     end
+    Battlefield.leave(s)
 end
 
 -- fighter: "Current" or the id of a Titan. threat: a level this player has opened.
@@ -56,11 +50,12 @@ local function begin(player,index,stats,zone,key,profile,look,fighter,threat,spe
     local root=char and char:FindFirstChild("HumanoidRootPart")
     if not root or not char:FindFirstChildOfClass("Humanoid") or char.Humanoid.Health<=0 then return end
     serial+=1
-    local s={player=player,root=root,wasAnchored=root.Anchored,
-        id=serial,index=index,pos=C.Start,yaw=0,vel=zero,dir=zero,last=-1,send=0,dead=0,sites={},cool={}}
+    local arena=Arena.of(key)
+    local s={player=player,root=root,wasAnchored=root.Anchored,arena=arena,hold=os.clock()+WAIT,
+        id=serial,index=index,pos=arena.Start,yaw=arena.Yaw,vel=zero,dir=zero,last=-1,send=0,dead=0,sites={},cool={}}
     s.form=stats
     s.zone,s.key,s.profile,s.ticket=zone,key,profile,profile.token.."_"..serial
-    s.threat,s.rules=threat,T.rules(threat)
+    s.threat,s.rules=threat,T.rules(threat,key)
     s.twist=s.rules.Twist or {}
     s.trait,s.fires=Lineage.read(look),{}
     profile.endRaid=function() finish(s,"Defeated") end
@@ -77,7 +72,7 @@ local function begin(player,index,stats,zone,key,profile,look,fighter,threat,spe
     D.populate(s)
     rounds[player]=s
     root.Anchored=true
-    player:AddReplicationFocus(ground)
+    Battlefield.enter(s)
     Milestones.mark(profile,"FirstDeployment")
     -- Everybody sees whether the Kaiju at home or the guard is away; which Titan went is for its owner.
     player:SetAttribute("Fighter",if fighter=="Current" then fighter elseif fighter==profile.guard then "Guard" else "Titan")
@@ -85,6 +80,7 @@ local function begin(player,index,stats,zone,key,profile,look,fighter,threat,spe
     remote:FireClient(player,"Begin",serial,index,s.form.Scale,s.maxHP,key,look,threat,species)
 end
 
+local function arena(s,p) return s.arena:Height(p.X,p.Z)~=nil end
 local function move(s,dt,t)
     if t-s.last>.32 then s.dir=zero s.aim=nil end
     local speed=s.form.Speed*(s.attack and C.Attacks[s.attack.index].Slow or 1)
@@ -96,14 +92,19 @@ local function move(s,dt,t)
         local diff=math.atan2(facing.X,-facing.Z)-s.yaw
         s.yaw+=math.clamp(math.atan2(math.sin(diff),math.cos(diff)),-C.Turn*dt,C.Turn*dt)
     end
+    -- Water, hills and the end of the map have no floor. Along such an edge the Kaiju walks on.
     local p=s.pos+s.vel*dt
-    local r=C.Limit-s.form.Radius
-    s.pos=D.slide(s,Vector3.new(math.clamp(p.X,-r,r),0,math.clamp(p.Z,-r,r)))
+    if not arena(s,p) then
+        local along,across=Vector3.new(p.X,0,s.pos.Z),Vector3.new(s.pos.X,0,p.Z)
+        p=arena(s,along) and along or arena(s,across) and across or s.pos
+    end
+    p=D.slide(s,p)
+    if arena(s,p) then s.pos=p end
 end
 
 -- A building fell: loot, and for an Aurora some health.
 local function razed(s,b)
-    Loot.drop(s,s.zone.Sites[b.id][1],b.pos)
+    Loot.drop(s,b.class,D.nearest(b,s.pos))
     if s.trait=="Aurora" and b.solid and s.hp<s.maxHP then
         local gain=math.min(s.maxHP-s.hp,math.round(s.maxHP*.03))
         s.hp+=gain
@@ -123,7 +124,7 @@ local function burn(s,t)
         end
         local hits={}
         for _,b in D.within(s,fire.pos,fire.radius) do
-            table.insert(hits,D.hit(s,b,math.round(Fire.Damage*s.form.Damage),fire.pos))
+            table.insert(hits,D.hit(s,b,math.round(Fire.Damage*s.form.Damage)))
             if b.hp==0 then razed(s,b) end
         end
         if #hits>0 then remote:FireClient(s.player,"Scorch",s.id,hits,s.dead) end
@@ -143,7 +144,7 @@ local function impact(s,t)
         local enemy=A.strike(s,i,dir)
         if not (enemy and i==1) or s.trait=="Rift" then
             for _,b in D.targets(s,i,s.pos,dir) do
-                table.insert(hits,D.hit(s,b,damage,s.pos))
+                table.insert(hits,D.hit(s,b,damage))
                 if b.hp==0 then razed(s,b) end
             end
         end
@@ -164,20 +165,28 @@ remote.OnServerEvent:Connect(function(player,op,id,arg,aim)
         lastStart[player]=t
         local profile=Profiles.active[player]
         if not profile or not profile.place or profile.busy then return end
-        local zone=type(arg)=="string" and Z[arg]
+        local zone=type(arg)=="string" and Z.ById[arg]
         if profile.closing or profile.lost or profile.gone or not zone then return end
         local pick=type(aim)=="table" and aim or {}
         local threat=pick.threat==nil and 1 or pick.threat
         if type(threat)~="number" or threat%1~=0 or threat<1 or threat>profile.threat[arg] then return end
         -- The strongest Kaiju opens a zone; which one goes is up to the player.
-        if zone.Access>1 and not profile.town then return end
+        if not Z.open(arg,profile.town,function(key) return profile.threat[key] end) then return end
+        if not Battlefield.has(arg) then warn("The world of "..arg.." is not in this place") return end
         local stats,look,index,fighter,species=Dynasty.fighter(profile,pick.fighter)
         if not stats then return end
         begin(player,index,stats,zone,arg,profile,look,fighter,threat,species)
         return
     end
     if not s or id~=s.id then return end
-    if op=="Return" and not s.attack and not s.extract then
+    if op=="Ready" and s.hold then
+        s.hold=nil
+        s.started=t
+        -- The army is on its way: first the street is yours for a moment.
+        s.nextSpawn=t+4.5
+    elseif s.hold then
+        return
+    elseif op=="Return" and not s.attack and not s.extract then
         s.extract=t+s.zone.Extract
         s.dir=zero
         s.vel=zero
@@ -197,6 +206,11 @@ Players.PlayerRemoving:Connect(function(p) finish(rounds[p]) lastStart[p]=nil en
 local function step(s,dt)
     if not s.root.Parent or s.root.Parent~=s.player.Character or not s.root.Parent:FindFirstChildOfClass('Humanoid') or s.root.Parent.Humanoid.Health<=0 then finish(s) return end
     local t=os.clock()
+    if s.hold then
+        if t<s.hold then return end
+        s.hold=nil
+        s.started=t
+    end
     move(s,math.min(dt,.06),t)
     impact(s,t)
     burn(s,t)
@@ -205,10 +219,11 @@ local function step(s,dt)
         A.escalate(s,t)
         A.step(s,t,s.notify)
         Loot.pickup(s,t)
+        Battlefield.follow(s)
         local data={}
         for _,e in s.units do
             table.insert(data,{id=e.id,kind=e.kind,hp=e.hp,max=e.max,pos=e.pos,state=e.state,target=e.target,
-                guarded=e.guarded,remaining=math.max(0,e.untilAt-t),radius=e.radius})
+                guarded=e.guarded,back=e.back,remaining=math.max(0,e.untilAt-t),radius=e.radius})
         end
         s.notify("Defense",data,s.hp,s.level,s.extract and math.max(0,s.extract-t))
         if s.hp<=0 then finish(s,"Defeated") return end

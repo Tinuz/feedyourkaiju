@@ -2,7 +2,9 @@
 
 Wat er op de Kaiju afkomt als hij een dorp, stad of metropool aanvalt: soldaten, voertuigen, vliegtuigen en als laatste een mech.
 
-**Status:** het leger van het dorp en de stad zit in het spel, met modellen, animaties, ragdolls, effecten en geluid. Het leger van de metropool is geüpload, maar wacht tot dat gebied bestaat. Niets is gepubliceerd en er is niet op een telefoon getest.
+**Status:** het leger vecht in alle vijf de gebieden, met modellen, animaties, ragdolls, effecten en geluid. Niets is gepubliceerd en er is niet op een echte telefoon getest, alleen in de telefoonsimulatie van Studio.
+
+![Mk3 en de gunship in Nova Prime](../Attack-Worlds/studio/novaprime-army.jpg)
 
 ![Het leger in het spel](in-het-spel.jpg)
 
@@ -26,14 +28,15 @@ De oranje auto en het gele poppetje geven de maat van een gewone auto en een men
 
 **Rol in het spel.** Het spel kent vier soorten vijanden. Zo zijn ze verdeeld, in de tabel `Zones` van [Army.luau](../../src/client/Army.luau):
 
-| Rol in het spel | Dorp | Stad | Metropool |
-| --- | --- | --- | --- |
-| `Light` (licht) | Terreinwagen | Terreinwagen | Drone |
-| `Heavy` (zwaar) | Tank | Raketwagen | Zware tank |
-| `Relay` (schild voor de rest) | – | Zendwagen | – |
-| `Guardian` (eindbaas) | Mk1 | Mk2 | Mk3 |
+| Rol in het spel | Harborfields | Willow Creek | Palmshore | Ironhaven | Nova Prime |
+| --- | --- | --- | --- | --- | --- |
+| `Light` (licht) | Terreinwagen | Terreinwagen | Terreinwagen | Terreinwagen | Drone |
+| `Heavy` (zwaar) | Tank | Raketwagen | Tank | Zware tank | Zware tank |
+| `Relay` (schild voor de rest) | – | Zendwagen | Zendwagen | Zendwagen | Zendwagen |
+| `Guardian` (eindbaas) | Mk1 | Mk2 | Mk2 | Mk2 | Mk3 |
+| In de lucht | – | Helikopter, straaljager | Helikopter, straaljager | Helikopter, straaljager | Gunship, straaljager |
 
-De metropool bestaat nog niet in het spel, dus die kolom is nog een voorstel.
+In Nova Prime stappen elitesoldaten uit.
 
 **Alleen voor het beeld.** Soldaten, helikopter en straaljagers doen geen schade, hebben geen leven en tellen niet mee voor buit of alarm. De server kent ze niet.
 - **Soldaten** stappen uit naast een terreinwagen, tank of raketwagen: vier per voertuig en hoogstens twaalf tegelijk (op een aanraakscherm twee en vijf). Ze rennen naar hun plek, vuren, en vliegen weg als de Kaiju ze raakt. Daarna staan ze op en vluchten.
@@ -172,7 +175,7 @@ Zijn stappen dreunen en een stamp gooit stof en stenen op. Gebouwen storten hoor
 
 Naast een Evolved is een soldaat ongeveer 12 van de 650 beeldpunten hoog. Op een telefoon zie je hem dan nauwelijks. In het spel komen ze daarom in groepjes, met lichtsporen. Zoeklichten kunnen nog helpen. Groter maken kan ook, maar dan klopt de maat met auto's en deuren niet meer.
 
-**Mk3 is te groot om te draaien in een straat van 45 breed.** Hij heeft in rust 26,7 studs nodig vanaf zijn draaipunt en tijdens de zwaardslag 36,9. De straat biedt 22,5. Laat hem op een plein verschijnen. Mk1 (17,7) en Mk2 (21,6) passen wel, maar Mk2 met minder dan een stud over. Dit is in Blender gemeten, niet in het spel getest.
+**Mk3 is te groot om te draaien in een straat van 45 breed.** Hij heeft in rust 26,7 studs nodig vanaf zijn draaipunt en tijdens de zwaardslag 36,9. De straat biedt 22,5. Laat hem op een plein verschijnen. Mk1 (17,7) en Mk2 (21,6) passen wel, maar Mk2 met minder dan een stud over. Dit is in Blender gemeten. In het spel is Mk3 alleen op de boulevard van Nova Prime bekeken, en daar past hij.
 
 **De eindbaas heeft meer ruimte gekregen, en dat verandert het gevecht iets.** `Size` van de `Guardian` in `DefenseConfig.luau` ging van 4,5 naar 6. Daardoor raak je hem ook 1,5 studs eerder. In een simulatie met 160 beginplekken kon hij binnen 14 seconden aanvallen:
 
@@ -193,9 +196,8 @@ Naast een Evolved is een soldaat ongeveer 12 van de 650 beeldpunten hoog. Op een
 **De stijl loopt op van nu naar sciencefiction.** Het dorp krijgt gewoon legermaterieel, de metropool futuristische toestellen. De straaljager in de stad is ook al futuristisch.
 
 **Nog niet gedaan**
-- Testen op een telefoon.
-- De schaalproeven S1 tot en met S7 met dit leger. Wel bekeken: de kleinste en grootste Voltide en Mantyx, en een aanval met terugkeer naar huis. Aan de Kaiju, zijn botsingen en de camera is niets veranderd.
-- Een metropool in het spel, met Mk3, de zware tank, elitesoldaten, drones en de gunship.
+- Testen op een echte telefoon.
+- Mk3 in een smalle zijstraat van Nova Prime. Op de boulevard, 107 breed, heeft hij ruimte genoeg.
 - Een rol voor vliegtuigen: ze kunnen nu niet geraakt worden.
 
 ## Bestanden en licentie

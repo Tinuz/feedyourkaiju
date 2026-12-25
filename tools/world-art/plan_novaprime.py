@@ -96,6 +96,7 @@ for i in range(76):
 for i in range(60): a = i / 60 * math.tau; d = 860 + (i * 37 % 5) * 70; P.put(fars[(i * 5) % 6], math.sin(a) * d, -60 - math.cos(a) * d, i * 47, -10, 1.1 + (i % 4) * .16 if abs(math.sin(a)) > .16 or math.cos(a) < 0 else .8, far=True)
 for i, (x, z, y, t, s) in enumerate(((-300, -1000, 330, 10, 6), (260, -1050, 420, 190, 7), (640, -900, 300, 30, 6), (-760, -800, 400, 80, 6), (60, -1200, 260, 60, 7), (-560, -1000, 240, 20, 5))): P.move("CloudDusk", "drift", x=x, y=y, z=z, t=t, s=s, speed=1.2)
 import check_items
+for x, z in ((92, -9), (-144, 78), (281, 45), (197, -107)): P.put("ShieldCore", x, z, 0, kind="grid", solid=True)      # shields the landmark beside it
 check_items.tidy(P)                             # nothing loose on roads, bridges or inside buildings
 P.light = dict(toward=(-.38, .52, .76), sun=1.75, suncolor=(255, 214, 206), ambient=(156, 154, 220), fill=.95, horizon=(232, 154, 214), zenith=(66, 54, 158), haze=(126, 106, 200), fog=(240, 1500, .82), clock=18.4)
 P.views = [("key", dict(pos=(0, 9, 188), look=(0, 47, -100), fov=62)), ("game", dict(pos=(0, 52, 92), look=(0, 4, 22), fov=62)), ("plaza", dict(pos=(44, 44, 30), look=(-20, 14, -90), fov=66)), ("west", dict(pos=(-64, 24, -34), look=(-210, 12, 8), fov=62)), ("east", dict(pos=(40, 26, -44), look=(180, 18, -32), fov=62)), ("map", dict(x=0, z=-10, size=760))]

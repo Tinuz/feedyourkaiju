@@ -18,9 +18,18 @@
   studio.py save                        saves the place as a version. It is never published.
   studio.py call TOOL JSONFILE          any other tool, such as open_cloud_invoke
 """
-import base64, fcntl, json, os, queue, struct, subprocess, sys, tempfile, threading, time
+import base64, glob, json, os, queue, struct, subprocess, sys, tempfile, threading, time
 
-MCP = "/Applications/RobloxStudio.app/Contents/MacOS/StudioMCP"
+WINDOWS = os.name == "nt"
+if WINDOWS:
+    import msvcrt
+    # Every Studio update has its own folder: the newest one is the one that runs.
+    MCP = max(glob.glob(os.path.expandvars(r"%LOCALAPPDATA%\Roblox\Versions\*\StudioMCP.exe")), key=os.path.getmtime, default="StudioMCP.exe")
+else:
+    import fcntl
+    MCP = "/Applications/RobloxStudio.app/Contents/MacOS/StudioMCP"
+for stream in (sys.stdout, sys.stderr):
+    stream.reconfigure(encoding="utf-8")
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 PLACES = {"client": "game.ReplicatedStorage.FeedYourKaijuClient", "shared": "game.ReplicatedStorage.FeedYourKaijuShared", "server": "game.ServerScriptService.FeedYourKaijuServer"}
 
@@ -32,9 +41,16 @@ class Studio:
     def __init__(self, window=True):
         # Two connectors at once: one of them never gets an answer. So the next command waits for its turn.
         self.turn = open(os.path.join(tempfile.gettempdir(), "studio-py.lock"), "w")
-        fcntl.flock(self.turn, fcntl.LOCK_EX)
+        while WINDOWS:
+            try:
+                msvcrt.locking(self.turn.fileno(), msvcrt.LK_LOCK, 1)
+                break
+            except OSError:  # Windows gives up after ten seconds
+                pass
+        if not WINDOWS:
+            fcntl.flock(self.turn, fcntl.LOCK_EX)
         self.id = os.environ.get("STUDIO_ID", "")
-        self.p = subprocess.Popen([MCP], stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, text=True)
+        self.p = subprocess.Popen([MCP], stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, text=True, encoding="utf-8")
         self.q, self.n = queue.Queue(), 0
         threading.Thread(target=lambda: [self.q.put(l) for l in self.p.stdout], daemon=True).start()
         self.ask("initialize", {"protocolVersion": "2024-11-05", "capabilities": {}, "clientInfo": {"name": "cli", "version": "1"}})
@@ -75,10 +91,11 @@ class Studio:
         return "\n".join(c.get("text", "") for c in answer.get("result", {}).get("content", [])) or json.dumps(answer.get("error", ""))
 
     def call(self, tool, **args):
-        return self.ask("tools/call", {"name": tool, "arguments": {**args, "studio_id": self.id}}, 600)
+        return self.ask("tools/call", {"name": tool, "arguments": {**args, "studio_id": self.id}}, max(600, args.get("timeout", 0) + 60))
 
-    def lua(self, code, where="Edit"):
-        r = self.call("execute_luau", code=code, datamodel_type=where)
+    def lua(self, code, where="Edit", seconds=None):
+        """seconds: for a command that takes longer than Studio allows by itself (300)."""
+        r = self.call("execute_luau", code=code, datamodel_type=where, **({"timeout": seconds} if seconds else {}))
         if r.get("result", {}).get("isError") or "error" in r:
             raise SystemExit(self.text(r))
         return self.text(r)
@@ -127,13 +144,13 @@ def sources(part=None):
                     for end, k in ((".client", "LocalScript"), (".server", "Script")):
                         if name.endswith(end):
                             name, kind = name[:-len(end)], k
-                    text = open(path, encoding="utf-8", newline="").read()
+                    text = open(path, encoding="utf-8").read()
                 elif part and part in path and f.endswith(".json") and not f.endswith((".model.json", ".meta.json")):
                     name = name[:-5]
                     text = 'return game:GetService("HttpService"):JSONDecode(' + quote(open(path, encoding="utf-8").read()) + ")"
                 else:
                     continue
-                parts = name.split("/")
+                parts = name.replace(os.sep, "/").split("/")
                 parts = parts[:-1] if parts[-1] == "init" else parts
                 out[".".join([root[5:]] + parts)] = (root, parts, kind, text)
     return out
@@ -149,11 +166,12 @@ def total(text):
 
 
 # Animation tables are megabytes: above 200 KB only the length counts, or Studio freezes.
+# Rojo on Windows copies the line ends of Windows into the place. They do not count as a difference.
 SUMS = """local o={} for _,r in {%s} do
  local list=r:GetDescendants() table.insert(list,r)
  for i,d in list do
   if d:IsA("LuaSourceContainer") then
-   local x=d.Source local size,h=#x,0
+   local x=d.Source:gsub("\\r\\n","\\n") local size,h=#x,0
    if size<200000 then
     local b=buffer.fromstring(x..("\\0"):rep(-size%%4))
     for k=0,buffer.len(b)-4,4 do h=(h*31+buffer.readu32(b,k))%%4294967296 end
@@ -193,9 +211,9 @@ def main(a):
             for t in s.ask("tools/list", {})["result"]["tools"]:
                 print(t["name"], "|", t.get("description", "")[:300].replace("\n", " "), "|", json.dumps(t["inputSchema"].get("properties", {}))[:500])
         elif a[0] == "lua":
-            print(s.lua(open(a[1]).read(), a[2] if len(a) > 2 else "Edit"))
+            print(s.lua(open(a[1], encoding="utf-8").read(), a[2] if len(a) > 2 else "Edit"))
         elif a[0] == "game":
-            print(s.game(open(a[1]).read(), a[2]))
+            print(s.game(open(a[1], encoding="utf-8").read(), a[2]))
         elif a[0] == "shot":
             s.shot(*a[1:5])
         elif a[0] == "play":
@@ -260,7 +278,7 @@ v.Value=(if not ok or r=="" or r=="nil" then "ERROR " else "")..(if r=="" or r==
         elif a[0] == "save":
             print(s.text(s.call("save_place")))
         elif a[0] == "call":
-            print(s.text(s.call(a[1], **(json.load(open(a[2])) if len(a) > 2 else {}))))
+            print(s.text(s.call(a[1], **(json.load(open(a[2], encoding="utf-8")) if len(a) > 2 else {}))))
         else:
             print(__doc__)
     finally:

@@ -59,9 +59,12 @@ Dezelfde strain met dezelfde zeldzaamheid nog eens grootbrengen is niet voor nie
 
 ## Aanvallen zonder einde
 
+Er zijn vijf gebieden: Harborfields, Willow Creek, Palmshore, Ironhaven en Nova Prime. Willow Creek vraagt 715 kracht. Elk volgend gebied opent als je de Guardian van het vorige één keer hebt verslagen. Zie [aanvalswerelden](../Attack-Worlds/ATTACK_WORLDS.md).
+
 Versla de Guardian en vertrek veilig, dan opent het volgende niveau van dat gebied. Verlies kost niets: de opgeraapte buit blijft. Wie vastloopt, kiest een lager niveau.
 
 - Per niveau: 35% meer leven en schade bij de vijand, 10% sterkere gebouwen, 20% meer buit.
+- In Palmshore, Ironhaven en Nova Prime is het leger vanaf het begin 1,5, 2,1 en 2,8 keer zo sterk. Buit en eiergeluk stijgen daar even hard mee (`Threat.even`). Zonder die regel was een hoog niveau in Willow Creek altijd de beste keuze geweest.
 - Vanaf niveau 2 heeft elk niveau een andere regel, in vaste volgorde: Reinforced, Big Guns, Red Alert, Plated, Escort. Elke regel geeft 50% extra van één materiaal.
 - Elk niveau toont een kracht. Daarbij wint een voorzichtige beginner ongeveer twee van de drie keer. Goed spelen wint ook ver daaronder.
 
@@ -98,7 +101,7 @@ Tien jaar spelen vraagt ook tien jaar nieuwe inhoud. Daar is de code op gebouwd:
 | Soort, mutatie of ei | zie [KAIJU_DNA.md](../Kaiju-DNA/KAIJU_DNA.md#inhoud-toevoegen) | modellen of een afwerking in `Looks.luau` |
 | Lichaam voor een nieuwe soort | negen [basismodellen](../Kaiju-Base/BASE_MODELS.md) | vier groeifasen |
 | Regel in een aanval | `Threat.Twists` | niets, als hij bestaande velden gebruikt |
-| Gebied | `Zones.luau` | basis in `Threat.Rank` en `Threat.Power`, omgeving in `Village.luau` |
+| Gebied | `Zones.luau` en `Zones.Order` | rijen in `Threat.Rank`, `Threat.Tough` en `Threat.Power`, het leger in `Army.Zones`, en een plan in `tools/world-art` |
 | Onderzoek | `Research.Tracks` | het effect zelf |
 
 Bestaande namen nooit wijzigen: een save bewaart ze, bijvoorbeeld `Magma/Rare` in het log.

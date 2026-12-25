@@ -1,7 +1,7 @@
 -- Plays the endless loop with the normal controls only: walking, and the same requests the HUD sends.
 -- No granted XP, credits or loot. Run in the Studio client on a fresh ProgressTest name, with Fight.luau next
--- to it. Settings: player attributes BotLaps (Titans to raise), BotMinutes, BotSkill and BotSeeds (one plant per
--- later egg, "Thermal,Organic"). Based on design/P-D04/Player.luau.
+-- to it: tools/studio/bot.py does that. Settings: player attributes BotLaps (Titans to raise), BotMinutes, BotSkill,
+-- BotRest (seconds between two attacks), BotUntil (growth of the first Kaiju at which it stops) and BotSeeds (one plant per later egg, "Thermal,Organic").
 assert(game:GetService("RunService"):IsStudio() and game:GetService("RunService"):IsClient())
 local player = game.Players.LocalPlayer
 local shared = game.ReplicatedStorage.FeedYourKaijuShared
@@ -9,6 +9,7 @@ local C, P = require(shared.FeedingConfig), require(shared.Progression)
 local Config, Layout = require(shared.FacilityConfig), require(shared.Layout)
 local RC, Z = require(shared.RampageConfig), require(shared.Zones)
 local L, S, T = require(shared.Lineage), require(shared.Research), require(shared.Threat)
+local Arena = require(shared.AttackWorlds.Arena)
 local Fight = require(script.Parent._Fight)
 local plot = game.ReplicatedStorage.FacilityPlots:WaitForChild("Plot_" .. player:GetAttribute("Slot"))
 local model = workspace.Facilities:WaitForChild(plot.Name)
@@ -114,10 +115,14 @@ end
 local round
 local connection = raid.OnClientEvent:Connect(function(op, id, a, b, c, d, e, f, species)
     if op == "Begin" then
-        round = {id = id, pos = RC.Start, yaw = 0, reach = RC.profile(a, b, species).Reach, hp = c, max = c, zone = Z[d], trait = L.read(e), threat = f,
+        local form, field = RC.profile(a, b, species), Arena.of(d)
+        round = {id = id, pos = field.Start, yaw = field.Yaw, reach = form.Reach, body = form.Radius, hp = c, max = c, key = d, trait = L.read(e), threat = f,
             down = {}, drops = {}, units = {}, started = os.clock()}
     elseif round and id == round.id then
-        if op == "Pose" then round.pos, round.yaw = a, b
+        if op == "Pose" then
+            -- The clock starts with the first step: before that the world is still being built.
+            if not round.moved then round.moved, round.started = true, os.clock() end
+            round.pos, round.yaw = a, b
         elseif op == "Defense" then
             local boss = false
             for _, unit in a do boss = boss or unit.kind == "Guardian" end
@@ -135,12 +140,17 @@ local connection = raid.OnClientEvent:Connect(function(op, id, a, b, c, d, e, f,
     end
 end)
 local lastRaid = os.clock()
+local opened = {}
 local function attack()
     use("Deploy", false)
     local power = get("Power")
-    local zone = power >= P.TownPower and "Town" or "Village"
-    local threat = 1
-    for level = get("Threat" .. zone), 2, -1 do if power >= T.power(zone, level) then threat = level break end end
+    -- The last place that is open and not too hard, and there the highest level this Kaiju can take.
+    local zone, threat = "Village", 1
+    for _, key in Z.Order do
+        if Z.open(key, power >= P.TownPower, function(k) return get("Threat" .. k) end) and power >= T.power(key, 1) * .85 then zone = key end
+    end
+    if not opened[zone] then opened[zone] = true note("FIRST TIME " .. zone) end
+    for level = get("Threat" .. zone) or 1, 2, -1 do if power >= T.power(zone, level) then threat = level break end end
     phase("Combat")
     round = nil
     raid:FireServer("Deploy", 0, zone, {threat = threat})
@@ -199,7 +209,8 @@ task.spawn(function()
     local done, stage, goals = 0, 0, {}
     local lastTier = {}
     local ok, err = xpcall(function()
-        while done < laps and os.clock() - begin < minutes * 60 do
+        local stop = player:GetAttribute("BotUntil") or math.huge
+        while done < laps and os.clock() - begin < minutes * 60 and not (get("Generation") == 1 and get("XP") >= stop) do
             if get("Stage") == 1 then
                 use("Hatch", false)
                 note("HATCH kaiju " .. get("Generation") .. " look " .. get("Look"))
@@ -235,7 +246,7 @@ task.spawn(function()
                 sow()
                 -- An attack for what the workshop needs, and otherwise one after every few minutes of feeding.
                 local fighter = get("Stage") >= 3 or get("Titans") ~= "[]"
-                if not acted and fighter and (needsLoot() or os.clock() - lastRaid > 330) then attack() acted = true end
+                if not acted and fighter and (needsLoot() or os.clock() - lastRaid > (player:GetAttribute("BotRest") or 330)) then attack() acted = true end
             end
             local spec = C.machine(get("Tier"), get("Speed"), get("Storage"))
             local first = get("XP") == 0 and get("Generation") == 1

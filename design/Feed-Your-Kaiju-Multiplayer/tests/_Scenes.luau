@@ -102,10 +102,10 @@ function Scenes.mixed(q)
     q.say("rounds " .. q.round("Player1") .. " | " .. q.round("Player2"))
     q.say(q.look("Player1"))
     q.say(q.look("Player3"))
-    local town = require(game.ReplicatedStorage.FeedYourKaijuShared.Zones).Village.Sites
-    local start = v(0, 0, 66)
+    local arena = require(game.ReplicatedStorage.FeedYourKaijuShared.AttackWorlds.Arena).of("Village")
+    local start = arena.Start
     local nearest, least = 1, math.huge
-    for i, s in town do local d = (v(s[2], 0, s[3]) - start).Magnitude if d < least and s[1] == "Cottage" then nearest, least = i, d end end
+    for i, s in arena.Sites do local d = (v(s.x, 0, s.z) - start).Magnitude if d < least and s.class == "House" then nearest, least = i, d end end
     local fought
     task.spawn(function() fought = q.fight("Player1", 1, nearest, 25) end)
     -- Meanwhile C feeds and D buys.
@@ -310,7 +310,12 @@ function Scenes.storage(q)
     q.leave("Player1") q.leave("Player2")
     q.wait(15, function() return #Players:GetPlayers() == 2 and q.active() == 2 end)
     task.wait(1)
-    store:SetAsync("User_-6", (store:GetAsync("User_-2")))
+    -- Every Kaiju belongs to one player: the save of somebody else does not open.
+    local theirs = store:GetAsync("User_-2")
+    q.expect(not pcall(q.Profile.normalize, theirs, -6), "a save with the Kaiju of somebody else is refused")
+    theirs.kaiju.owner = -6
+    for _, titan in theirs.titans or {} do titan.owner = -6 end
+    store:SetAsync("User_-6", theirs)
     Service:AddPlayers(1)
     q.wait(60, function() local p = Players:FindFirstChild("Player6") return p and q.Profile.active[p] and p.Character end)
     task.wait(1)
@@ -525,7 +530,11 @@ function Scenes.views(q)
     q.at("Player3", "Feed")
     q.fire("Player3", nil, "Feed", true)
     q.wait(20, function() local s = q.Profile.active[Players.Player3] return s.stage == 3 and #s.bag == 0 and not s.busy end)
-    task.wait(4)
+    -- The owner sees a film first. The Kaiju stands on the own island again when it is over.
+    local grew = os.clock()
+    q.wait(30, function() task.wait(.5) return #q.forms("Player3") == 4 end)
+    q.say(("the film of Player3 took %.0f s"):format(os.clock() - grew))
+    task.wait(2)
     check("Player3 became Adult")
     q.raid("Player4", "Deploy", "Village")
     task.wait(2)

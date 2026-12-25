@@ -5,6 +5,7 @@ local Layout = require(shared.Layout)
 local Data = require(shared.Archipelago)
 local Art = require(shared.ArtTokens).Color
 local World = require(script.Parent.World)
+local Pieces = require(script.Parent.Pieces)
 local Path = require(script.Parent.Path)
 local Routes = require(script.Parent.Routes)
 local v, cf, rot = Vector3.new, CFrame.new, CFrame.Angles
@@ -34,8 +35,34 @@ return function(ctx)
     local function set(p, at) ctx.set(p.part, at * p.offset) end
 
     -- Researchers ----------------------------------------------------------------
-    local function person(head, item)
-        return {body = piece("Researcher"), arm = piece("ResearcherArm"), head = piece(head), item = piece(item), yaw = nil, nod = 0, turn = 0, reach = 0}
+    -- People from the same kit as the residents of the attacked places. A piece hangs on the joint it turns around and
+    -- knows the way from there to its own middle. The kit looks along +Z, everything here along -Z.
+    local HIP, NECK, SHOULDER, ELBOW = v(0, 2.448, .06), v(0, 4.266, .071), v(.562, 4.094, .143), v(-.052, -.999, .014)
+    local LEFT = v(-1, 1, 1)
+    local about = rot(0, math.pi, 0)
+    local function limb(name)
+        local art = game.ReplicatedStorage:FindFirstChild("FacilityArt")
+        local source = art and art:FindFirstChild(name)
+        local part = if source then source:Clone() else Instance.new("Part")
+        part.Name = name
+        part.Anchored = true
+        part.CanCollide, part.CanTouch, part.CanQuery = false, false, false
+        if not source then part.Transparency = 1 end
+        part.Parent = folder
+        return {part = part, offset = about * (part:GetAttribute("Offset") or CFrame.identity)}
+    end
+    local function bone(name)
+        local part, offset = Pieces.make(name, 1)
+        part.Parent = folder
+        return {part = part, offset = about * cf(offset)}
+    end
+    -- arms: how the hands hold what they carry. {lift of the upper arm, bend of the elbow, turn of the lower arm inwards}, right and left.
+    local function person(name, item, arms)
+        local p = {body = limb(name .. "_Body"), head = limb(name .. "_Head"), item = piece(item), arms = {}, yaw = nil, nod = 0, turn = 0, reach = 0}
+        for i, side in {"R", "L"} do
+            p.arms[i] = {upper = bone(name .. "_Upper_" .. side), fore = bone(name .. "_Fore_" .. side), hold = arms[i], side = i == 1 and Vector3.one or LEFT}
+        end
+        return p
     end
     -- Eases towards the wished pose; the wish may change at any moment.
     local function pose(p, dt, at, yaw, headYaw, nod, reach, sway)
@@ -45,16 +72,24 @@ return function(ctx)
         p.nod += (nod - p.nod) * k
         p.reach += (reach - p.reach) * k
         local body = cf(at) * rot(0, p.yaw, 0) * rot(0, 0, sway or 0)
-        set(p.body, body)
-        set(p.head, body * cf(0, 4.05, 0) * rot(0, p.turn, 0) * rot(p.nod, 0, 0))
-        local arm = body * cf(.94, 3.6, 0) * rot(p.reach, 0, 0)
-        set(p.arm, arm)
-        return body, arm
+        set(p.body, body * cf(HIP))
+        set(p.head, body * cf(NECK) * rot(0, p.turn, 0) * rot(p.nod, 0, 0))
+        local hands = {}
+        for i, a in p.arms do
+            local lift, bend, inward = table.unpack(a.hold)
+            local move = i == 1 and p.reach or p.reach * a.hold[4]
+            local upper = body * cf(SHOULDER * a.side) * rot(lift + move, 0, 0)
+            local fore = upper * cf(ELBOW * a.side) * rot(0, inward * a.side.X, 0) * rot(bend, 0, 0)
+            set(a.upper, upper)
+            set(a.fore, fore)
+            hands[i] = fore * cf(0, -1.28, 0)
+        end
+        return body, hands[1], hands[2]
     end
     local function toward(from, to) return heading(to - from) end
 
     -- One scans the crates of the last boat, first on the jetty of the bay and later on the quay.
-    local keeper = person("HeadCap", "Scanner")
+    local keeper = person("LabKeeper", "Scanner", {{.25, 1.15, .1}, {.06, .22, 0, -.3}})
     local line = Instance.new("Part")
     line.Name = "ScanLine"
     line.Anchored = true
@@ -94,14 +129,14 @@ return function(ctx)
             headYaw, nod = toward(job.at, look) - yaw, ctx.passing and .3 or .05
             if scan > SCAN + REST then job.crate, job.from, job.start = job.crate % #spot.crates + 1, goal, t end
         end
-        local _, arm = pose(keeper, dt, job.at, yaw, headYaw, nod, reach, sway)
-        set(keeper.item, arm * cf(-.36, -1.24, -1.4) * rot(-.35, 0, 0))
+        local _, hand = pose(keeper, dt, job.at, yaw, headYaw, nod, reach, sway)
+        set(keeper.item, hand * rot(-1.45, 0, 0) * cf(0, .12, .1))
         line.Transparency = sweep and .35 or 1
         if sweep then ctx.set(line, cf(crate + v(-1.95 + 3.9 * sweep, 1.05, 0))) end
     end
 
     -- The other one keeps an eye on the nest, tablet in hand, east of the egg and off the feeding route.
-    local nurse = person("HeadHair", "Tablet")
+    local nurse = person("LabScientist", "Tablet", {{.06, 1.5, .22}, {.12, 1.35, .35, .2}})
     local HERE = v(29.6, 0, 12.4)
     local surprise = -100
     local nextLook, lookUntil = 6, 0
@@ -116,7 +151,7 @@ return function(ctx)
             -- The egg really opened: up from the tablet, and follow the hatchling.
             local target = kaiju or egg
             yaw = toward(HERE, target)
-            nod, reach = .02, -.1
+            nod, reach = .02, .5
         elseif t < lookUntil then
             local target = ctx.passing or kaiju or egg
             headYaw, nod = toward(HERE, target) - yaw, if ctx.passing then .35 else .08
@@ -124,8 +159,9 @@ return function(ctx)
             if typing then reach += .07 * math.sin(t * 13) end
             if t > nextLook then nextLook, lookUntil = t + rng:NextNumber(6, 11), t + rng:NextNumber(1.8, 3) end
         end
-        local body = pose(nurse, dt, HERE, yaw, headYaw, nod, reach, .012 * math.sin(t * .9))
-        set(nurse.item, body * cf(-.05, 2.52, -1.4) * rot(.55, 0, 0))
+        local body, _, palm = pose(nurse, dt, HERE, yaw, headYaw, nod, reach, .012 * math.sin(t * .9))
+        -- It lies on the left palm, the right hand types.
+        set(nurse.item, body.Rotation * rot(.4, 0, 0) + palm.Position + body:VectorToWorldSpace(v(.06, .16, -.08)))
     end
 
     -- Inspection drone --------------------------------------------------------------
