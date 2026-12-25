@@ -126,14 +126,21 @@ Blender 5.3.1 draait zonder venster. Het staat niet in het pad:
 
 De stappen voor een nieuwe soort staan in [Basismodellen](design/Kaiju-Base/BASE_MODELS.md#van-basismodel-naar-soort), met [Mantyx](design/Kaiju-Species/MANTYX.md) als voorbeeld. Wat daar niet vanzelf uit blijkt:
 
-- **Voltide heeft tien gewrichten:** Base, Chest, Neck, Head, Jaw, Tail, ArmL, ArmR, ClawL, ClawR. De benen horen bij Base en stappen niet. Houd namen en ouders gelijk, want `VoltideMotion` en `RiftbreakerMoves` draaien eraan. `Mouth` en `Crown` zijn extra punten die `Bodies.luau` begrijpt.
+- **Voltide heeft tien gewrichten waar het spel aan draait:** Base, Chest, Neck, Head, Jaw, Tail, ArmL, ArmR, ClawL, ClawR. Houd die namen gelijk, want `VoltideMotion` en `RiftbreakerMoves` gebruiken ze. Sinds 25 december heeft hij ook losse benen (Hips, Leg, Shin, Foot) en een loop uit Blender. Een model zonder `Hips` zweeft nog op de oude manier: `Bodies.walk` ziet dat. `Mouth` en `Crown` zijn extra punten die `Bodies.luau` begrijpt.
 - **Evolved heet in de code `Riftbreaker`.** Hoogtes van Voltide: 7,79, 20,96 en 35,9.
 - **Het ei blijft zoals het is.** De film van het uitkomen haalt E00 tot en met E05 bij naam uit elkaar.
 - **Het spel schildert elk lichaam over** in `src/client/Looks.luau`, per rol. De kleuren uit Blender zie je in het spel dus niet. De rij `Tide` geldt voor Voltide én Mantyx. Onbekende rollen, zoals `Iris` en `Mouth`, houden hun eigen kleur. De rol `Energy` wordt neon en dus feller dan in Blender.
 - **Een aanval of film kan stil op Voltide rekenen.** Zoek bij een nieuw lichaam naar vaste hoogtes, `Bodies.of` en `RampageConfig.Forms`.
+- **Schuift een Kaiju over de grond?** Daar zijn vier oorzaken voor:
+  1. *Zijn benen hebben geen gewrichten.* Dat was zo bij Voltide. Dan helpt geen enkele animatie, het model moet anders.
+  2. *Hij gaat een andere kant op dan hij kijkt.* Thuis draait een Adult hooguit 42 graden bij, ook als hij opzij of achteruit gaat. [Strides.luau](src/client/Strides.luau) draait de stappen dan mee. Alleen Voltide gebruikt dat. Mantyx en de acht herontwerpen schuiven thuis dus nog wel als ze opzij of achteruit gaan.
+  3. *De opname is te grof.* Met 15 beelden per seconde en 3 decimalen kroop een lange arm nog 8% van de loopsnelheid. Met 30 beelden en 4 decimalen is dat onder de 1% in een aanval, en 1 tot 3% bij het trage lopen thuis.
+  4. *De loop wordt maar voor een deel getoond.* In een aanval komt de snelheid schokkerig van de server en blijft `s.walk` rond 0,87. De passen waren daardoor te klein en elke voet schoof 3 tot 4 studs per seconde. De passen doen nu volledig mee zodra een Kaiju loopt. Dat geldt voor alle soorten. Een rekentest ziet dit niet, alleen een meting in het draaiende spel.
+- **Voetstappen:** `Battle` laat stof, geluid en trillen volgen op `s.stride`. Geeft `walk` het aantal passen terug, dan vallen ze samen met de voet. Alleen Voltide doet dat.
+- **Loop nakijken:** `walk_check.py` meet in Studio (Edit) of voeten van Voltide schuiven, in 25 richtingen, zonder de place te veranderen. In het draaiende spel meet `play.py` hetzelfde: `"feet('NovaPrime','Voltide 2 1.185',4)"` in een aanval en `"home(3,1699,3)"` thuis, op een nieuwe testsave met een ei. `walk_film.py` maakt een filmpje van elke soort met clips, `shots.py` met `walk` een vel met houdingen.
 - **Botsstraal:** meet `Radius` aan wat op de grond staat. Volg je de romp, zoals bij Voltide, dan steken armen en staart door muren.
 - **De aanvalscamera rekent alleen met de hoogte** (`Rampage.client.luau`). Een laag, lang lichaam komt daardoor te dichtbij. Geef zo'n soort daarom een `View` in `RampageConfig.Forms`: de hoogte waar de camera van uitgaat. De acht herontwerpen hebben die waar het nodig is en zijn zo in het spel bekeken.
-- **Meshes tellen:** oude Voltide 37 tot 40 per lichaam, nieuwe 41 tot 61, Mantyx 66 tot 69. Op een telefoon is dat nog niet gemeten.
+- **Meshes tellen:** oude Voltide 37 tot 40 per lichaam, nieuwe 50 tot 80 met losse benen, Mantyx 66 tot 69. Op een telefoon is dat nog niet gemeten.
 
 ## Leger en mechs
 
@@ -224,7 +231,7 @@ Het plan staat in [KAARTEN.md](design/Kaiju-Cards/KAARTEN.md). Een kaart bestaat
 
 | Script | Wat het doet |
 | --- | --- |
-| [voltide_art.py](tools/kaiju-cards/voltide_art.py) | De drie scènes van Voltide. `-- Evolved MAP 0.3 16` geeft in tien seconden een proef, `1 96` het echte beeld |
+| [voltide_art.py](tools/kaiju-cards/voltide_art.py) | De drie scènes van Voltide. `-- Evolved MAP 0.3 16` geeft in tien seconden een proef, `1 96` het echte beeld. Draai de fasen na elkaar: tegelijk raakt het geheugen van de videokaart vol |
 | [stage.py](tools/kaiju-cards/stage.py) | De studio: verf met lichte randen, gloed, bliksem, rotsen, wolken, camera, nabewerking |
 | [card.py](tools/kaiju-cards/card.py) | Lijst, naam, stats en verhaal eromheen: `card.py BEELDEN UIT Legendary Evolved` |
 | [sheet.py](tools/kaiju-cards/sheet.py) | Kaarten naast elkaar op een donker vel: `sheet.py UIT.png 3 330 KAART ...`. 330 is de hoogte op een kleine telefoon, 210 die in het album |

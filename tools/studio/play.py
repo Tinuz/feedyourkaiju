@@ -13,6 +13,8 @@ The plan is Luau. What it can use:
   foes('Heavy,Relay,Guardian')               only these enemies come, once per round; foes(nil) is the normal round
   scale(zone, 'Voltide 2 1.185', seconds)    scale test: walks to the furthest building, turns round on the way, and measures
                                              how deep visible parts stand in buildings (see play/scale.luau)
+  feet(zone, 'Voltide 1 1', seconds)          do its feet slide? straight on, aside, back and while it attacks (play/feet.luau)
+  home(3, 1699, seconds)                     the same at home: 2 Hatchling, 3 Adult, 4 Evolved, on the egg of a new save
   @edges                                     losing, dying and leaving while the world loads (play/edges.luau)
 All places are open while the plan runs. The save gets its own levels back afterwards. Environment: LONG = longest wait (45 s).
 """
@@ -69,7 +71,7 @@ def main(a):
     s = studio.Studio(True)
     hooked = s.lua(HOOK % studio.quote(read("hook.luau")), "Server")
     if "hooked" not in str(hooked): raise SystemExit(hooked)
-    s.lua(START % studio.quote(read("player.luau").replace("SCALE\nPLAN", read("scale.luau") + plan)), "Client")
+    s.lua(START % studio.quote(read("player.luau").replace("SCALE\nPLAN", read("scale.luau") + (read("feet.luau") if "feet(" in plan or "home(" in plan else "") + plan)), "Client")
     time.sleep(first)
     files = []
     for i in range(int(count)):

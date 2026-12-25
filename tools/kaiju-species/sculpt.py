@@ -223,7 +223,7 @@ class Sculpt(Body):
     def fit(self, height):
         """Soles on the ground, exactly this high. Base stays the point between the feet."""
         _, hi, _ = self.bounds()
-        lo = V((0, min(p.y for (j, _, _), tris in self.tris.items() if j == "Base" for t in tris for p in t), 0))
+        lo = V((0, min(p.y for (j, _, _), tris in self.tris.items() if j in ("Base", "FootL", "FootR") for t in tris for p in t), 0))
         k = height / (hi.y - lo.y)
         go = lambda p: V((p.x * k, (p.y - lo.y) * k, p.z * k))
         for tris in self.tris.values():
@@ -250,12 +250,12 @@ class Sculpt(Body):
         self.points, self.tree = None, {}
         return self
 
-    def twin(self):
-        """The right arm is the mirror of the left one, facet for facet."""
-        for key in [k for k in self.tris if k[0] in ("ArmR", "ClawR")]:
+    def twin(self, limbs=("Arm", "Claw")):
+        """The right side of these joints is the mirror of the left one, facet for facet."""
+        for key in [k for k in self.tris if k[0][-1] == "R" and k[0][:-1] in limbs]:
             del self.tris[key], self.roots[key]
         for (j, r, e), tris in list(self.tris.items()):
-            if j in ("ArmL", "ClawL"):
+            if j[-1] == "L" and j[:-1] in limbs:
                 self.tris[(j[:-1] + "R", r, e)] = [[V((-p.x, p.y, p.z)) for p in reversed(t)] for t in tris]
                 self.roots[(j[:-1] + "R", r, e)] = [r.copy() for r in self.roots[(j, r, e)]]
         self.points, self.tree = None, {}
@@ -288,4 +288,5 @@ def no_home():
         for area in screen.areas:
             for space in area.spaces:
                 if space.type == "FILE_BROWSER" and space.params:
+                    space.params.directory = b"-" * 1000  # overwrites the rest of the old path as well
                     space.params.directory = b"//"

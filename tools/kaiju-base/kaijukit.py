@@ -555,8 +555,8 @@ def bake(body, arm, clip):
 
 
 # --- To Roblox -------------------------------------------------------------------
-def tracks(body, clip):
-    """Joint -> flat list, three numbers of rotation vector per sample; Hips also moves."""
+def tracks(body, clip, digits=3):
+    """Joint -> flat list, three numbers of rotation vector per sample; Hips also moves. digits: 4 for long limbs that stand still."""
     count = clip.frames // clip.every
     out, moves = {}, {}
     for i in range(count + (0 if clip.loop else 1)):
@@ -565,7 +565,7 @@ def tracks(body, clip):
             if q.w < 0:
                 q.negate()
             axis, angle = q.to_axis_angle()
-            out.setdefault(j, []).extend(round(c * angle, 3) + 0 for c in axis)
+            out.setdefault(j, []).extend(round(c * angle, digits) + 0 for c in axis)
             moves.setdefault(j, []).extend(round(c, 3) + 0 for c in m.to_translation())
     turn = {j: v for j, v in out.items() if any(abs(c) > .002 for c in v)}
     move = {j: v for j, v in moves.items() if any(abs(c) > .01 for c in v)}

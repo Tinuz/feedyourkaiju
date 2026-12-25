@@ -1,6 +1,6 @@
 # Pictures of one Kaiju for a review: a species from this folder or one of the nine base models.
 #   blender --background --factory-startup --python tools/kaiju-species/shots.py -- <Name> <mode> <out.jpg> [stages]
-# modes: turn face shape poses looks raid city, and beside (old next to new: Voltide and the redesigns, AlienKaiju etc.)
+# modes: turn face shape poses walk looks raid city, and beside (old next to new: Voltide and the redesigns, AlienKaiju etc.)
 # All at once: render_all.sh. Several Kaiju in one picture: lineup.py
 # A base model counts as the Adult; its Hatchling and Evolved are the drafts from its STAGES.
 import importlib, os, sys
@@ -146,6 +146,23 @@ elif mode == "poses":       # the moves of the game on this body
         while len(row) % 3:
             row.append(np.ones_like(row[0]))
         rows += [row[i:i + 3] for i in range(0, len(row), 3)]
+    sheet(rows)
+
+
+if mode == "walk":          # one stride in eight pictures from the side, and four from the front
+    rows = []
+    for stage in stages:
+        body = make(stage)
+        clip = next(c for c in (mod.clips(body) if base else mod.clips(body, stage)) if c.name == "Walk")
+        lo, hi, _ = body.bounds()
+        far, shots_ = big(lo, hi), []
+        for way, times in (((-1, .05, 0), 8), ((-.12, .1, 1), 4)):
+            for i in range(times):
+                obs = put(body, clip.at(body, clip.length * i / times).solve())
+                look((0, hi.y * .44, (lo.z + hi.z) * .5), way, far * 2.5)
+                shots_.append(shoot(TILE, int(TILE * .86)))
+                clear(obs)
+        rows += [shots_[i:i + 4] for i in range(0, 12, 4)]
     sheet(rows)
 
 
@@ -317,5 +334,5 @@ elif mode == "looks":       # the colours that the game itself paints on a body,
             wipe()
         row.append(rows)
     sheet([list(r) for r in zip(*row)])
-elif mode not in ("turn", "face", "shape", "poses", "none"):
+elif mode not in ("turn", "face", "shape", "poses", "walk", "none"):
     raise SystemExit("Error: unknown mode " + mode)

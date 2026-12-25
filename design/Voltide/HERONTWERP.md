@@ -2,7 +2,7 @@
 
 Dit herontwerp is het antwoord op de art direction review (totaal 4,5/10, streefcijfer 8/10). Alleen Voltide is aangepast. De acht andere archetypen zijn daarna op dezelfde manier herontworpen, zie [hun beoordelingsblad](../Kaiju-Redesign/HERONTWERP.md).
 
-**Status:** klaar om te beoordelen in Blender. Nog niet in het spel. De 3D artist heeft deze versie nog niet beoordeeld.
+**Status:** het herontwerp zit in de place. De versie met losse benen en de [nieuwe loop](#lopen) is op 25 december 2026 als privémodel geüpload en in Studio getest. Op een telefoon is hij nog niet gemeten. De 3D artist heeft het herontwerp nog niet beoordeeld.
 
 Open [Voltide-Kaiju.blend](Voltide-Kaiju.blend) en druk op de spatiebalk: brullen, klauwen, stampen en storm staan met markeringen op de tijdlijn.
 
@@ -26,6 +26,35 @@ Uniek kenmerk van de soort: een kam van kristal van de neus tot de staart, en ho
 
 Meer beelden: [Hatchling](herontwerp/rondom-hatchling.jpg), [Adult](herontwerp/rondom-adult.jpg), [Evolved](herontwerp/rondom-evolved.jpg), [gezichten](herontwerp/gezichten.jpg), [silhouetten](herontwerp/silhouetten.jpg), [camera van de aanval, nagebouwd in Blender](herontwerp/spelcamera.jpg), [schaal in de stad](herontwerp/stad.jpg), [kleurvarianten](herontwerp/kleurvarianten.jpg).
 Bewegingen: [Hatchling](herontwerp/bewegingen-hatchling.jpg), [Adult](herontwerp/bewegingen-adult.jpg), [Evolved](herontwerp/bewegingen-evolved.jpg).
+
+## Lopen
+
+Sinds 25 december 2026 heeft elke fase losse bovenbenen, onderbenen en voeten, en een eigen loop. Daarvoor zaten de benen vast aan het lijf en schoof hij over de grond. Zijn uiterlijk is gelijk gebleven.
+
+| | Hatchling | Adult | Evolved |
+| --- | --- | --- | --- |
+| Manier van lopen | Waggelt op twee poten | Jaagt op twee poten, kop stil | Sluipt op vier poten, vuisten op de grond |
+| Eén volle pas, in studs | 3,0 | 14,3 | 20,8 |
+| Meshes, was en is | 41 → 50 | 57 → 73 | 61 → 80 |
+| Houdingen | [vel](herontwerp/lopen-hatchling.jpg) | [vel](herontwerp/lopen-adult.jpg) | [vel](herontwerp/lopen-evolved.jpg) |
+| Filmpje | [film](herontwerp/lopen-hatchling.mp4) | [film](herontwerp/lopen-adult.mp4) | [film](herontwerp/lopen-evolved.mp4) |
+
+[De test](tests/Walk.luau) rekent met de echte spelcode, in 25 richtingen. Een voet die staat, verschuift hooguit 0,24 studs per seconde bij een snelheid van 29. Het aantal driehoeken is bijna gelijk. De extra meshes zijn nog niet op een telefoon gemeten.
+
+![Lopen in het spel](herontwerp/lopen-spel.jpg)
+
+In het draaiende spel, gemeten met `tools/studio/play/feet.luau`:
+
+| Waar | Een voet die staat, verschuift in 90% van de metingen hooguit |
+| --- | --- |
+| Hatchling thuis | 0,21 studs per seconde |
+| Adult thuis | 0,45 |
+| Evolved thuis, op zijn grootst | 0,06 |
+| Adult in Nova Prime, rechtuit en tijdens aanvallen | 0,23 |
+| Adult in Nova Prime, opzij kijkend | 0,95 |
+| Evolved in Nova Prime, op zijn grootst, alle richtingen en tijdens aanvallen | 0,19 |
+
+Tijdens het draaien op de plek is niet gemeten. De schaalproef in Palmshore en Ironhaven geeft met de nieuwe loop vrijwel dezelfde uitkomst als zonder: de grootste Evolved steekt daar in smalle straten tot 6,9 en 10,3 studs in gebouwen die nog staan.
 
 ## Beoordeling
 
@@ -54,9 +83,9 @@ Vragen aan de 3D artist:
 
 | Fase | Hoogte | Breedte | Lengte | Losse meshes (oud) | Driehoeken |
 | --- | --- | --- | --- | --- | --- |
-| Hatchling | 7,79 | 5,56 | 7,49 | 41 (37) | 3.534 |
-| Adult | 20,96 | 15,47 | 33,55 | 57 (37) | 9.208 |
-| Evolved | 35,90 | 24,88 | 45,27 | 61 (40) | 11.712 |
+| Hatchling | 7,79 | 5,56 | 7,49 | 50 (37) | 3.534 |
+| Adult | 20,96 | 15,47 | 33,55 | 73 (37) | 9.208 |
+| Evolved | 35,90 | 24,88 | 45,27 | 80 (40) | 11.712 |
 
 Maten in studs bij schaal 1. De grootst mogelijke Evolved wordt in de rusthouding van het spel 41,8 hoog, 29,8 breed en 52,7 lang. Dat past net binnen de grenzen van 42, 30 en 60.
 
@@ -66,10 +95,11 @@ Gecontroleerd in Blender: het bestand opent opnieuw, de rig volgt elke spelhoudi
 
 - **Staart:** de review vraagt een langere staart. De Adult heeft die: 2 studs langer achter het draaipunt. Bij Evolved is de staart dikker, maar 4 studs korter dan bij de oude. Een langere staart steekt bij het draaien verder door gevels.
 - **Ruimte bij aanvallen:** de grootste Evolved wordt bij de storm 46,5 breed en bij het uithalen voor de stamp 46,4 hoog. De grenzen gelden voor de rusthouding, maar straten en camera moeten dit aankunnen.
+- **Ruimte bij lopen:** de grootste Evolved is lopend 31,4 breed, 41,3 hoog en 54,8 lang. In rust is hij 29,8 breed. Per kant is dat 15,7. De krapste route, de Shopping street in Palmshore, heeft 16,1 vrij. De hoofdroutes vanaf 50 breed halen de regel van 1,5 × de breedte (47,1). De schaalproef staat onder [Lopen](#lopen).
 - **Draaien:** het verste punt van de grootste Evolved ligt in rust 28,5 studs van het draaipunt. Een straat van 45 breed heeft aan elke kant 22,5. Proef S3 en S4 worden daar dus waarschijnlijk weer afgekeurd. Dit is een berekening, geen test.
 - **Kleuren:** het palet van de review is groener en donkerder dan dat in ArtTokens. Het spel kleurt elk lichaam opnieuw in `src/client/Looks.luau`, met een blauw palet dat Mantyx deelt. Zonder aanpassing daar ziet Voltide er in het spel uit als de linker kolom van de [kleurvarianten](herontwerp/kleurvarianten.jpg).
 - **Aanvallen:** de stamp van de Adult, en de klauw, stamp en storm van Evolved, hebben eigen hoeken nodig. Met de oude hoeken zakken de klauwen door de grond. De nieuwe hoeken staan in `Voltide-Kaiju.json`.
-- **Prestaties:** Adult en Evolved hebben ongeveer anderhalf keer zoveel losse meshes als nu. Dat is niet gemeten op een telefoon.
+- **Prestaties:** Adult en Evolved hebben ongeveer twee keer zoveel losse meshes als de oude Voltide. Dat is niet gemeten op een telefoon.
 - **Ei:** ongewijzigd, omdat de uitkomstfilm de schalen bij naam uit elkaar haalt.
 
 ## Nog te doen na goedkeuring

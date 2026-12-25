@@ -1,4 +1,12 @@
 -- Timings in seconds. All creature poses use the same local joint axes as Riftbreaker.
+-- Its rest is made here and its attacks in RiftbreakerMoves. Its walk is a clip from Blender (tools/kaiju-species/voltide.py):
+-- the Hatchling and the Adult step on two legs, the Evolved goes on its fists as well.
+local kaiju = game:GetService("ReplicatedStorage"):WaitForChild("FeedYourKaijuShared"):WaitForChild("Kaiju")
+local Clips = require(kaiju:WaitForChild("Clips"))
+local Strides = require(script.Parent:WaitForChild("Strides"))
+local folder = kaiju:WaitForChild("Motion"):WaitForChild("Voltide")
+local Body = require(folder:WaitForChild("Body"))
+local names = {[2] = "Hatchling", [3] = "Adult", [4] = "Evolved"}
 local sin, cos, pi = math.sin, math.cos, math.pi
 local function smooth(x)
     x = math.clamp(x, 0, 1)
@@ -34,4 +42,28 @@ local function pose(stage, seconds, charge, reveal)
     }
 end
 
-return { pose = pose, smooth = smooth }
+local clips = {}
+-- Its feet follow the ground: metres is how far it has walked, scale how large the model is drawn. way: the angle from
+-- its nose to where it is going, for when it walks sideways or back. Gives how many strides it has made; the left foot
+-- lands at every whole one and the right foot half a stride later.
+local function walk(result, stage, metres, amount, scale, way)
+    local clip = clips[stage]
+    if not clip then
+        clip = Clips.load(require(folder:WaitForChild(names[stage]))).Walk
+        clips[stage] = clip
+    end
+    local strides = metres / (clip.Speed * scale * clip.Length)
+    if amount < .002 then return strides end
+    local steps = Clips.pose(clip, strides * clip.Length)
+    Strides.turn(Body[names[stage]], steps, way or 0)
+    for joint, value in steps do result[joint] = (result[joint] or CFrame.identity):Lerp(value, amount) end
+    return strides
+end
+
+-- The joints of its legs belong to the lower body in the films.
+local regions = {Hips = "Base"}
+for _, side in {"L", "R"} do
+    for _, joint in {"Leg", "Shin", "Foot"} do regions[joint .. side] = "Base" end
+end
+-- Whole: the walk moves the whole body, so nothing else has to sway along with it.
+return { pose = pose, smooth = smooth, walk = walk, short = Strides.short, Whole = true, Regions = regions }

@@ -1,7 +1,7 @@
 # Saves the redesigned Voltide. Run from the project root:
 #   blender --background --factory-startup --python tools/kaiju-species/voltide_build.py
-# Writes to design/Voltide, next to the first models and never over them:
-#   Voltide-Kaiju.blend   three stages on their ten-joint rig, side by side, with the moves of the game on the timeline
+# Writes the walk of every stage and the places of its limbs (Body.json) to src/shared/Kaiju/Motion/Voltide, and to design/Voltide, next to the first models and never over them:
+#   Voltide-Kaiju.blend   three stages on their rig, side by side, with the moves of the game on the timeline and the walk as a track of its own
 #   Voltide-Kaiju.glb     all stages at the origin, one mesh per joint and colour role: the file for Roblox
 #   Voltide-Kaiju.json    rig, roles, colours and places, for the installer
 import json, os, sys
@@ -11,11 +11,13 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(os.path.dirname(HERE))
 sys.path[:0] = [HERE, os.path.join(HERE, "..", "kaiju-base")]
 from kaijukit import *
+import checks
 import voltide as mod
 from sculpt import no_home
 
 T = tokens(os.path.join(ROOT, "src", "shared", "ArtTokens.luau"))
 OUT = os.path.join(ROOT, "design", "Voltide")
+GAME = os.path.join(ROOT, "src", "shared", "Kaiju", "Motion", "Voltide")
 MOVES = (("rest", 1), ("rest", 20), ("roar", 40), ("roar", 70), ("rest", 95), ("claw", 112), ("claw", 124), ("rest", 150), ("slam up", 176), ("slam", 188), ("slam", 206), ("rest", 236), ("storm", 256), ("storm", 290), ("rest", 320))
 LIMITS = {"H": 42, "W": 30, "L": 60}
 
@@ -25,7 +27,7 @@ def place(tris):
     return {"Center": [round((a + b) / 2, 4) for a, b in zip(lo, hi)], "Size": [round(max(b - a, .05), 4) for a, b in zip(lo, hi)]}
 
 
-built, manifest, bad = {}, {}, []
+built, walks, limbs, manifest, bad = {}, {}, {}, {}, []
 for stage, make in mod.STAGES.items():
     b = built[stage] = make(T)
     lo, hi, _ = b.bounds()
@@ -44,22 +46,41 @@ for stage, make in mod.STAGES.items():
             bad += ["%s rest pose %s %.1f > %d" % (stage, k, v, LIMITS[k]) for k, v in zip("HWL", spread) if v > LIMITS[k]]
         print("   %-8s H %.1f W %.1f L %.1f  turning radius %.1f" % (name, *spread, max(math.hypot(p.x, p.z) for p in pts) * top))
     joints = [j for j in b.joints if j not in ("Mouth", "Crown")]
-    if joints != ["Base", "Chest", "Neck", "Head", "Jaw", "Tail", "ArmL", "ClawL", "ArmR", "ClawR"]:
+    if joints != ["Base", "Hips", "LegL", "ShinL", "FootL", "LegR", "ShinR", "FootR", "Chest", "Neck", "Head", "Jaw", "Tail", "ArmL", "ClawL", "ArmR", "ClawR"]:
         bad.append(stage + " joints " + " ".join(joints))
     big = [(k, len(t)) for k, t in b.tris.items() if len(t) > 9000]
     bad += ["%s too many triangles %s" % (stage, big)] if big else []
     mirror = {}
     for (j, r, e), t in b.tris.items():
-        if j[-1] in "LR" and j[:-1] in ("Arm", "Claw"):
+        if j[-1] in "LR" and j[:-1] in mod.LIMBS:
             mirror.setdefault((j[:-1], r), {})[j[-1]] = len(t)
     bad += ["%s left and right differ %s" % (stage, k) for k, v in mirror.items() if len(set(v.values())) > 1 or len(v) < 2]
     print("%-9s H %.2f W %.2f L %.2f  largest H %.1f W %.1f L %.1f  meshes %d tris %d" % (stage, *size.values(), *[v * top for v in size.values()], *b.count()))
+    # The walk: no foot may slide, and every foot and fist has to come where the clip sends it.
+    walks[stage] = mod.clips(b, stage)
+    r = checks.run(b, walks[stage], (mod.SCALE[stage][0], top), free=True)
+    bad += ["%s: %s" % (stage, p) for p in r["Problems"] if not p.startswith("leg H")]       # its fists hang just above the ground at rest
+    c, w = walks[stage][0], r["Clips"]["Walk"]
+    miss = max(((D := (p := c.at(b, c.length * i / 48)).solve())[leg["chain"][-1]] @ leg["tip"] - leg["tip"] - p.feet[n][0]).length for i in range(48) for n, leg in b.legs.items())
+    if miss > .02 * b.joints["Hips"]["at"].y or w["Slide"] > .3:
+        bad.append("%s walk: a foot is %.2f from its place, slides %.2f" % (stage, miss, w["Slide"]))
+    print("   walk     H %.1f W %.1f L %.1f  slide %.2f studs/s, off its place %.3f, %.1f studs a stride" % (w["Height"] * top, w["Width"] * top, (w["Front"] + w["Rear"]) * top, w["Slide"], miss, c.speed * c.length))
     manifest[stage] = {
         "Joints": [{"Name": j, "Parent": i["parent"], "At": [round(c, 4) for c in i["at"]]} for j, i in b.joints.items()],
         "Meshes": [{"Name": "%s%02d_%s" % (mod.PREFIX[stage], n, j), "Joint": j, "Role": r, "Color": hexed(b.colors[r]), **place(t)} for n, ((j, r, e), t) in enumerate(b.tris.items())],
         "Scale": mod.SCALE[stage], "Moves": {**{k: v for k, v in mod.GAME.items()}, **mod.OWN.get(stage, {})}}
+    spot = lambda p: [round(c, 4) for c in p]
+    limbs[stage] = {"Joints": {j: spot(b.joints[j]["at"]) for j in ("Hips", "Chest")},
+                    "Limbs": [{"Chain": list(leg["chain"]), "At": [spot(b.joints[j]["at"]) for j in leg["chain"]], "Tip": spot(leg["tip"]), "Mid": 0 if leg["foot"] else mod.FIST, "Up": b.joints[leg["chain"][0]]["parent"]} for leg in b.legs.values()]}
 with open(os.path.join(OUT, "Voltide-Kaiju.json"), "w", encoding="utf-8", newline="\n") as f:
     f.write(json.dumps(manifest, separators=(",", ":")))
+os.makedirs(GAME, exist_ok=True)
+for stage, b in built.items():
+    with open(os.path.join(GAME, stage + ".json"), "w", encoding="utf-8", newline="\n") as f:
+        f.write(json.dumps({c.name: tracks(b, c, 4) for c in walks[stage]}, separators=(",", ":")))
+
+with open(os.path.join(GAME, "Body.json"), "w", encoding="utf-8", newline="\n") as f:
+    f.write(json.dumps(limbs, separators=(",", ":")))
 
 bpy.ops.wm.read_factory_settings(use_empty=True)
 for stage, b in built.items():
@@ -86,7 +107,8 @@ for stage, b in built.items():
             q = next(n for n in ob.data.materials[0].node_tree.nodes if n.type == "BSDF_PRINCIPLED")
             q.inputs["Emission Color"].default_value = q.inputs["Base Color"].default_value
             q.inputs["Emission Strength"].default_value = 1.1
-    arm.animation_data_create()
+    for c in walks[stage]:
+        bake(b, arm, c).name = "Voltide %s %s" % (stage, c.name)
     act = arm.animation_data.action = bpy.data.actions.new("Voltide %s moves" % stage)
     act.use_fake_user = True
     poses = {**mod.GAME, **mod.OWN.get(stage, {})}

@@ -3,7 +3,10 @@
 -- A motion module gives pose(stage, seconds, charge, reveal) for the joints of its rig, and smooth(x). A joint may also
 -- move: those moves are in studs of the model at scale 1, and apply makes them fit the size it is drawn at.
 -- What it may give besides, when its body is built another way than Voltide:
---   walk(pose, stage, metres, amount, scale)       legs that step instead of a body that sways
+--   walk(pose, stage, metres, amount, scale, way)  legs that step instead of a body that sways. way: the angle from its
+--                                                  nose to where it goes. May give how many strides it has made.
+--   short(way)  how long its steps are in that direction, next to those straight ahead; who counts the metres divides by it
+--   Whole     true when that walk moves the whole body, so nothing else has to sway
 --   attack(pose, stage, index, t, def, moving)     its own attacks instead of RiftbreakerMoves
 --   Regions   joint -> the joint of Voltide it belongs to, for the films
 --   Stand, Side, Fit, Label, Aim, Legs, Ring, Shell      measures, see below; Stand and Side may differ per stage
@@ -34,6 +37,9 @@ function Bodies.of(id)
     end
     return body
 end
+-- How this body walks, or nothing: a model that was made before its species had legs with joints still sways along.
+function Bodies.walk(motion, motors) return if motors.Hips then motion.walk else nil end
+
 -- Height in studs at this growth. size: what its genetics make of it, 1 for a plain one.
 function Bodies.height(body, stage, xp, size)
     local spec = body.Stages[stage]
