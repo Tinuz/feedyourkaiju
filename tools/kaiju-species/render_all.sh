@@ -1,5 +1,5 @@
 #!/bin/sh
-# Every review picture of one Kaiju at once, about half a minute: render_all.sh NAME FOLDER
+# Every review picture of one Kaiju at once, about a minute: render_all.sh NAME FOLDER
 # NAME: a species in this folder (Voltide, Mantyx), a redesign (AlienKaiju, AvianKaiju, ...) or a base model (Crustacean, Avian, ...). Voltide's own folder is design/Voltide/herontwerp
 cd "$(dirname "$0")/../.." || exit 1
 [ $# -eq 2 ] || { echo "Usage: render_all.sh NAME FOLDER"; exit 2; }
@@ -20,12 +20,13 @@ stages() { for s in Hatchling Adult Evolved; do shot $1 $2 "$3-$(echo $s | tr A-
 case "$N" in Voltide|*Kaiju) OLD=oud-naast-nieuw ;; *) OLD= ;; esac
 stages 620 turn rondom &
 stages 560 poses bewegingen &
+stages 400 walk lopen &
 { [ -z "$OLD" ] || shot 560 beside $OLD; shot 620 face gezichten; } &
 { shot 420 shape silhouetten; shot 460 looks kleurvarianten; } &
 { shot 620 raid spelcamera; shot 620 city stad; } &
 wait
 BAD=0
-for f in rondom-hatchling rondom-adult rondom-evolved bewegingen-hatchling bewegingen-adult bewegingen-evolved gezichten silhouetten kleurvarianten spelcamera stad $OLD; do
+for f in rondom-hatchling rondom-adult rondom-evolved bewegingen-hatchling bewegingen-adult bewegingen-evolved lopen-hatchling lopen-adult lopen-evolved gezichten silhouetten kleurvarianten spelcamera stad $OLD; do
   [ "$O/$f.jpg" -nt "$START" ] || { echo "MISSING $O/$f.jpg"; BAD=1; }
 done
 rm "$START"

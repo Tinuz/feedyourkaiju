@@ -45,7 +45,7 @@ return function(plot,C)
     local motors = {}
     local connections = {}
     local waiting,skipped = 0,0
-    local metres,last = 0,nil
+    local metres,last,way = 0,nil,0
     local held
     local function clear()
         if flying then flying:Destroy() flying=nil end
@@ -185,17 +185,20 @@ return function(plot,C)
         elseif not nest then perch=0 end
         local moving=hatchedAt~=nil and run<1 and run>0
         local blend=1-math.exp(-7*dt)
-        walk+=(((step>.001 and not eating or moving) and 1 or 0)-walk)*blend
+        -- Legs that step carry the body level. Without them the whole body bobs and rolls.
+        local steps=Bodies.walk(body.Motion,motors)
+        -- Food makes it hurry back to its place: something with legs runs there.
+        walk+=(((step>.001 and (steps or not eating) or moving) and 1 or 0)-walk)*blend
         stride+=dt*p.Tempo*(1.15-height*.008)*(moving and 2 or 1)
         rest+=((mood=="Resting" and not eating and 1 or 0)-rest)*blend
         roar+=((mood=="Roaring" and not eating and 1 or 0)-roar)*blend
-        local sway=math.sin(stride)*walk
-        -- Legs that step carry the body level. Without them the whole body bobs and rolls.
-        local steps=body.Motion.walk
+        local sway=if steps and body.Motion.Whole then 0 else math.sin(stride)*walk
+        local travelled=Vector3.zero
         if stage>1 then
             base+=offset+travel
             local flat=v(base.X,0,base.Z)
-            metres+=if last then (flat-last).Magnitude else 0
+            if last then travelled=flat-last end
+            metres+=travelled.Magnitude/(if body.Motion.short then body.Motion.short(way) else 1)
             last=flat
             base=v(base.X,.22+perch+(if steps then 0 else height*(moving and .045 or .012)*math.abs(sway)),base.Z)
         else offset=Vector3.zero end
@@ -225,7 +228,14 @@ return function(plot,C)
         local reveal = stage>1 and (1-smooth((time-born)/.75)) or 0
         local pose = body.Motion.pose(stage,time-born,0,reveal)
         if stage>1 then
-            if steps then steps(pose,stage,metres,walk,actor:GetScale()) end
+            if steps then
+                -- It keeps looking at the deck while it goes sideways or back, so its feet have to know where it goes.
+                if travelled.Magnitude>1e-4 then
+                    local turned=math.atan2(travelled.X,travelled.Z)-(yaw*turn+heading)-way
+                    way+=math.atan2(math.sin(turned),math.cos(turned))*(if walk<.15 then 1 else 1-math.exp(-10*dt))
+                end
+                steps(pose,stage,metres,walk,actor:GetScale(),way)
+            end
             local boost=if feast then 1.4 elseif kindNow and C.Food[kindNow].XP>=30 then 1 elseif kindNow=="Enhanced" then .52 else 0
             pose.ArmL*=rot(0,0,-boost*gulp*.53)
             pose.ArmR*=rot(0,0,boost*gulp*.53)

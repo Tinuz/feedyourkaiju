@@ -110,7 +110,7 @@ local function enter(stage,id,index,scale,hp,key,look,threat,species)
     local one={key=key,zone=Zones.ById[key],tile=base,dead=0,id=id,index=index,form=f,world=world,actor=actor,joints=joints,stage=stage,sites=stage.Sites,arena=arena,
         pos=from,target=from,yaw=arena.Yaw,angle=arena.Yaw,orbit=arena.Yaw,effects=world,debris={},
         threat=threat or 1,rules=Threat.rules(threat or 1,key),energy=Looks.energy(look,species),
-        pitch=C.Pitch,zoom=C.Zoom,stride=0,walk=0,metres=0,speed=0,last=0,dir=Vector3.zero,cool={}}
+        pitch=C.Pitch,zoom=C.Zoom,stride=0,walk=0,metres=0,way=0,speed=0,last=0,dir=Vector3.zero,cool={}}
     actor:PivotTo(CFrame.new(C.Origin+from)*rot(0,math.pi-one.yaw,0))
     battle.start(one)
     view.start(one,hp)
@@ -278,10 +278,20 @@ Run.PreSimulation:Connect(function(dt)
     local swing=math.sin(s.stride)*s.walk
     local shift=math.cos(s.stride)*s.walk
     local pose=idle.pose(s.index+2,time(),0,0)
-    if idle.walk then
+    local steps=Bodies.walk(idle,s.joints)
+    if steps then
         -- It turns on the spot with small steps as well.
-        s.metres+=math.max(gone,math.abs(turn)*h*.3)
-        idle.walk(pose,s.index+2,s.metres,math.clamp(math.max(s.walk,math.abs(turn)/(dt*C.Turn+.001)*.7),0,1),s.form.Scale)
+        s.metres+=math.max(gone/(if idle.short then idle.short(s.way) else 1),math.abs(turn)*h*.3)
+        -- While it aims it may go another way than it looks.
+        local way=if s.speed>1 then math.atan2(delta.X,delta.Z)-(math.pi-s.yaw) else 0
+        way=math.atan2(math.sin(way-s.way),math.cos(way-s.way))
+        s.way+=way*(1-math.exp(-14*dt))
+        -- Whole steps as soon as it walks. Its speed comes in jolts from the server, so walk stays below 1, and steps shown
+        -- for a part are too short for the metres: its feet would slide.
+        local amount=math.clamp(math.max(s.walk*3,math.abs(turn)/(dt*C.Turn+.001)*.7),0,1)
+        local strides=steps(pose,s.index+2,s.metres,amount,s.form.Scale,s.way)
+        -- Dust, sound and shake come when a foot lands, see Battle.
+        if strides then s.stride=strides*2*math.pi end
         pose.Tail*=rot(0,math.clamp(turn*4,-.3,.3),0)
         shift=0
     else
